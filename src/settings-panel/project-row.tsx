@@ -47,7 +47,7 @@ export function ProjectRow({
           </span>
         </span>
       ) : null}
-      <span className="relative size-9 shrink-0 overflow-hidden rounded">
+      <span data-photo-edge="on-ink" className="relative size-9 shrink-0 overflow-hidden rounded">
         {image ? (
           <img
             src={image}

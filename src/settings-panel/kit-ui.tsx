@@ -78,6 +78,7 @@ export {
   KeyCap,
   StepMark,
   DockButton,
+  DockGlyph,
   Track,
   PickGlyph,
   Segment,
@@ -1085,10 +1086,6 @@ export function GapChips({ value, onChange }: { value: string; onChange: (next: 
           key={pulseAt === index ? `${index}-${pulse}` : index}
           type="button"
           data-chip={index}
-          onPointerEnter={(event) => {
-            if (event.pointerType !== "mouse") return;
-            blink(index);
-          }}
           onDoubleClick={() => {
             if (shown.length < 2) return;
             onChange(shown.filter((_, itemIndex) => itemIndex !== index).join(", "));

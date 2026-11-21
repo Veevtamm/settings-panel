@@ -45,7 +45,7 @@ export function NewNumberFace({
     <span className="relative inline-flex h-[18px] items-center gap-1 text-white">
       <span className="group/value relative inline-flex h-[18px] items-center">
         <span
-          className={`text-[14px] leading-[18px] whitespace-nowrap decoration-1 underline-offset-[3px] group-hover/value:underline ${editing ? "underline" : ""}`}
+          className={`text-[14px] leading-[18px] whitespace-nowrap tabular-nums decoration-1 underline-offset-[3px] group-hover/value:underline ${editing ? "underline" : ""}`}
         >
           {shown || "0"}
         </span>
@@ -75,7 +75,7 @@ export function NewNumberFace({
               stepBy(event.key === "ArrowUp" ? 1 : -1, event.shiftKey ? 10 : 1);
             }
           }}
-          className="absolute inset-0 h-full w-full appearance-none border-0 bg-transparent p-0 text-left text-[14px] leading-none text-transparent caret-white outline-none"
+          className="absolute inset-0 h-full w-full appearance-none border-0 bg-transparent p-0 text-left text-[14px] leading-none tabular-nums text-transparent caret-white outline-none"
         />
       </span>
       {unit ? (

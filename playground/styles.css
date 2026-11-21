@@ -132,7 +132,7 @@ html[data-theme="dark"] [data-chrome] [data-truecolor] {
   border-color: color-mix(in srgb, var(--color-white) 50%, transparent);
 }
 
-/* Gap chip: white fill blinks once on hover and on each wheel step. */
+/* Gap chip: white fill blinks once on each wheel step. */
 @keyframes sp-chip-flash {
   0%,
   40% {

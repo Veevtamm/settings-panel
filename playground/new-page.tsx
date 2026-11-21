@@ -34,6 +34,7 @@ import {
   CommandMark,
   DockAnchorContext,
   DockButton,
+  DockGlyph,
   DockedWindows,
   FloatWindow,
   FloatingMenu,
@@ -642,8 +643,7 @@ export function NewPage() {
               onClick={() => setOpen((value) => !value)}
               className={`group/dock flex size-7 shrink-0 items-center justify-center rounded ${open ? "bg-black text-white" : "text-black"}`}
             >
-              <PanelIcon name="sliders-horizontal" className={`size-5 ${open ? "fine-hover:group-hover/dock:hidden" : ""}`} />
-              {open ? <PanelIcon name="x" className="hidden size-5 fine-hover:group-hover/dock:block" /> : null}
+              <DockGlyph name="sliders-horizontal" close={open} />
             </button>
             {open ? (
               <>
@@ -676,8 +676,7 @@ export function NewPage() {
               }}
               className={`group/dock flex size-7 shrink-0 items-center justify-center rounded ${searchOpen ? "bg-black text-white" : "text-black"}`}
             >
-              <PanelIcon name="search" className={`size-5 ${searchOpen ? "fine-hover:group-hover/dock:hidden" : ""}`} />
-              {searchOpen ? <PanelIcon name="x" className="hidden size-5 fine-hover:group-hover/dock:block" /> : null}
+              <DockGlyph name="search" close={searchOpen} />
             </button>
             <input
               ref={searchRef}

@@ -181,6 +181,15 @@
   --color-white: #e4e4e4;
 }
 
+/* Hairline on a photo. On paper the stroke is ink; on an ink row it is paper. */
+[data-photo-edge] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-black) 10%, transparent);
+}
+
+[data-photo-edge="on-ink"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-white) 10%, transparent);
+}
+
 [data-dock-extra] button {
   border-color: transparent !important;
   border-radius: 4px !important;

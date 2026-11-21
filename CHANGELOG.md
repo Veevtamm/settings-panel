@@ -1,6 +1,17 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.1"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.2"`. Without `#tag` npm takes `main`.
+
+## 0.4.2
+
+### Changed
+
+- New-kit numbers use tabular figures: fields, the scrub, the stepper, the dock badge, and «2 из 8».
+- An open dock glyph crossfades to `x` over 200ms, opacity and scale.
+- A photo has a 1px hairline at 10% of the opposite ink. On paper the stroke is ink; on an ink row it is paper.
+- Multiline text wraps with `text-wrap: pretty`.
+- The segment thumb, the anchor thumb, and the dock snap move with `transform`.
+- A gap chip flashes on a wheel step. Hover no longer flashes it.
 
 ## 0.4.1
 

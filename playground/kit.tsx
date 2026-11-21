@@ -17,6 +17,7 @@ import {
   CommandMark,
   CoordChip,
   DockButton,
+  DockGlyph,
   GapChips,
   IconPick,
   KeyCap,
@@ -97,6 +98,7 @@ function PhotoTile({
     <span
       data-chrome=""
       onPointerDown={onPointerDown}
+      data-photo-edge=""
       className="group relative block cursor-grab touch-none overflow-hidden rounded select-none"
       style={{ height: 120, width: Math.round(120 * ratio) }}
     >
@@ -181,7 +183,7 @@ function PhotoRow() {
   );
 }
 
-const ADD_CAPTION = "absolute top-[calc(50%+14px)] left-1/2 w-max -translate-x-1/2 text-center text-[11px] leading-4";
+const ADD_CAPTION = "absolute top-[calc(50%+14px)] left-1/2 w-max -translate-x-1/2 text-center text-[11px] leading-4 tabular-nums";
 
 function AddPhoto({ empty = false, progress, index, total }: { empty?: boolean; progress?: number; index?: number; total?: number }) {
   const loading = progress != null;
@@ -478,8 +480,7 @@ function SceneDock({ state, done = false }: { state: "closed" | "open" | "search
       <DockDivider />
       <span className={`flex h-7 items-center rounded ${open ? "inset-ring inset-ring-black" : ""}`}>
         <button type="button" aria-label="Панель" aria-pressed={open} className={`group/dock flex size-7 items-center justify-center rounded ${open ? "bg-black text-white" : "text-black"}`}>
-          <PanelIcon name="sliders-horizontal" className={`size-5 ${open ? "fine-hover:group-hover/dock:hidden" : ""}`} />
-          {open ? <PanelIcon name="x" className="hidden size-5 fine-hover:group-hover/dock:block" /> : null}
+          <DockGlyph name="sliders-horizontal" close={open} />
         </button>
         {open ? (
           <>
@@ -493,8 +494,7 @@ function SceneDock({ state, done = false }: { state: "closed" | "open" | "search
               <PanelIcon name={done ? "check" : "link"} className="size-5" />
             </button>
             <button type="button" aria-label={search ? "Закрыть поиск" : "Поиск"} aria-pressed={search} className={`group/dock flex size-7 items-center justify-center rounded ${search ? "bg-black text-white" : ""}`}>
-              <PanelIcon name="search" className={`size-5 ${search ? "fine-hover:group-hover/dock:hidden" : ""}`} />
-              {search ? <PanelIcon name="x" className="hidden size-5 fine-hover:group-hover/dock:block" /> : null}
+              <DockGlyph name="search" close={search} />
             </button>
             {search ? (
               <input

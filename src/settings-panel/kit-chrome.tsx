@@ -500,7 +500,7 @@ export function ValueField({
   return (
     <span className={block ? "relative flex h-full w-full items-center justify-center" : "relative inline-flex h-[18px] items-center gap-1"}>
       <span className={`inline-flex h-[18px] items-center ${block ? "" : "group/value relative"}`}>
-        <span className={`text-[14px] leading-[18px] whitespace-nowrap ${block ? (editing ? "text-black" : "text-white group-hover/chip:text-black") : "text-white decoration-1 underline-offset-[3px] group-hover/value:underline"} ${!block && editing ? fieldUnderline : ""}`}>{shown || "0"}</span>
+        <span className={`text-[14px] leading-[18px] whitespace-nowrap tabular-nums ${block ? (editing ? "text-black" : "text-white group-hover/chip:text-black") : "text-white decoration-1 underline-offset-[3px] group-hover/value:underline"} ${!block && editing ? fieldUnderline : ""}`}>{shown || "0"}</span>
         <input
           value={shown}
           onFocus={(event) => {
@@ -526,7 +526,7 @@ export function ValueField({
               stepBy(event.key === "ArrowUp" ? 1 : -1, event.shiftKey ? 10 : 1);
             }
           }}
-          className={`absolute m-0 appearance-none border-0 bg-transparent p-0 text-[14px] leading-none text-transparent outline-none ${block && editing ? "caret-black" : "caret-white"} ${block ? "inset-0 h-full w-full text-center" : "inset-0 h-full w-full text-left"}`}
+          className={`absolute m-0 appearance-none border-0 bg-transparent p-0 text-[14px] leading-none tabular-nums text-transparent outline-none ${block && editing ? "caret-black" : "caret-white"} ${block ? "inset-0 h-full w-full text-center" : "inset-0 h-full w-full text-left"}`}
         />
       </span>
       {unit ? <span className="text-[14px] leading-[18px] whitespace-nowrap text-white/50">{unit}</span> : null}
@@ -812,10 +812,11 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
       className={`fixed z-[100] flex h-9 items-center gap-1 rounded-lg bg-white p-1 ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
       style={{
         ...arealType,
-        top: pos.y,
-        left: pos.x,
+        top: 0,
+        left: 0,
         visibility: placed ? "visible" : "hidden",
-        transition: !animate || dragging || !slide ? undefined : `top ${PANEL_ENTER_MS}ms ${EASE_OUT}, left ${PANEL_ENTER_MS}ms ${EASE_OUT}`,
+        transform: `translate(${pos.x}px, ${pos.y}px)`,
+        transition: !animate || dragging || !slide ? undefined : `transform ${PANEL_ENTER_MS}ms ${EASE_OUT}`,
       }}
       onPointerDown={onPointerDown}
       onClickCapture={(event) => {
@@ -897,6 +898,26 @@ export function StepMark({ kind }: { kind: "plus" | "minus" }) {
   );
 }
 
+/** Open dock glyph. Hover crossfades it to `x` on the same ease as a row. */
+export function DockGlyph({ name, close }: { name: LucideIconName; close: boolean }) {
+  const reduce = usePrefersReducedMotion();
+  const swap = reduce ? "" : "transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]";
+  return (
+    <span className="relative size-5">
+      <PanelIcon
+        name={name}
+        className={`absolute inset-0 size-5 ${swap} ${close ? `fine-hover:group-hover/dock:opacity-0 ${reduce ? "" : "fine-hover:group-hover/dock:scale-90"}` : ""}`}
+      />
+      {close ? (
+        <PanelIcon
+          name="x"
+          className={`absolute inset-0 size-5 opacity-0 ${swap} fine-hover:group-hover/dock:opacity-100 ${reduce ? "" : "scale-90 fine-hover:group-hover/dock:scale-100"}`}
+        />
+      ) : null}
+    </span>
+  );
+}
+
 export function DockButton({
   name,
   active,
@@ -923,11 +944,10 @@ export function DockButton({
         onClick={onClick}
         className={`group/dock flex size-7 items-center justify-center rounded ${disabled ? "text-black/50" : active ? "bg-black text-white" : "text-black fine-hover:hover:inset-ring fine-hover:hover:inset-ring-black"}`}
       >
-        <PanelIcon name={name} className={`size-5 ${close ? "fine-hover:group-hover/dock:hidden" : ""}`} />
-        {close ? <PanelIcon name="x" className="hidden size-5 fine-hover:group-hover/dock:block" /> : null}
+        <DockGlyph name={name} close={close} />
       </button>
       {badge != null ? (
-        <span className="pointer-events-none absolute top-[-7px] left-[21px] flex size-3.5 items-center justify-center rounded-full bg-black text-[10px] leading-none text-white">
+        <span className="pointer-events-none absolute top-[-7px] left-[21px] flex size-3.5 items-center justify-center rounded-full bg-black text-[10px] leading-none tabular-nums text-white">
           {badge}
         </span>
       ) : null}
@@ -1095,7 +1115,7 @@ export function Track({
     );
   }
 
-  const caption = "pointer-events-none absolute top-0 text-[11px] leading-4 whitespace-nowrap text-white/50";
+  const caption = "pointer-events-none absolute top-0 text-[11px] leading-4 whitespace-nowrap tabular-nums text-white/50";
 
   return (
     <div className="flex w-full flex-col gap-1">
@@ -1224,10 +1244,13 @@ export function Segment<T extends string>({
 }) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const root = useRef<HTMLSpanElement>(null);
+  const thumbEl = useRef<HTMLSpanElement>(null);
+  const prevThumb = useRef<{ left: number; width: number } | null>(null);
   const index = Math.max(0, options.findIndex((option) => option.id === value));
   const optionKey = options.map((option) => option.id).join("\0");
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
   const [animate, setAnimate] = useState(false);
+  const reduce = usePrefersReducedMotion();
 
   useLayoutEffect(() => {
     const button = buttons.current[index];
@@ -1235,8 +1258,28 @@ export function Segment<T extends string>({
     if (!button || !parent) return;
     const parentBox = parent.getBoundingClientRect();
     const buttonBox = button.getBoundingClientRect();
-    setThumb({ left: buttonBox.left - parentBox.left, width: buttonBox.width });
+    const next = { left: buttonBox.left - parentBox.left, width: buttonBox.width };
+    setThumb((current) =>
+      current && Math.abs(current.left - next.left) < 0.5 && Math.abs(current.width - next.width) < 0.5
+        ? current
+        : next,
+    );
   }, [index, optionKey]);
+
+  useLayoutEffect(() => {
+    const el = thumbEl.current;
+    if (!thumb || !el) return;
+    const prev = prevThumb.current;
+    prevThumb.current = thumb;
+    if (!prev || !animate || reduce) return;
+    if (Math.abs(prev.left - thumb.left) < 0.5 && Math.abs(prev.width - thumb.width) < 0.5) return;
+    const scale = thumb.width > 0 ? prev.width / thumb.width : 1;
+    el.style.transition = "none";
+    el.style.transform = `translate3d(${prev.left}px,0,0) scaleX(${scale})`;
+    el.getBoundingClientRect();
+    el.style.transition = `transform ${SECTION_MS}ms ${EASE_OUT}`;
+    el.style.transform = `translate3d(${thumb.left}px,0,0) scaleX(1)`;
+  }, [thumb, animate, reduce]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setAnimate(true));
@@ -1247,12 +1290,13 @@ export function Segment<T extends string>({
     <span ref={root} className="relative flex h-6 shrink-0 overflow-hidden rounded inset-ring inset-ring-white text-[14px] whitespace-nowrap">
       {thumb ? (
         <span
+          ref={thumbEl}
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 rounded bg-white motion-reduce:transition-none"
+          className="pointer-events-none absolute inset-y-0 left-0 rounded bg-white motion-reduce:transition-none"
           style={{
-            left: thumb.left,
             width: thumb.width,
-            transition: animate ? `left ${SECTION_MS}ms ${EASE_OUT}, width ${SECTION_MS}ms ${EASE_OUT}` : undefined,
+            transformOrigin: "left center",
+            transform: `translate3d(${thumb.left}px,0,0) scaleX(1)`,
           }}
         />
       ) : null}
@@ -1306,15 +1350,15 @@ const ANCHOR_GLYPH: Record<Anchor, [number, number, string]> = {
 
 export function AnchorPick({ value, onChange }: { value: Anchor; onChange: (next: Anchor) => void }) {
   const index = ANCHORS.indexOf(value);
+  const reduce = usePrefersReducedMotion();
   return (
     <span className="relative grid h-[72px] w-full grid-cols-3 overflow-hidden rounded">
       <span
         aria-hidden
-        className="pointer-events-none absolute h-6 w-1/3 rounded bg-white motion-reduce:transition-none"
+        className="pointer-events-none absolute top-0 left-0 h-6 w-1/3 rounded bg-white motion-reduce:transition-none"
         style={{
-          left: `${(index % 3) * (100 / 3)}%`,
-          top: Math.floor(index / 3) * 24,
-          transition: `left ${SECTION_MS}ms ${EASE_OUT}, top ${SECTION_MS}ms ${EASE_OUT}`,
+          transform: `translate(${(index % 3) * 100}%, ${Math.floor(index / 3) * 100}%)`,
+          transition: reduce ? undefined : `transform ${SECTION_MS}ms ${EASE_OUT}`,
         }}
       />
       {ANCHORS.map((anchor) => {

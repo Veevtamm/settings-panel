@@ -689,7 +689,7 @@ export function SettingNumber({
             >
               <StepperMark kind="minus" />
             </button>
-            <span>{value}</span>
+            <span className="tabular-nums">{value}</span>
             <button
               type="button"
               aria-label={`Increase ${label}`}

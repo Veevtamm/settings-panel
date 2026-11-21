@@ -601,7 +601,7 @@ export function SettingText({
     "w-full rounded px-1.5 text-left",
     fieldValueSans,
     fieldChrome,
-    rows <= 1 ? "h-[28px]" : "min-h-[56px] resize-y py-1.5",
+    rows <= 1 ? "h-[28px]" : "min-h-[56px] resize-y py-1.5 text-pretty",
   );
   const fieldStyle = { background: FIELD, color: MUTED };
   return (

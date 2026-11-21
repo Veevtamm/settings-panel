@@ -126,7 +126,7 @@ export function AdminPage() {
             <p className="text-[14px] leading-4 text-black/50">{preview === "site" ? "На сайте" : "Черновик"}</p>
             <h1 className="max-w-3xl text-[64px] leading-none">{face.name.trim() || "Новый проект"}</h1>
             <p className="text-[14px] leading-4 text-black/50">{face.year}</p>
-            {face.length === "full" && face.text ? <p className="max-w-md text-[18px] leading-6">{face.text}</p> : null}
+            {face.length === "full" && face.text ? <p className="max-w-md text-[18px] leading-6 text-pretty">{face.text}</p> : null}
           </>
         ) : editing && preview === "site" ? (
           <p className="text-[18px] leading-6 text-black/50">{held ? "Проект скрыт" : "На сайте этого проекта ещё нет"}</p>
