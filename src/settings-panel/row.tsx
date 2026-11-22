@@ -57,12 +57,35 @@ export function SectionCollapse({
   children: ReactNode;
 }) {
   const mounted = useDeferredMount(open, reduceMotion, SECTION_MS);
+  const [expanded, setExpanded] = useState(open);
+  // The track has to be in the DOM at 0fr for a painted frame. Otherwise the
+  // row is already 1fr when the content appears, and the height snaps.
+  const grown = open && (reduceMotion || expanded);
+
+  useLayoutEffect(() => {
+    if (!open || !mounted) {
+      setExpanded(false);
+      return;
+    }
+    if (reduceMotion) {
+      setExpanded(true);
+      return;
+    }
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => setExpanded(true));
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
+  }, [mounted, open, reduceMotion]);
 
   return (
     <div
       className={cn(
         "grid min-h-0",
-        open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+        grown ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
         !reduceMotion && "transition-[grid-template-rows]",
       )}
       style={
@@ -80,13 +103,13 @@ export function SectionCollapse({
         <div
           className={cn(
             !reduceMotion && "transition-opacity",
-            open ? "opacity-100" : "opacity-0",
+            grown ? "opacity-100" : "opacity-0",
           )}
           style={
             reduceMotion
               ? undefined
               : {
-                  transitionDuration: open
+                  transitionDuration: grown
                     ? `${SECTION_MS}ms`
                     : `${Math.round(SECTION_MS * 0.7)}ms`,
                   transitionTimingFunction: EASE_OUT,

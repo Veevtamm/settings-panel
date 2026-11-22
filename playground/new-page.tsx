@@ -108,7 +108,7 @@ export function NewPage() {
   const [axisOpen, setAxisOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [scrubKey, setScrubKey] = useState<null | "cardSize" | "radius" | "strokeWidth">(null);
+  const [scrubKey, setScrubKey] = useState<null | "cardSize" | "radius" | "strokeWidth" | "weight">(null);
   const [picker, setPicker] = useState<"background" | "grid" | "card" | "stroke" | "text">("background");
   const [pickerDraft, setPickerDraft] = useState<Hsva | null>(null);
   const [format, setFormat] = useState<ColorFormat>("hex");
@@ -945,8 +945,8 @@ export function NewPage() {
                     <ChangedName changed={settings.fontSize !== d.fontSize} label={tx(P.fontSize.label, locale)} onReset={() => patch({ fontSize: d.fontSize })} />
                     <ValueField value={String(settings.fontSize)} current={settings.fontSize} min={10} max={96} unit="px" onCommit={(next) => commitNumber(next, settings.fontSize, 10, 96, (fontSize) => patch({ fontSize }))} />
                   </Row>
-                  <Row key="weight" bind="title" layout="stack">
-                    <span className="flex h-6 w-full items-center justify-between">
+                  <Row key="weight" bind="title" layout="scrub">
+                    <span className="flex h-8 w-full items-center justify-between">
                       <ChangedName
                         changed={settings.wghtMin !== d.wghtMin || settings.wghtMax !== d.wghtMax}
                         label={tx(P.wght.label, locale)}
@@ -961,19 +961,32 @@ export function NewPage() {
                           <span className="text-[14px] leading-[18px] text-white/50">{tt("до", "to")}</span>
                           <ValueField value={String(settings.wghtMax)} current={settings.wghtMax} min={settings.wghtMin} max={900} step={10} onCommit={(next) => commitNumber(next, settings.wghtMax, settings.wghtMin, 900, (wghtMax) => patch({ wghtMax }))} />
                         </span>
+                        <button
+                          type="button"
+                          aria-pressed={scrubKey === "weight"}
+                          aria-label={tt("Линейка", "Slider")}
+                          onClick={() => setScrubKey((current) => (current === "weight" ? null : "weight"))}
+                          className={`group/dock flex size-6 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${scrubKey === "weight" ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
+                        >
+                          <DockGlyph name="settings-2" close={scrubKey === "weight"} />
+                        </button>
                       </span>
                     </span>
-                    <Track
-                      min={100}
-                      max={900}
-                      step={10}
-                      start={settings.wghtMin}
-                      end={settings.wghtMax}
-                      home={d.wghtMin}
-                      homeEnd={d.wghtMax}
-                      dual
-                      onChange={(wghtMin, wghtMax) => patch({ wghtMin, wghtMax })}
-                    />
+                    <SectionCollapse open={scrubKey === "weight"} reduceMotion={reduce}>
+                      <div className="pt-1 pb-1">
+                        <Track
+                          min={100}
+                          max={900}
+                          step={10}
+                          start={settings.wghtMin}
+                          end={settings.wghtMax}
+                          home={d.wghtMin}
+                          homeEnd={d.wghtMax}
+                          dual
+                          onChange={(wghtMin, wghtMax) => patch({ wghtMin, wghtMax })}
+                        />
+                      </div>
+                    </SectionCollapse>
                   </Row>
                   <Row key="align" bind="title">
                     <ChangedName changed={settings.align !== d.align} label={tx(P.align.label, locale)} onReset={() => patch({ align: d.align })} />

@@ -6,6 +6,8 @@ import { LUCIDE_ICON_NAMES } from "../src/lucide-glyphs";
 import { CodeField } from "../src/settings-panel/code-field";
 import { TextField } from "../src/settings-panel/text-field";
 import { dangerTextClass, rowLabel } from "../src/settings-panel/kit-chrome";
+import { SectionCollapse } from "../src/settings-panel/row";
+import { usePrefersReducedMotion } from "../src/lib/prefers-reduced-motion";
 import { ProjectMenu, projectMenuItems } from "../src/settings-panel/project-menu";
 import { ProjectRow } from "../src/settings-panel/project-row";
 import { PageBar } from "./page-bar";
@@ -698,6 +700,8 @@ export function KitPage() {
   const [padX, setPadX] = useState(24);
   const [padY, setPadY] = useState(24);
   const [range, setRange] = useState<[number, number]>([400, 700]);
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const reduce = usePrefersReducedMotion();
   const [segment, setSegment] = useState("axis");
   const [orient, setOrient] = useState("square");
   const [fit, setFit] = useState("left");
@@ -886,8 +890,8 @@ export function KitPage() {
 
         <Card name="Диапазон">
           <Plate>
-            <Row layout="stack">
-              <span className="flex h-6 w-full items-center justify-between">
+            <Row layout="scrub">
+              <span className="flex h-8 w-full items-center justify-between">
                 <Name label="Толщина" />
                 <span className="flex items-center gap-3">
                   <span className="flex items-center gap-1">
@@ -918,19 +922,32 @@ export function KitPage() {
                       }}
                     />
                   </span>
+                  <button
+                    type="button"
+                    aria-pressed={rangeOpen}
+                    aria-label="Линейка"
+                    onClick={() => setRangeOpen((value) => !value)}
+                    className={`group/dock flex size-6 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${rangeOpen ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
+                  >
+                    <DockGlyph name="settings-2" close={rangeOpen} />
+                  </button>
                 </span>
               </span>
-              <Track
-                min={100}
-                max={900}
-                step={10}
-                dual
-                start={range[0]}
-                end={range[1]}
-                home={400}
-                homeEnd={700}
-                onChange={(start, end) => setRange([start, end])}
-              />
+              <SectionCollapse open={rangeOpen} reduceMotion={reduce}>
+                <div className="pt-1 pb-1">
+                  <Track
+                    min={100}
+                    max={900}
+                    step={10}
+                    dual
+                    start={range[0]}
+                    end={range[1]}
+                    home={400}
+                    homeEnd={700}
+                    onChange={(start, end) => setRange([start, end])}
+                  />
+                </div>
+              </SectionCollapse>
             </Row>
           </Plate>
         </Card>
