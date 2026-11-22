@@ -58,7 +58,7 @@ const row = "group/row relative flex shrink-0 text-[14px] leading-none text-whit
 export const rowLabel = "decoration-1 underline-offset-[3px] group-hover/row:underline";
 const fieldUnderline = "underline decoration-1 underline-offset-[3px]";
 export const rowLayout = "h-auto min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1";
-export const stackLayout = "h-auto flex-col items-stretch justify-start gap-1 p-1";
+export const stackLayout = "h-auto flex-col items-stretch justify-start p-1";
 const wrapLayout = "h-auto min-h-8 flex-wrap items-start gap-x-2 gap-y-1 px-1";
 
 export const rowLayouts = {
@@ -916,6 +916,8 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest("button, a, input, textarea, select, label")) return;
     const caught = flight.current != null;
     flight.current?.stop();
     flight.current = null;
