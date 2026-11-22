@@ -536,8 +536,8 @@ export function NewPage() {
   ) {
     const openScrub = scrubKey === key;
     return (
-      <Row key={key} bind="card" layout="stack">
-        <span className="flex h-6 w-full items-center justify-between">
+      <Row key={key} bind="card" layout="scrub">
+        <span className="flex h-8 w-full items-center justify-between">
           <ChangedName changed={value !== d[key]} label={label} onReset={() => patch({ [key]: d[key] })} />
           <span className="flex items-center gap-1">
             <ValueField value={trimNum(value)} current={value} min={min} max={max} step={step ?? 1} unit={unit} onCommit={(next) => commitNumber(next, value, min, max, (parsed) => patch({ [key]: parsed }))} />
@@ -553,7 +553,7 @@ export function NewPage() {
           </span>
         </span>
         <SectionCollapse open={openScrub} reduceMotion={reduce}>
-          <div className="pt-1">
+          <div className="pt-1 pb-1">
             <Track min={min} max={max} step={step} start={value} home={d[key]} handle="square" onChange={(next) => patch({ [key]: next })} />
           </div>
         </SectionCollapse>

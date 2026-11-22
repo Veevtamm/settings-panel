@@ -59,11 +59,13 @@ export const rowLabel = "decoration-1 underline-offset-[3px] group-hover/row:und
 const fieldUnderline = "underline decoration-1 underline-offset-[3px]";
 export const rowLayout = "h-auto min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1";
 export const stackLayout = "h-auto flex-col items-stretch justify-start p-1";
+const scrubLayout = "h-auto min-h-8 flex-col items-stretch justify-start px-1";
 const wrapLayout = "h-auto min-h-8 flex-wrap items-start gap-x-2 gap-y-1 px-1";
 
 export const rowLayouts = {
   row: rowLayout,
   stack: stackLayout,
+  scrub: scrubLayout,
   wrap: wrapLayout,
 } as const;
 
@@ -821,6 +823,15 @@ export function Toast({ text, detail }: { text: string; detail?: string }) {
   );
 }
 
+/** Bottom inset that clears the playground page bar, so a bottom slot stays grabbable. */
+function dockBottomInset() {
+  const obstacle = document.querySelector("[data-page-bar]");
+  if (!(obstacle instanceof HTMLElement)) return DOCK_INSET;
+  const block = window.innerHeight - obstacle.getBoundingClientRect().top;
+  if (block <= DOCK_INSET) return DOCK_INSET;
+  return block + 8;
+}
+
 export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode; toast?: ReactNode; onAnchor: (anchor: DockAnchor) => void }) {
   const barRef = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
@@ -863,18 +874,21 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
       const { w, h } = size();
       barSize.current = { w, h };
       const at = cornerRef.current;
-      const next = dockPosForCorner(at, w, window.innerWidth, window.innerHeight, h);
+      const inset = dockBottomInset();
+      const next = dockPosForCorner(at, w, window.innerWidth, window.innerHeight, h, inset);
       if (at.endsWith("center")) next.x = Math.max(DOCK_INSET, (window.innerWidth - w) / 2);
       commit(next.x, next.y, w, h, at);
     };
     place();
     setPlaced(true);
     const bar = barRef.current;
-    const observer = bar ? new ResizeObserver(place) : null;
-    if (bar && observer) observer.observe(bar);
+    const observer = new ResizeObserver(place);
+    if (bar) observer.observe(bar);
+    const pageBar = document.querySelector("[data-page-bar]");
+    if (pageBar) observer.observe(pageBar);
     window.addEventListener("resize", place);
     return () => {
-      observer?.disconnect();
+      observer.disconnect();
       window.removeEventListener("resize", place);
     };
   }, []);
@@ -891,8 +905,9 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
     const aimed = !useVelocity || reduceRef.current
       ? live
       : projectPoint(live.x, live.y, velocity.x, velocity.y);
-    const next = nearestDockCorner(aimed.x, aimed.y, w, window.innerWidth, window.innerHeight, h);
-    const snapped = dockPosForCorner(next, w, window.innerWidth, window.innerHeight, h);
+    const inset = dockBottomInset();
+    const next = nearestDockCorner(aimed.x, aimed.y, w, window.innerWidth, window.innerHeight, h, inset);
+    const snapped = dockPosForCorner(next, w, window.innerWidth, window.innerHeight, h, inset);
     if (next.endsWith("center")) snapped.x = Math.max(DOCK_INSET, (window.innerWidth - w) / 2);
     cornerRef.current = next;
     draggingRef.current = true;
@@ -945,7 +960,7 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
         const rawX = ev.clientX - offsetX;
         const rawY = ev.clientY - offsetY;
         const maxX = Math.max(DOCK_INSET, window.innerWidth - w - DOCK_INSET);
-        const maxY = Math.max(DOCK_INSET, window.innerHeight - h - DOCK_INSET);
+        const maxY = Math.max(DOCK_INSET, window.innerHeight - h - dockBottomInset());
         paint(
           rubberBand(rawX, DOCK_INSET, maxX),
           rubberBand(rawY, DOCK_INSET, maxY),

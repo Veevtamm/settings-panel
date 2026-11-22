@@ -61,7 +61,7 @@ export function SectionCollapse({
   return (
     <div
       className={cn(
-        "grid",
+        "grid min-h-0",
         open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
         !reduceMotion && "transition-[grid-template-rows]",
       )}

@@ -506,10 +506,10 @@ export function NewScene<TSettings extends Record<string, unknown>>({
         after: item.after == null ? undefined : String(item.after),
         keys: [key],
         node: (
-          <Row key={key} layout={item.scrub && !item.stepper ? "stack" : "row"}>
+          <Row key={key} layout={item.scrub && !item.stepper ? "scrub" : "row"}>
             {item.scrub && !item.stepper ? (
               <>
-                <span className="flex h-6 w-full items-center justify-between">
+                <span className="flex h-8 w-full items-center justify-between">
                   <Name
                     label={name}
                     changed={differ(key)}
@@ -533,7 +533,7 @@ export function NewScene<TSettings extends Record<string, unknown>>({
                   </span>
                 </span>
                 <SectionCollapse open={scrubKey === key} reduceMotion={reduce}>
-                  <div className="pt-1">
+                  <div className="pt-1 pb-1">
                     <Track
                       min={item.min}
                       max={Math.max(item.max, value)}
@@ -911,8 +911,8 @@ export function NewScene<TSettings extends Record<string, unknown>>({
         after: item.after == null ? undefined : String(item.after),
         keys: [from, to],
         node: (
-          <Row key={`${from}-${to}`} layout="stack">
-            <span className="flex h-6 w-full items-center justify-between">
+          <Row key={`${from}-${to}`} layout={item.track === false ? "row" : "scrub"}>
+            <span className="flex h-8 w-full items-center justify-between">
               <Name
                 label={name}
                 changed={differ(from) || differ(to)}
@@ -970,7 +970,7 @@ export function NewScene<TSettings extends Record<string, unknown>>({
                 open={scrubKey === `${from}-${to}`}
                 reduceMotion={reduce}
               >
-                <div className="pt-1">
+                <div className="pt-1 pb-1">
                   <Track
                     dual
                     min={item.min}

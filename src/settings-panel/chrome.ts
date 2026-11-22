@@ -316,11 +316,12 @@ export function dockPosForCorner(
   vw?: number,
   vh?: number,
   barH = DOCK_BAR_H,
+  bottomInset = DOCK_INSET,
 ) {
   const size = viewportSize(vw, vh);
   const right = Math.max(DOCK_INSET, size.vw - barW - DOCK_INSET);
   const center = Math.max(DOCK_INSET, Math.round((size.vw - barW) / 2));
-  const bottom = Math.max(DOCK_INSET, size.vh - barH - DOCK_INSET);
+  const bottom = Math.max(DOCK_INSET, size.vh - barH - bottomInset);
   const x = corner.endsWith("right")
     ? right
     : corner.endsWith("center")
@@ -340,6 +341,7 @@ export function nearestDockCorner(
   vw?: number,
   vh?: number,
   barH = DOCK_BAR_H,
+  bottomInset = DOCK_INSET,
 ): DockCorner {
   const size = viewportSize(vw, vh);
   const cx = x + barW / 2;
@@ -347,7 +349,7 @@ export function nearestDockCorner(
   let best: DockCorner = DEFAULT_DOCK_CORNER;
   let bestDist = Number.POSITIVE_INFINITY;
   for (const corner of DOCK_CORNERS) {
-    const slot = dockPosForCorner(corner, barW, size.vw, size.vh, barH);
+    const slot = dockPosForCorner(corner, barW, size.vw, size.vh, barH, bottomInset);
     const dx = cx - (slot.x + barW / 2);
     const dy = cy - (slot.y + barH / 2);
     const dist = dx * dx + dy * dy;
