@@ -23,8 +23,8 @@ import {
   SectionFoldContext,
   Segment,
   ValueField,
-  dangerFillClass,
   dangerTextClass,
+  menuSurfaceClass,
   panelHeightCap,
   rowLabel,
   tr,
@@ -119,8 +119,9 @@ function AdminPublish({
         type="button"
         disabled={busy}
         onClick={onPublish}
-        className={`flex h-8 min-w-0 flex-1 items-center justify-center rounded-lg border border-black px-2.5 text-[14px] leading-4 text-black fine-hover:hover:bg-black fine-hover:hover:text-white disabled:opacity-50 ${HOVER}`}
+        className={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-black px-2.5 text-[14px] leading-4 text-black fine-hover:hover:bg-black fine-hover:hover:text-white disabled:opacity-50 ${HOVER}`}
       >
+        <PanelIcon name="send" />
         Опубликовать
       </button>
     </span>
@@ -175,7 +176,7 @@ function adminMenuItems(hidden: boolean, fromRow: boolean): ProjectMenuItem[] {
     { id: "hide", label: hidden ? "Опубликовать" : "Снять с сайта", icon: hidden ? "eye" : "eye-off" },
     { id: "delete", label: "Удалить проект", icon: "trash-2", danger: true },
   ];
-  if (fromRow) items.unshift({ id: "edit", label: "Редактировать", icon: "folder", glyph: <ProjectMark className="size-5" /> });
+  if (fromRow) items.unshift({ id: "edit", label: "Редактировать", icon: "folder", glyph: <ProjectMark className="size-4" /> });
   return items;
 }
 
@@ -274,10 +275,12 @@ function DeleteProjectDialog({ onCancel, onConfirm }: { onCancel: () => void; on
       <div role="dialog" aria-modal="true" aria-labelledby="delete-project-title" className="w-full max-w-[240px] rounded-2xl bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
         <p id="delete-project-title" className="text-center text-[14px] leading-5">Удалить проект?</p>
         <div className="mt-3 flex gap-1">
-          <button type="button" autoFocus onClick={onCancel} className="flex h-8 min-w-0 flex-1 items-center justify-center rounded-lg border border-black px-2 text-[14px] leading-4">
+          <button type="button" autoFocus onClick={onCancel} className={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-black px-2 text-[14px] leading-4 text-black fine-hover:hover:bg-black fine-hover:hover:text-white ${HOVER}`}>
+            <PanelIcon name="x" />
             Отмена
           </button>
-          <button type="button" onClick={onConfirm} className={`flex h-8 min-w-0 flex-1 items-center justify-center rounded-lg px-2 text-[14px] leading-4 ${dangerFillClass}`}>
+          <button type="button" onClick={onConfirm} className={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-[color:var(--sp-danger)] px-2 text-[14px] leading-4 text-[color:var(--sp-danger)] fine-hover:hover:bg-[var(--sp-danger)] fine-hover:hover:text-[color:var(--sp-on-danger)] ${HOVER}`}>
+            <PanelIcon name="trash-2" />
             Удалить
           </button>
         </div>
@@ -447,7 +450,7 @@ function RoleCard({
             + Роль
           </button>
           {menu != null ? (
-            <div className="absolute left-0 z-30 w-60 overflow-hidden rounded-lg" style={{ top: menu }}>
+            <div className={`absolute left-0 z-30 w-60 overflow-hidden rounded-lg ${menuSurfaceClass}`} style={{ top: menu }}>
               <Menu
                 options={[...catalog]}
                 value=""
@@ -857,6 +860,7 @@ function Gate({
       <WindowTitle icon={<PanelIcon name="lock" className="size-5 shrink-0" />} title={tr(locale, "Вход", "Sign in")} />
       <CodeField
         key={attempt}
+        error={error && value.length === 0}
         onChange={(code) => {
           setValue(code);
           onSubmit(code);

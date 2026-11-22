@@ -29,7 +29,7 @@ export function ProjectRow({
   onPointerDown?: (event: ReactPointerEvent<HTMLSpanElement>) => void;
 }) {
   const radius = alone ? "rounded-lg" : edge === "first" ? "rounded-t-lg" : edge === "last" ? "rounded-b-lg" : "";
-  const soft = status === "draft" ? "opacity-50" : "";
+  const veiled = status === "draft" || status === "hidden" || status === "removed";
   return (
     <div className={`group relative flex h-11 w-[284px] items-center gap-2 bg-black p-1 text-white ${radius}`}>
       {onPointerDown ? (
@@ -52,17 +52,15 @@ export function ProjectRow({
           <img
             src={image}
             alt=""
-            className={`absolute inset-0 size-full object-cover ${soft} ${status === "hidden" || status === "removed" ? "scale-125 blur-[8px]" : ""}`}
+            className={`absolute inset-0 size-full object-cover ${veiled ? "scale-125 blur-[8px]" : ""}`}
           />
         ) : (
           <span
-            className={`absolute rounded ${tone} ${status === "draft" ? "inset-0 opacity-50" : status === "hidden" || status === "removed" ? "inset-[-4px] blur-[8px]" : "inset-0"}`}
+            className={`absolute rounded ${tone} ${veiled ? "inset-[-4px] blur-[8px]" : "inset-0"}`}
           />
         )}
         {status === "draft" ? (
-          <svg viewBox="0 0 36 36" className="absolute inset-0 size-full" aria-hidden>
-            <rect x="0.5" y="0.5" width="35" height="35" rx="3.5" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 2" />
-          </svg>
+          <PanelIcon name="file-text" className="absolute top-1/2 left-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2" strokeWidth={1.25} />
         ) : null}
         {status === "hidden" ? (
           <PanelIcon name="eye-off" className="absolute top-1/2 left-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2" strokeWidth={1.25} />

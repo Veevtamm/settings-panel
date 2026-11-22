@@ -7,15 +7,16 @@ import {
   parseSkipCells,
   sampleAxisX,
   serializeSkipCells,
+  SettingsTimeline,
   useLocalSettingsStore,
-  usePanelStyle,
+  usePlayerOpen,
   waapiSpan,
-  writePanelStyle,
+  writePanelTheme,
 } from "../src";
 import { cubicBezierToCss } from "../src/lib/cubic-bezier";
 import { evalNumberExpression } from "../src/lib/eval-number-expression";
+import { staggerSpan } from "../src/lib/player-clips";
 import { usePrefersReducedMotion } from "../src/lib/prefers-reduced-motion";
-import { barClip } from "./bar-times";
 import { TransitionPlayer } from "../src/lib/transition-player";
 import { springCssTransition } from "../src/lib/spring";
 import type { AxisHandle, AxisPoint } from "../src/lib/axis-curve";
@@ -114,7 +115,6 @@ export function NewPage() {
   const [capOpen, setCapOpen] = useState(false);
   const [selectedPoint, setSelectedPoint] = useState(1);
   const [locale, setLocale] = useState<"ru" | "en">("ru");
-  const panelStyle = usePanelStyle(PANEL_ID);
   const [theme, setTheme] = useState<"sun" | "moon">("sun");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -158,8 +158,14 @@ export function NewPage() {
           if (!timelineHold.current) return { animations: [], totalMs: total };
           const card = cardRef.current;
           const bars = [...(barsRef.current?.children ?? [])] as HTMLElement[];
-          const [inClip] = layoutClips([{ duration: s.reelInMs, start: s.reelInStartMs }]);
-          if (!card || !inClip) return { animations: [], totalMs: total };
+          const [inClip, barsClip] = layoutClips([
+            { duration: s.reelInMs, start: s.reelInStartMs },
+            {
+              duration: staggerSpan(s.reelBarsMs, { count: s.columns, step: s.reelBarsStepMs }),
+              start: s.reelBarsStartMs,
+            },
+          ]);
+          if (!card || !inClip || !barsClip) return { animations: [], totalMs: total };
           return {
             totalMs: total,
             phases: [0, ...bars.map((_, index) => index + 1)],
@@ -168,13 +174,16 @@ export function NewPage() {
                 ...waapiSpan(inClip.start + s.cardLead, inClip.duration, total),
                 easing: cubicBezierToCss(s.easings.card ?? { x1: 0.22, y1: 1, x2: 0.36, y2: 1 }),
               }),
-              ...bars.map((bar, index) => {
-                const clip = barClip(s.barTimes, index);
-                return bar.animate([{ transform: "scaleX(0.3)" }, { transform: "scaleX(1)" }], {
-                  ...waapiSpan(clip.start, clip.duration, total),
+              ...bars.map((bar, index) =>
+                bar.animate([{ transform: "scaleX(0.3)" }, { transform: "scaleX(1)" }], {
+                  ...waapiSpan(
+                    barsClip.start + Math.min(index, Math.max(0, s.columns - 1)) * s.reelBarsStepMs,
+                    s.reelBarsMs,
+                    total,
+                  ),
                   easing: cubicBezierToCss(s.easings.bars ?? { x1: 0.65, y1: 0, x2: 0.35, y2: 1 }),
-                });
-              }),
+                }),
+              ),
             ],
           };
         },
@@ -190,15 +199,29 @@ export function NewPage() {
   useEffect(() => () => player.dispose(), [player]);
   useEffect(() => {
     timelineHold.current = true;
-    player.setOpen(true);
     player.rebuild();
+    player.setOpen(false);
   }, [player]);
+  const timelineOpen = usePlayerOpen(player);
+  const reel = useMemo(() => {
+    const base = P.reel;
+    return {
+      ...base,
+      phases: base.phases.map((phase) =>
+        phase.stagger
+          ? { ...phase, stagger: { ...phase.stagger, count: settings.columns } }
+          : phase,
+      ),
+      controller: player,
+    };
+  }, [player, settings.columns]);
   useEffect(() => {
     player.rebuild();
   }, [player, settings]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme === "moon" ? "dark" : "light";
+    writePanelTheme(PANEL_ID, theme === "moon" ? "dark" : "light");
     return () => {
       delete document.documentElement.dataset.theme;
     };
@@ -523,9 +546,9 @@ export function NewPage() {
               aria-pressed={openScrub}
               aria-label="Линейка"
               onClick={() => setScrubKey((current) => (current === key ? null : key))}
-              className={`flex size-6 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${openScrub ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
+              className={`group/dock flex size-6 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${openScrub ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
             >
-              <PanelIcon name="settings-2" className="size-5" />
+              <DockGlyph name="settings-2" close={openScrub} />
             </button>
           </span>
         </span>
@@ -640,7 +663,13 @@ export function NewPage() {
               type="button"
               aria-label={tt("Панель", "Panel")}
               aria-pressed={open}
-              onClick={() => setOpen((value) => !value)}
+              onClick={() =>
+                setOpen((value) => {
+                  const next = !value;
+                  if (next && player.getState().open) player.setOpen(false);
+                  return next;
+                })
+              }
               className={`group/dock flex size-7 shrink-0 items-center justify-center rounded ${open ? "bg-black text-white" : "text-black"}`}
             >
               <DockGlyph name="sliders-horizontal" close={open} />
@@ -728,6 +757,16 @@ export function NewPage() {
             </button>
           ) : null}
         </span>
+        <DockButton
+          name="timer"
+          label={tt("Таймлайн", "Timeline")}
+          active={timelineOpen}
+          onClick={() => {
+            const next = !player.getState().open;
+            player.setOpen(next);
+            if (next) setOpen(false);
+          }}
+        />
         <DockButton name="spline" label={tt("Кривая", "Curve")} active={motionOpen} onClick={() => setMotionOpen((value) => !value)} />
         <DockButton name="waypoints" label={tt("Ось", "Axis")} active={axisOpen} onClick={() => setAxisOpen((value) => !value)} />
         <DockButton
@@ -884,9 +923,9 @@ export function NewPage() {
                         onClick={() => {
                           setMotionOpen((value) => !value);
                         }}
-                        className={`flex size-6 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${motionOpen ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
+                        className={`group/dock flex size-6 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${motionOpen ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
                       >
-                        <PanelIcon name="spline" className="size-5" />
+                        <DockGlyph name="spline" close={motionOpen} />
                       </button>
                     </span>
                   </Row>
@@ -1093,17 +1132,6 @@ export function NewPage() {
         <Pop open={settingsOpen}>
           <section data-chrome="" className="flex w-64 flex-col gap-2 rounded-2xl bg-white p-2 text-black">
             <Section title={tt("Внешний вид", "Appearance")} icon="contrast">
-              <Row key="style">
-                <span className={rowLabel}>{tt("Стиль", "Style")}</span>
-                <Segment
-                  value={panelStyle}
-                  onChange={(next) => writePanelStyle(PANEL_ID, next)}
-                  options={[
-                    { id: "classic", label: tt("Старый", "Old") },
-                    { id: "new", label: tt("Новый", "New") },
-                  ]}
-                />
-              </Row>
               <Row key="locale">
                 <span className={rowLabel}>{tt("Язык", "Language")}</span>
                 <Segment value={locale} onChange={setLocale} options={[{ id: "ru", label: "Ru" }, { id: "en", label: "Eng" }]} />
@@ -1219,6 +1247,19 @@ export function NewPage() {
         </FloatWindow>
       </DockedWindows>
       </DockAnchorContext.Provider>
+      <SettingsTimeline
+        panelId={PANEL_ID}
+        showDockButton={false}
+        targets={[
+          {
+            player: reel,
+            settings,
+            defaultSettings: DEFAULTS,
+            onSettingsChange: patch,
+            easingIds: ["card", "bars"],
+          },
+        ]}
+      />
     </main>
     </PanelLocale.Provider>
   );

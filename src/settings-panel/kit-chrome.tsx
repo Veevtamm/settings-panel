@@ -12,8 +12,8 @@ import {
   DOCK_DRAG_PX,
   DOCK_INSET,
   EASE_OUT,
-  clampDockPos,
   dockPosForCorner,
+  lockPanelTextSelect,
   nearestDockCorner,
   PANEL_ENTER_MS,
   PANEL_EXIT_MS,
@@ -25,6 +25,7 @@ import {
   bindPointerDrag,
   type DockCorner,
 } from "./chrome";
+import { projectPoint, rubberBand, springTo, trackVelocity } from "./gesture";
 import { tx } from "./locale";
 import { panelPopClassName, panelPopStyle } from "./motion-ui";
 import { useDeferredMount } from "./row";
@@ -318,10 +319,39 @@ export function FloatWindow({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const theme = useContext(KitThemeContext);
+  const posRef = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+  const flight = useRef<{ stop: () => void } | null>(null);
   const [pos, setPos] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const reduce = usePrefersReducedMotion();
+  const reduceRef = useRef(reduce);
+  reduceRef.current = reduce;
   useEffect(() => {
+    flight.current?.stop();
+    flight.current = null;
+    posRef.current = null;
     setPos(null);
   }, [resetKey]);
+
+  function paint(next: { x: number; y: number; w: number; h: number }) {
+    posRef.current = next;
+    const el = ref.current;
+    if (!el) return;
+    el.style.left = `${next.x}px`;
+    el.style.top = `${next.y}px`;
+  }
+
+  function limits(width: number, height: number) {
+    return {
+      minX: 12,
+      maxX: Math.max(12, window.innerWidth - width - 12),
+      minY: 12,
+      maxY: Math.max(12, window.innerHeight - height - 56),
+    };
+  }
+
+  useLayoutEffect(() => {
+    if (pos) paint(pos);
+  }, [pos]);
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
@@ -329,34 +359,71 @@ export function FloatWindow({
     const target = event.target;
     if (!el || !(target instanceof Element)) return;
     if (target.closest("button, input, textarea, a, [data-plot], [data-row], [data-resize], [role='slider'], [data-color-drag]")) return;
+    flight.current?.stop();
+    flight.current = null;
     const rect = el.getBoundingClientRect();
-    const edge = event.clientY - rect.top <= 8;
+    const edge = event.clientY - rect.top <= 12;
     const originX = event.clientX;
     const originY = event.clientY;
     const offsetX = originX - rect.left;
     const offsetY = originY - rect.top;
+    const speed = trackVelocity();
+    speed.sample(rect.left, rect.top);
     let moving = false;
-    const place = (clientX: number, clientY: number) => {
-      const width = el.offsetWidth;
-      const height = el.offsetHeight;
-      setPos({
-        x: Math.min(window.innerWidth - width - 12, Math.max(12, clientX - offsetX)),
-        y: Math.min(window.innerHeight - 44 - 12, Math.max(12, clientY - offsetY)),
-        w: width,
-        h: height,
-      });
-    };
     if (edge) event.preventDefault();
     bindPointerDrag(event.pointerId, {
       onMove(ev) {
+        const width = el.offsetWidth;
+        const height = el.offsetHeight;
+        const rawX = ev.clientX - offsetX;
+        const rawY = ev.clientY - offsetY;
+        speed.sample(rawX, rawY);
         if (!moving && !edge && Math.hypot(ev.clientX - originX, ev.clientY - originY) < 4) return;
         if (!moving) {
           moving = true;
-          place(originX, originY);
+          lockPanelTextSelect(el, ev.pointerId);
+          const lifted = { x: rect.left, y: rect.top, w: width, h: height };
+          posRef.current = lifted;
+          setPos(lifted);
         }
-        place(ev.clientX, ev.clientY);
+        const box = limits(width, height);
+        paint({
+          x: rubberBand(rawX, box.minX, box.maxX),
+          y: rubberBand(rawY, box.minY, box.maxY),
+          w: width,
+          h: height,
+        });
       },
-      onEnd() {},
+      onEnd() {
+        delete document.documentElement.dataset.panelMoving;
+        const live = posRef.current;
+        if (!moving || !live) return;
+        const box = limits(live.w, live.h);
+        const x = Math.min(box.maxX, Math.max(box.minX, live.x));
+        const y = Math.min(box.maxY, Math.max(box.minY, live.y));
+        const velocity = speed.read();
+        const outside = x !== live.x || y !== live.y;
+        if (!outside) {
+          setPos(live);
+          return;
+        }
+        flight.current = springTo(
+          live.x,
+          live.y,
+          x,
+          y,
+          reduceRef.current ? 0 : velocity.x,
+          reduceRef.current ? 0 : velocity.y,
+          reduceRef.current,
+          (nx, ny) => paint({ ...live, x: nx, y: ny }),
+          () => {
+            flight.current = null;
+            const settled = { ...live, x, y };
+            paint(settled);
+            setPos(settled);
+          },
+        );
+      },
     });
   }
 
@@ -364,6 +431,8 @@ export function FloatWindow({
     if (!resizable || event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
+    flight.current?.stop();
+    flight.current = null;
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -375,23 +444,61 @@ export function FloatWindow({
     const startRight = rect.right;
     const fromLeft = edge === "bottom-left";
     const fromRight = edge === "bottom-right";
-    const clampW = (value: number) => Math.min(resizable.maxWidth, Math.max(resizable.minWidth, value));
     const room = Math.max(resizable.minHeight, window.innerHeight - startTop - 12);
-    const clampH = (value: number) => Math.min(resizable.maxHeight, room, Math.max(resizable.minHeight, value));
+    const minW = resizable.minWidth;
+    const maxW = resizable.maxWidth;
+    const minH = resizable.minHeight;
+    const maxH = Math.min(resizable.maxHeight, room);
+    const speed = trackVelocity();
+    speed.sample(startW, startH);
+    const apply = (width: number, height: number) => {
+      el.style.width = `${width}px`;
+      el.style.height = `${height}px`;
+      const next: { width?: number; height?: number } = { height };
+      if (fromLeft || fromRight) next.width = width;
+      if (fromLeft && posRef.current) {
+        paint({ ...posRef.current, x: startRight - width, y: startTop, w: width, h: height });
+      }
+      resizable.onResize(next);
+    };
+    const settle = () => {
+      flight.current = null;
+      if (fromLeft && posRef.current) setPos({ ...posRef.current });
+    };
     bindPointerDrag(event.pointerId, {
       onMove(ev) {
-        const dx = ev.clientX - originX;
-        const dy = ev.clientY - originY;
-        const next: { width?: number; height?: number } = {};
-        if (fromRight) next.width = clampW(startW + dx);
-        if (fromLeft) {
-          next.width = clampW(startW - dx);
-          if (pos) setPos({ x: startRight - next.width, y: startTop, w: next.width, h: clampH(startH + dy) });
-        }
-        next.height = clampH(startH + dy);
-        resizable.onResize(next);
+        const rawW = fromLeft ? startW - (ev.clientX - originX) : fromRight ? startW + (ev.clientX - originX) : startW;
+        const rawH = startH + (ev.clientY - originY);
+        const width = rubberBand(rawW, minW, maxW);
+        const height = rubberBand(rawH, minH, maxH);
+        speed.sample(width, height);
+        apply(width, height);
       },
-      onEnd() {},
+      onEnd() {
+        const width = el.offsetWidth;
+        const height = el.offsetHeight;
+        const clampedW = Math.min(maxW, Math.max(minW, width));
+        const clampedH = Math.min(maxH, Math.max(minH, height));
+        if (clampedW === width && clampedH === height) {
+          settle();
+          return;
+        }
+        const velocity = speed.read();
+        flight.current = springTo(
+          width,
+          height,
+          clampedW,
+          clampedH,
+          reduceRef.current ? 0 : velocity.x,
+          reduceRef.current ? 0 : velocity.y,
+          reduceRef.current,
+          (w, h) => apply(w, h),
+          () => {
+            apply(clampedW, clampedH);
+            settle();
+          },
+        );
+      },
     });
   }
 
@@ -406,16 +513,16 @@ export function FloatWindow({
       style={{
         ...arealType,
         ...style,
-        ...(pos ? { position: "fixed", left: pos.x, top: pos.y, zIndex: 95 } : null),
+        ...(pos ? { position: "fixed", zIndex: 95 } : null),
         ...(hidden ? { visibility: "hidden" } : null),
       }}
     >
-      <div className="absolute inset-x-0 top-0 z-20 h-2 cursor-grab touch-none" />
+      <div className="absolute inset-x-0 -top-4 z-20 h-6 cursor-grab touch-none" />
       {resizable ? (
         <>
-          <div data-resize="" className="absolute inset-x-3 bottom-0 z-40 h-1.5 cursor-ns-resize touch-none" onPointerDown={(event) => startResize("bottom", event)} />
-          <div data-resize="" className="absolute bottom-0 left-0 z-40 size-3 cursor-nesw-resize touch-none" onPointerDown={(event) => startResize("bottom-left", event)} />
-          <div data-resize="" className="absolute bottom-0 right-0 z-40 size-3 cursor-nwse-resize touch-none" onPointerDown={(event) => startResize("bottom-right", event)} />
+          <div data-resize="" className="absolute inset-x-4 -bottom-4 z-40 h-6 cursor-ns-resize touch-none" onPointerDown={(event) => startResize("bottom", event)} />
+          <div data-resize="" className="absolute -bottom-4 -left-4 z-40 size-11 cursor-nesw-resize touch-none" onPointerDown={(event) => startResize("bottom-left", event)} />
+          <div data-resize="" className="absolute -right-4 -bottom-4 z-40 size-11 cursor-nwse-resize touch-none" onPointerDown={(event) => startResize("bottom-right", event)} />
         </>
       ) : null}
       {children}
@@ -666,24 +773,36 @@ export type DockAnchor = {
 
 export const DockAnchorContext = createContext<DockAnchor | null>(null);
 
+let dockWindowsEl: HTMLElement | null = null;
+
+/** Windows sit on the dock. Position is written on the node so a drag does not re-render the page. */
+function placeDockedWindows(anchor: DockAnchor) {
+  const node = dockWindowsEl;
+  if (!node) return;
+  const below = !anchor.corner.startsWith("bottom");
+  const centered = anchor.corner.endsWith("center");
+  const right = anchor.corner.endsWith("right");
+  node.style.top = below ? `${anchor.y + anchor.h + 8}px` : "";
+  node.style.bottom = below ? "" : `${window.innerHeight - anchor.y + 8}px`;
+  node.style.left = right ? "" : centered ? `${window.innerWidth / 2}px` : `${anchor.x}px`;
+  node.style.right = right ? `${window.innerWidth - (anchor.x + anchor.w)}px` : "";
+  node.style.transform = centered ? "translateX(-50%)" : "";
+  node.style.alignItems = below ? "flex-start" : "flex-end";
+}
+
 export function DockedWindows({ children }: { children: ReactNode }) {
   const dock = useContext(DockAnchorContext);
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    dockWindowsEl = ref.current;
+    if (dock) placeDockedWindows(dock);
+    return () => {
+      if (dockWindowsEl === ref.current) dockWindowsEl = null;
+    };
+  }, [dock]);
   if (!dock) return null;
-  const below = !dock.corner.startsWith("bottom");
-  const centered = dock.corner.endsWith("center");
-  const right = dock.corner.endsWith("right");
   return (
-    <div
-      className="pointer-events-none fixed z-[90] flex gap-2"
-      style={{
-        top: below ? dock.y + dock.h + 8 : undefined,
-        bottom: below ? undefined : window.innerHeight - dock.y + 8,
-        left: right ? undefined : centered ? window.innerWidth / 2 : dock.x,
-        right: right ? window.innerWidth - (dock.x + dock.w) : undefined,
-        transform: centered ? "translateX(-50%)" : undefined,
-        alignItems: below ? "flex-start" : "flex-end",
-      }}
-    >
+    <div ref={ref} data-dock-windows="" className="pointer-events-none fixed z-[90] flex gap-2">
       {children}
     </div>
   );
@@ -706,30 +825,47 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
   const barRef = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const draggingRef = useRef(false);
+  const flight = useRef<{ stop: () => void } | null>(null);
+  const speed = useRef(trackVelocity());
+  const cornerRef = useRef<DockCorner>("top-center");
+  const posRef = useRef({ x: DOCK_INSET, y: DOCK_INSET, w: 180, h: 36 });
   const [corner, setCorner] = useState<DockCorner>("top-center");
-  const [pos, setPos] = useState({ x: DOCK_INSET, y: DOCK_INSET, w: 180, h: 36 });
+  const [pos, setPos] = useState(posRef.current);
   const [placed, setPlaced] = useState(false);
-  const [animate, setAnimate] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [slide, setSlide] = useState(false);
   const barSize = useRef({ w: 0, h: 0 });
+  const reduce = usePrefersReducedMotion();
+  const reduceRef = useRef(reduce);
+  reduceRef.current = reduce;
 
   function size() {
     const bar = barRef.current;
     return { w: bar?.offsetWidth ?? 180, h: bar?.offsetHeight ?? 32 };
   }
 
+  function paint(x: number, y: number, w: number, h: number, at: DockCorner) {
+    posRef.current = { x, y, w, h };
+    const bar = barRef.current;
+    if (bar) bar.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    placeDockedWindows({ x, y, w, h, corner: at });
+  }
+
+  function commit(x: number, y: number, w: number, h: number, at: DockCorner) {
+    cornerRef.current = at;
+    paint(x, y, w, h, at);
+    setCorner(at);
+    setPos({ x, y, w, h });
+  }
+
   useLayoutEffect(() => {
     const place = () => {
       if (draggingRef.current) return;
       const { w, h } = size();
-      if (w !== barSize.current.w || h !== barSize.current.h) {
-        barSize.current = { w, h };
-        setSlide(false);
-      }
-      const next = dockPosForCorner(corner, w, window.innerWidth, window.innerHeight, h);
-      if (corner.endsWith("center")) next.x = Math.max(DOCK_INSET, (window.innerWidth - w) / 2);
-      setPos({ ...next, w, h });
+      barSize.current = { w, h };
+      const at = cornerRef.current;
+      const next = dockPosForCorner(at, w, window.innerWidth, window.innerHeight, h);
+      if (at.endsWith("center")) next.x = Math.max(DOCK_INSET, (window.innerWidth - w) / 2);
+      commit(next.x, next.y, w, h, at);
     };
     place();
     setPlaced(true);
@@ -741,63 +877,90 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
       observer?.disconnect();
       window.removeEventListener("resize", place);
     };
-  }, [corner]);
-
-  useEffect(() => {
-    if (!placed) return;
-    const frame = requestAnimationFrame(() => setAnimate(true));
-    return () => cancelAnimationFrame(frame);
-  }, [placed]);
+  }, []);
 
   useLayoutEffect(() => {
     if (!placed) return;
-    onAnchor({ x: pos.x, y: pos.y, w: pos.w, h: pos.h, corner });
+    onAnchor({ ...pos, corner });
   }, [placed, pos, corner, onAnchor]);
+
+  function settle(useVelocity: boolean) {
+    const { w, h } = size();
+    const live = posRef.current;
+    const velocity = useVelocity ? speed.current.read() : { x: 0, y: 0 };
+    const aimed = !useVelocity || reduceRef.current
+      ? live
+      : projectPoint(live.x, live.y, velocity.x, velocity.y);
+    const next = nearestDockCorner(aimed.x, aimed.y, w, window.innerWidth, window.innerHeight, h);
+    const snapped = dockPosForCorner(next, w, window.innerWidth, window.innerHeight, h);
+    if (next.endsWith("center")) snapped.x = Math.max(DOCK_INSET, (window.innerWidth - w) / 2);
+    cornerRef.current = next;
+    draggingRef.current = true;
+    const finish = () => {
+      draggingRef.current = false;
+      flight.current = null;
+      commit(snapped.x, snapped.y, w, h, next);
+    };
+    flight.current = springTo(
+      live.x,
+      live.y,
+      snapped.x,
+      snapped.y,
+      reduceRef.current ? 0 : velocity.x,
+      reduceRef.current ? 0 : velocity.y,
+      reduceRef.current,
+      (x, y) => paint(x, y, w, h, next),
+      finish,
+    );
+  }
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
+    const caught = flight.current != null;
+    flight.current?.stop();
+    flight.current = null;
+    draggingRef.current = caught;
     moved.current = false;
     const originX = event.clientX;
     const originY = event.clientY;
     const rect = event.currentTarget.getBoundingClientRect();
     const offsetX = originX - rect.left;
     const offsetY = originY - rect.top;
+    speed.current = trackVelocity();
+    speed.current.sample(rect.left, rect.top);
     bindPointerDrag(event.pointerId, {
       onMove(ev) {
+        speed.current.sample(ev.clientX - offsetX, ev.clientY - offsetY);
         if (!moved.current && Math.hypot(ev.clientX - originX, ev.clientY - originY) < DOCK_DRAG_PX) return;
-        moved.current = true;
-        draggingRef.current = true;
-        setDragging(true);
+        if (!moved.current) {
+          moved.current = true;
+          draggingRef.current = true;
+          setDragging(true);
+          const bar = barRef.current;
+          if (bar) lockPanelTextSelect(bar, ev.pointerId);
+        }
         const { w, h } = size();
-        const next = clampDockPos(
-          ev.clientX - offsetX,
-          ev.clientY - offsetY,
+        const rawX = ev.clientX - offsetX;
+        const rawY = ev.clientY - offsetY;
+        const maxX = Math.max(DOCK_INSET, window.innerWidth - w - DOCK_INSET);
+        const maxY = Math.max(DOCK_INSET, window.innerHeight - h - DOCK_INSET);
+        paint(
+          rubberBand(rawX, DOCK_INSET, maxX),
+          rubberBand(rawY, DOCK_INSET, maxY),
           w,
-          window.innerWidth,
-          window.innerHeight,
           h,
+          cornerRef.current,
         );
-        setPos({ ...next, w, h });
       },
       onEnd() {
-        draggingRef.current = false;
+        delete document.documentElement.dataset.panelMoving;
         setDragging(false);
-        if (!moved.current) return;
-        const { w, h } = size();
-        const rect = barRef.current?.getBoundingClientRect();
-        const next = nearestDockCorner(
-          rect?.left ?? pos.x,
-          rect?.top ?? pos.y,
-          w,
-          window.innerWidth,
-          window.innerHeight,
-          h,
-        );
-        setCorner(next);
-        setSlide(true);
-        const snapped = dockPosForCorner(next, w, window.innerWidth, window.innerHeight, h);
-        if (next.endsWith("center")) snapped.x = Math.max(DOCK_INSET, (window.innerWidth - w) / 2);
-        setPos({ ...snapped, w, h });
+        if (!moved.current) {
+          if (caught) settle(false);
+          else draggingRef.current = false;
+          return;
+        }
+        settle(true);
       },
     });
   }
@@ -809,14 +972,12 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
       data-chrome=""
       data-dock-bar=""
       {...surfaceAttrs(theme)}
-      className={`fixed z-[100] flex h-9 items-center gap-1 rounded-lg bg-white p-1 ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+      className={`fixed z-[100] flex h-9 touch-none items-center gap-1 rounded-lg bg-white p-1 ${dragging ? "cursor-grabbing select-none" : "cursor-grab"}`}
       style={{
         ...arealType,
         top: 0,
         left: 0,
         visibility: placed ? "visible" : "hidden",
-        transform: `translate(${pos.x}px, ${pos.y}px)`,
-        transition: !animate || dragging || !slide ? undefined : `transform ${PANEL_ENTER_MS}ms ${EASE_OUT}`,
       }}
       onPointerDown={onPointerDown}
       onClickCapture={(event) => {
@@ -1027,7 +1188,13 @@ export function Track({
   // Bar: tick and handle centers sit 4px in from the inner edges (Figma New / Range).
   const handleLeft = (ratio: number) =>
     bar ? `calc(2px + (100% - 8px) * ${ratio})` : `calc(${inset}px + (${travel}) * ${ratio})`;
-  const dragRef = useRef<"start" | "end" | null>(null);
+  const startRef = useRef(start);
+  const endRef = useRef(end);
+  const startHandle = useRef<HTMLSpanElement>(null);
+  const endHandle = useRef<HTMLSpanElement>(null);
+  const fillRef = useRef<HTMLDivElement>(null);
+  startRef.current = start;
+  endRef.current = end;
   const marks = tickValues(min, max, step);
   const startRatio = toRatio(start);
   const endRatio = toRatio(end);
@@ -1067,35 +1234,51 @@ export function Track({
     return marks.reduce((best, stop) => (Math.abs(stop - raw) < Math.abs(best - raw) ? stop : best));
   }
 
+  function paintRange(from: number, to: number) {
+    if (startHandle.current) startHandle.current.style.left = handleLeft(toRatio(from));
+    if (dual && endHandle.current) endHandle.current.style.left = handleLeft(toRatio(to));
+    const fill = fillRef.current;
+    if (!fill) return;
+    if (!dual) {
+      fill.style.left = "0px";
+      fill.style.width = bar
+        ? `calc((100% - 8px) * ${toRatio(from)} + 9px)`
+        : `calc((${travel}) * ${toRatio(from)} + ${handleSize + inset * 2}px)`;
+      return;
+    }
+    const a = toRatio(Math.min(from, to));
+    const b = toRatio(Math.max(from, to));
+    if (bar) {
+      fill.style.left = `calc((100% - 8px) * ${a} - 1px)`;
+      fill.style.width = `calc((100% - 8px) * ${Math.abs(b - a)} + 10px)`;
+    } else {
+      fill.style.left = `calc((${travel}) * ${a})`;
+      fill.style.width = `calc((${travel}) * ${Math.abs(b - a)} + ${handleSize + inset * 2}px)`;
+    }
+  }
+
   function commit(which: "start" | "end", value: number) {
-    if (!dual || which === "start") onChange(dual ? Math.min(value, end) : value, dual ? end : value);
-    else onChange(start, Math.max(value, start));
+    const from = startRef.current;
+    const to = endRef.current;
+    const nextFrom = !dual || which === "start" ? (dual ? Math.min(value, to) : value) : from;
+    const nextTo = !dual || which === "start" ? (dual ? to : value) : Math.max(value, from);
+    paintRange(nextFrom, nextTo);
+    onChange(nextFrom, nextTo);
   }
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
     event.preventDefault();
-    const value = valueFromX(event.clientX, event.currentTarget);
-    const which = !dual || Math.abs(value - start) <= Math.abs(value - end) ? "start" : "end";
-    dragRef.current = which;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    const el = event.currentTarget;
+    const value = valueFromX(event.clientX, el);
+    const which = !dual || Math.abs(value - startRef.current) <= Math.abs(value - endRef.current) ? "start" : "end";
     commit(which, value);
-  }
-
-  function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!dragRef.current) return;
-    if (event.pointerType !== "touch" && (event.buttons & 1) === 0) {
-      dragRef.current = null;
-      return;
-    }
-    commit(dragRef.current, valueFromX(event.clientX, event.currentTarget));
-  }
-
-  function onPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
-    dragRef.current = null;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
+    bindPointerDrag(event.pointerId, {
+      onMove(ev) {
+        commit(which, valueFromX(ev.clientX, el));
+      },
+      onEnd() {},
+    });
   }
 
   function markHidden(value: number) {
@@ -1128,11 +1311,9 @@ export function Track({
       aria-valuetext={dual ? `${start}–${end}` : String(start)}
       className="relative isolate box-border h-6 cursor-ew-resize touch-none overflow-hidden rounded inset-ring inset-ring-white select-none"
       onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
     >
       <div
+        ref={fillRef}
         className="pointer-events-none absolute inset-y-0 rounded bg-white"
         style={
           dual
@@ -1166,11 +1347,13 @@ export function Track({
       {homeMark(home)}
       {dual ? homeMark(homeEnd) : null}
       <span
+        ref={startHandle}
         className={`pointer-events-none absolute top-[3px] bg-black ${handle === "square" ? "size-[18px] rounded-[1px]" : "h-[18px] w-1 rounded-[1px]"}`}
         style={{ left: handleLeft(toRatio(start)) }}
       />
       {dual ? (
         <span
+          ref={endHandle}
           className="pointer-events-none absolute top-[3px] h-[18px] w-1 rounded-[1px] bg-black"
           style={{ left: handleLeft(toRatio(end)) }}
         />
@@ -1247,7 +1430,7 @@ export function Segment<T extends string>({
   const thumbEl = useRef<HTMLSpanElement>(null);
   const prevThumb = useRef<{ left: number; width: number } | null>(null);
   const index = Math.max(0, options.findIndex((option) => option.id === value));
-  const optionKey = options.map((option) => option.id).join("\0");
+  const optionKey = options.map((option) => `${option.id}:${option.label}`).join("\0");
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
   const [animate, setAnimate] = useState(false);
   const reduce = usePrefersReducedMotion();
@@ -1541,7 +1724,7 @@ export function Menu({
           className="h-6 bg-transparent px-1 text-white outline-none"
         />
       ) : onCreate ? (
-        <button type="button" onClick={() => setCreating(true)} className="mt-1 flex h-6 items-center gap-1 rounded px-0.5 fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white">
+        <button type="button" onClick={() => setCreating(true)} className={`${rowCount > 0 ? "mt-1" : ""} flex h-6 items-center gap-1 rounded px-0.5 fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white`}>
           <PanelIcon name="plus" className="size-5" />
           New input
         </button>

@@ -3,7 +3,8 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { movePanelRow, panelRowSlot, samePanelRowOrder } from "../lib/panel-rows";
-import { DOCK_DRAG_PX, EASE_OUT, SECTION_MS, bindPointerDrag } from "./chrome";
+import { DOCK_DRAG_PX, bindPointerDrag } from "./chrome";
+import { springTo, trackVelocity } from "./gesture";
 
 type Lift = "black" | "white" | "bare";
 
@@ -30,8 +31,23 @@ export function useRowOrderDrag(
   const sourceRef = useRef<HTMLElement | null>(null);
   const draggedRef = useRef(false);
   const flipFrom = useRef<Map<string, number> | null>(null);
+  const flight = useRef<{ stop: () => void } | null>(null);
+  const flips = useRef<{ stop: () => void }[]>([]);
   const [lift, setLift] = useState<{ html: string; width: number; height: number } | null>(null);
   const orderKey = order.join("\0");
+
+  function releaseSource() {
+    if (sourceRef.current) delete sourceRef.current.dataset.tlLift;
+    sourceRef.current = null;
+    liftPlaceRef.current = null;
+  }
+
+  function dropLift() {
+    flight.current?.stop();
+    flight.current = null;
+    releaseSource();
+    setLift(null);
+  }
 
   function placeLift(x: number, y: number) {
     const place = liftPlaceRef.current;
@@ -53,37 +69,51 @@ export function useRowOrderDrag(
     const from = flipFrom.current;
     flipFrom.current = null;
     const root = listRef.current;
+    for (const item of flips.current) item.stop();
+    flips.current = [];
     if (!from || !root) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const nodes: HTMLElement[] = [];
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const horizontal = axis === "x";
+    const pending: { node: HTMLElement; delta: number }[] = [];
     for (const node of root.querySelectorAll<HTMLElement>("[data-sort-id]")) {
       if (node.hasAttribute("data-tl-lift")) continue;
       const prev = from.get(node.dataset.sortId ?? "");
       if (prev == null) continue;
-      const box = node.getBoundingClientRect();
-      const delta = prev - (axis === "x" ? box.left : box.top);
-      if (Math.abs(delta) < 0.5) continue;
       node.style.transition = "none";
-      node.style.transform = axis === "x" ? `translateX(${delta}px)` : `translateY(${delta}px)`;
-      nodes.push(node);
+      node.style.transform = "none";
+      pending.push({ node, delta: prev });
     }
-    if (nodes.length === 0) return;
+    if (pending.length === 0) return;
     root.getBoundingClientRect();
-    for (const node of nodes) {
-      node.style.transition = `transform ${SECTION_MS}ms ${EASE_OUT}`;
-      node.style.transform = "";
+    const flights: { stop: () => void }[] = [];
+    for (const { node, delta: prev } of pending) {
+      const box = node.getBoundingClientRect();
+      const delta = prev - (horizontal ? box.left : box.top);
+      if (Math.abs(delta) < 0.5) continue;
+      const fromX = horizontal ? delta : 0;
+      const fromY = horizontal ? 0 : delta;
+      node.style.transform = horizontal ? `translateX(${delta}px)` : `translateY(${delta}px)`;
+      flights.push(
+        springTo(fromX, fromY, 0, 0, 0, 0, reduce, (x, y) => {
+          node.style.transform = horizontal ? `translateX(${x}px)` : `translateY(${y}px)`;
+        }, () => {
+          node.style.transform = "";
+        }),
+      );
     }
-    const clear = window.setTimeout(() => {
-      for (const node of nodes) node.style.transition = "";
-    }, SECTION_MS);
-    return () => window.clearTimeout(clear);
+    flips.current = flights;
+    return () => {
+      for (const item of flights) item.stop();
+    };
   }, [axis, orderKey]);
 
   function onPointerDown(id: string, event: ReactPointerEvent<HTMLElement>) {
     if (event.button !== 0 || orderRef.current.length < 2) return;
+    if (flight.current) dropLift();
     const pointerId = event.pointerId;
     const startX = event.clientX;
     const startY = event.clientY;
+    const speed = trackVelocity();
     let moved = false;
     bindPointerDrag(pointerId, {
       onMove(ev) {
@@ -102,11 +132,14 @@ export function useRowOrderDrag(
             offsetX: ev.clientX - rect.left,
             offsetY: ev.clientY - rect.top,
           };
+          speed.sample(rect.left, rect.top);
           sourceRef.current = item;
           item.dataset.tlLift = "";
           setLift({ html: item.innerHTML, width: rect.width, height: rect.height });
         } else {
           placeLift(ev.clientX, ev.clientY);
+          const place = liftPlaceRef.current;
+          if (place) speed.sample(ev.clientX - place.offsetX, ev.clientY - place.offsetY);
         }
         const horizontal = axis === "x";
         const origin = horizontal ? root.getBoundingClientRect().left : root.getBoundingClientRect().top;
@@ -131,10 +164,37 @@ export function useRowOrderDrag(
       },
       onEnd() {
         delete document.documentElement.dataset.phaseDrag;
-        if (sourceRef.current) delete sourceRef.current.dataset.tlLift;
-        sourceRef.current = null;
-        liftPlaceRef.current = null;
-        setLift(null);
+        const node = liftRef.current;
+        const source = sourceRef.current;
+        if (!moved || !node || !source) {
+          dropLift();
+          return;
+        }
+        const from = node.getBoundingClientRect();
+        const to = source.getBoundingClientRect();
+        const velocity = speed.read();
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const span = Math.hypot(to.left - from.left, to.top - from.top) || 1;
+        flight.current = springTo(
+          from.left,
+          from.top,
+          to.left,
+          to.top,
+          velocity.x,
+          velocity.y,
+          reduce,
+          (x, y) => {
+            node.style.left = `${x}px`;
+            node.style.top = `${y}px`;
+            const remain = Math.min(1, Math.hypot(to.left - x, to.top - y) / span);
+            node.style.transform = `scale(${1 + 0.03 * remain})`;
+          },
+          () => {
+            flight.current = null;
+            releaseSource();
+            setLift(null);
+          },
+        );
       },
     });
   }

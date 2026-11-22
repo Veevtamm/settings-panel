@@ -10,7 +10,8 @@ import {
   easingForPreset,
   matchEasingPreset,
 } from "../lib/easing-presets";
-import { COPY_DONE_MS } from "./chrome";
+import { COPY_DONE_MS, bindPointerDrag } from "./chrome";
+import { curveScale, curveValueAt } from "./curve-plot";
 import { hexToHsv, hsvToHex } from "./color";
 import { PresetCurveIcon } from "./preset-curve";
 import { matchSpringPreset, SPRING_PRESET_GROUPS, springSettleMs, springValue } from "../lib/spring";
@@ -327,21 +328,27 @@ export function ColorPicker({
   const locale = useContext(PanelLocale);
   const hue = `hsl(${color.h} 100% 50%)`;
   const [picking, setPicking] = useState(false);
+  const padKnob = useRef<HTMLSpanElement>(null);
+  const hueKnob = useRef<HTMLSpanElement>(null);
+  const alphaKnob = useRef<HTMLSpanElement>(null);
+
+  function placeBar(node: HTMLSpanElement | null, ratio: number) {
+    if (node) node.style.left = `calc(2px + (100% - 8px) * ${ratio})`;
+  }
 
   function drag(event: ReactPointerEvent<HTMLDivElement>, apply: (x: number, y: number, rect: DOMRect) => void) {
+    if (event.button !== 0) return;
     event.stopPropagation();
     event.preventDefault();
     const el = event.currentTarget;
-    el.setPointerCapture(event.pointerId);
     const run = (clientX: number, clientY: number) => apply(clientX, clientY, el.getBoundingClientRect());
     run(event.clientX, event.clientY);
-    const move = (ev: PointerEvent) => run(ev.clientX, ev.clientY);
-    const up = () => {
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-    };
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
+    bindPointerDrag(event.pointerId, {
+      onMove(ev) {
+        run(ev.clientX, ev.clientY);
+      },
+      onEnd() {},
+    });
   }
 
   return (
@@ -361,15 +368,19 @@ export function ColorPicker({
         onPointerDown={(event) =>
           drag(event, (x, y, rect) => {
             const inset = 8;
-            onChange({
-              ...color,
-              s: Math.min(1, Math.max(0, (x - rect.left - inset) / (rect.width - inset * 2))),
-              v: Math.min(1, Math.max(0, 1 - (y - rect.top - inset) / (rect.height - inset * 2))),
-            });
+            const s = Math.min(1, Math.max(0, (x - rect.left - inset) / (rect.width - inset * 2)));
+            const v = Math.min(1, Math.max(0, 1 - (y - rect.top - inset) / (rect.height - inset * 2)));
+            const knob = padKnob.current;
+            if (knob) {
+              knob.style.left = `calc(8px + ${s} * (100% - 16px))`;
+              knob.style.top = `calc(8px + ${1 - v} * (100% - 16px))`;
+            }
+            onChange({ ...color, s, v });
           })
         }
       >
         <span
+          ref={padKnob}
           className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black bg-white"
           style={{
             left: `calc(8px + ${color.s} * (100% - 16px))`,
@@ -387,11 +398,12 @@ export function ColorPicker({
             drag(event, (x, _y, rect) => {
               const travel = Math.max(rect.width - 8, 1);
               const ratio = Math.min(1, Math.max(0, (x - rect.left - 4) / travel));
+              placeBar(hueKnob.current, ratio);
               onChange({ ...color, h: ratio * 360 });
             })
           }
         >
-          <span className="absolute top-[3px] h-[18px] w-1 rounded-[1px] bg-black" style={{ left: `calc(2px + (100% - 8px) * ${color.h / 360})` }} />
+          <span ref={hueKnob} className="absolute top-[3px] h-[18px] w-1 rounded-[1px] bg-black" style={{ left: `calc(2px + (100% - 8px) * ${color.h / 360})` }} />
         </div>
       </div>
       <div className="p-1">
@@ -406,11 +418,12 @@ export function ColorPicker({
             drag(event, (x, _y, rect) => {
               const travel = Math.max(rect.width - 8, 1);
               const ratio = Math.min(1, Math.max(0, (x - rect.left - 4) / travel));
+              placeBar(alphaKnob.current, ratio);
               onChange({ ...color, a: ratio });
             })
           }
         >
-          <span className="absolute top-[3px] h-[18px] w-1 rounded-[1px] bg-black" style={{ left: `calc(2px + (100% - 8px) * ${color.a})` }} />
+          <span ref={alphaKnob} className="absolute top-[3px] h-[18px] w-1 rounded-[1px] bg-black" style={{ left: `calc(2px + (100% - 8px) * ${color.a})` }} />
         </div>
       </div>
       <div className="p-1">
@@ -531,6 +544,10 @@ export function MotionWindow({
   const [coordsCopied, setCoordsCopied] = useState(false);
   const easeAnchor = useRef<HTMLDivElement>(null);
   const springAnchor = useRef<HTMLDivElement>(null);
+  const curveRef = useRef(curve);
+  curveRef.current = curve;
+  const curvePathRef = useRef<SVGPathElement>(null);
+  const curveLineRef = useRef<(SVGLineElement | null)[]>([null, null]);
   const presetId = matchEasingPreset({ x1: curve[0], y1: curve[1], x2: curve[2], y2: curve[3] });
   const presetLabel = EASING_PRESET_LABELS[presetId as keyof typeof EASING_PRESET_LABELS] ?? EASING_PRESET_LABELS.custom;
   const presetGroups = PRESET_GROUPS.map((group) => group.map((item) => item.label));
@@ -567,9 +584,7 @@ export function MotionWindow({
     setSpringMenu(false);
   }
 
-  const yMax = Math.max(1, curve[1], curve[3]) + 0.1;
-  const yMin = Math.min(0, curve[1], curve[3]) - 0.1;
-  const ySpan = Math.max(0.2, yMax - yMin);
+  const { yMax, ySpan } = curveScale(curve[1], curve[3]);
   const plotPad = 8;
   const plotSpan = 224;
   const plotX = (t: number) => plotPad + t * plotSpan;
@@ -582,29 +597,79 @@ export function MotionWindow({
 
   function dragHandle(which: 0 | 1) {
     return (event: ReactPointerEvent<SVGCircleElement>) => {
+      if (event.button !== 0) return;
       const svg = event.currentTarget.ownerSVGElement;
       if (!svg) return;
-      event.currentTarget.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      event.stopPropagation();
+      const localPoint = (clientX: number, clientY: number) => {
+        const ctm = svg.getScreenCTM();
+        if (!ctm) return { x: 0, y: 0 };
+        const point = svg.createSVGPoint();
+        point.x = clientX;
+        point.y = clientY;
+        return point.matrixTransform(ctm.inverse());
+      };
+      const paint = (next: Curve) => {
+        const scale = curveScale(next[1], next[3]);
+        const atX = (t: number) => plotPad + t * plotSpan;
+        const atY = (v: number) => plotPad + ((scale.yMax - v) / scale.ySpan) * plotSpan;
+        const put = (selector: string, attrs: Record<string, number>) => {
+          const node = svg.querySelector(selector);
+          if (!node) return;
+          for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+        };
+        for (const step of [0.25, 0.5, 0.75]) {
+          put(`[data-curve-x="${step}"]`, { x1: atX(step), x2: atX(step), y1: atY(0), y2: atY(1) });
+          put(`[data-curve-y="${step}"]`, { x1: atX(0), x2: atX(1), y1: atY(step), y2: atY(step) });
+        }
+        put("[data-curve-box]", {
+          x: atX(0),
+          y: atY(1),
+          width: atX(1) - atX(0),
+          height: atY(0) - atY(1),
+        });
+        put("[data-curve-diag]", { x1: atX(0), y1: atY(0), x2: atX(1), y2: atY(1) });
+        put("[data-curve-end='0']", { cx: atX(0), cy: atY(0) });
+        put("[data-curve-end='1']", { cx: atX(1), cy: atY(1) });
+        put("[data-curve-handle='0']", { cx: atX(next[0]), cy: atY(next[1]) });
+        put("[data-curve-handle='1']", { cx: atX(next[2]), cy: atY(next[3]) });
+        const line0 = curveLineRef.current[0];
+        const line1 = curveLineRef.current[1];
+        if (line0) {
+          line0.setAttribute("x1", String(atX(0)));
+          line0.setAttribute("y1", String(atY(0)));
+          line0.setAttribute("x2", String(atX(next[0])));
+          line0.setAttribute("y2", String(atY(next[1])));
+        }
+        if (line1) {
+          line1.setAttribute("x1", String(atX(1)));
+          line1.setAttribute("y1", String(atY(1)));
+          line1.setAttribute("x2", String(atX(next[2])));
+          line1.setAttribute("y2", String(atY(next[3])));
+        }
+        curvePathRef.current?.setAttribute(
+          "d",
+          `M ${atX(0)} ${atY(0)} C ${atX(next[0])} ${atY(next[1])} ${atX(next[2])} ${atY(next[3])} ${atX(1)} ${atY(1)}`,
+        );
+      };
       const apply = (ev: PointerEvent) => {
-        if (ev.buttons === 0) return;
-        const rect = svg.getBoundingClientRect();
-        const x = ((ev.clientX - rect.left) / rect.width) * 240;
-        const y = ((ev.clientY - rect.top) / rect.height) * 240;
-        const t = Math.min(1, Math.max(0, (x - plotPad) / plotSpan));
-        const v = Math.min(2, Math.max(-1, yMax - ((y - plotPad) / plotSpan) * ySpan));
-        const next = [...curve] as Curve;
+        const local = localPoint(ev.clientX, ev.clientY);
+        const py = (local.y - plotPad) / plotSpan;
+        const other = which === 0 ? curveRef.current[3] : curveRef.current[1];
+        const t = Math.min(1, Math.max(0, (local.x - plotPad) / plotSpan));
+        const v = Math.round(curveValueAt(py, other) * 1000) / 1000;
+        const next = [...curveRef.current] as Curve;
         next[which * 2] = t;
-        next[which * 2 + 1] = Math.round(v * 1000) / 1000;
+        next[which * 2 + 1] = v;
+        paint(next);
         onCurve(next);
       };
       apply(event.nativeEvent);
-      const move = (ev: PointerEvent) => apply(ev);
-      const up = () => {
-        svg.removeEventListener("pointermove", move);
-        svg.removeEventListener("pointerup", up);
-      };
-      svg.addEventListener("pointermove", move);
-      svg.addEventListener("pointerup", up);
+      bindPointerDrag(event.pointerId, {
+        onMove: apply,
+        onEnd() {},
+      });
     };
   }
 
@@ -627,18 +692,19 @@ export function MotionWindow({
         <TargetPick label={tr(locale, "Элемент", "Element")} value={target} options={targets} onChange={onTarget} />
       ) : null}
       <div className="overflow-hidden rounded-lg bg-black">
-        <svg data-plot="" viewBox={type === "physics" ? "0 0 240 120" : "0 0 240 240"} className={`block w-full ${type === "physics" ? "h-[120px]" : "aspect-square"}`}>
+        <svg data-plot="" viewBox={type === "physics" ? "0 0 240 120" : "0 0 240 240"} className={`block w-full touch-none ${type === "physics" ? "h-[120px]" : "aspect-square"}`}>
           {type === "physics" ? (
             <PlotGrid x={8} y={8} width={224} height={104} />
           ) : (
             <g stroke={SILVER} opacity="0.5">
               {[0.25, 0.5, 0.75].map((step) => (
                 <g key={step} strokeWidth="0.5">
-                  <line x1={plotX(step)} x2={plotX(step)} y1={plotY(0)} y2={plotY(1)} />
-                  <line x1={plotX(0)} x2={plotX(1)} y1={plotY(step)} y2={plotY(step)} />
+                  <line data-curve-x={step} x1={plotX(step)} x2={plotX(step)} y1={plotY(0)} y2={plotY(1)} />
+                  <line data-curve-y={step} x1={plotX(0)} x2={plotX(1)} y1={plotY(step)} y2={plotY(step)} />
                 </g>
               ))}
               <rect
+                data-curve-box=""
                 x={plotX(0)}
                 y={plotY(1)}
                 width={plotX(1) - plotX(0)}
@@ -646,7 +712,7 @@ export function MotionWindow({
                 fill="none"
                 strokeWidth="0.75"
               />
-              <line x1={plotX(0)} y1={plotY(0)} x2={plotX(1)} y2={plotY(1)} strokeWidth="0.75" strokeDasharray="4 4" />
+              <line data-curve-diag="" x1={plotX(0)} y1={plotY(0)} x2={plotX(1)} y2={plotY(1)} strokeWidth="0.75" strokeDasharray="4 4" />
             </g>
           )}
           {type === "physics" ? (
@@ -669,16 +735,17 @@ export function MotionWindow({
             </>
           ) : (
             <>
-              <path d={bezier} fill="none" stroke={SILVER} strokeWidth="1.5" />
-              <line x1={start.x} y1={start.y} x2={p1.x} y2={p1.y} stroke={SILVER} strokeOpacity="0.5" />
-              <line x1={end.x} y1={end.y} x2={p2.x} y2={p2.y} stroke={SILVER} strokeOpacity="0.5" />
-              <circle cx={start.x} cy={start.y} r="3" fill={VOID} stroke={SILVER} strokeWidth="1.5" />
-              <circle cx={end.x} cy={end.y} r="3" fill={VOID} stroke={SILVER} strokeWidth="1.5" />
+              <path ref={curvePathRef} d={bezier} fill="none" stroke={SILVER} strokeWidth="1.5" />
+              <line ref={(node) => { curveLineRef.current[0] = node; }} x1={start.x} y1={start.y} x2={p1.x} y2={p1.y} stroke={SILVER} strokeOpacity="0.5" />
+              <line ref={(node) => { curveLineRef.current[1] = node; }} x1={end.x} y1={end.y} x2={p2.x} y2={p2.y} stroke={SILVER} strokeOpacity="0.5" />
+              <circle data-curve-end="0" cx={start.x} cy={start.y} r="3" fill={VOID} stroke={SILVER} strokeWidth="1.5" />
+              <circle data-curve-end="1" cx={end.x} cy={end.y} r="3" fill={VOID} stroke={SILVER} strokeWidth="1.5" />
               {([0, 1] as const).map((which) => {
                 const point = which === 0 ? p1 : p2;
                 return (
                   <circle
                     key={which}
+                    data-curve-handle={which}
                     cx={point.x}
                     cy={point.y}
                     r="5"
@@ -885,6 +952,7 @@ export function AxisWindow({
           className={`block w-full touch-none ${frame ? "" : "h-40"}`}
           style={frame ? { aspectRatio: aspect } : undefined}
           onPointerDown={(event) => {
+            if (event.button !== 0) return;
             event.stopPropagation();
             const svg = event.currentTarget;
             const rect = svg.getBoundingClientRect();
@@ -933,7 +1001,33 @@ export function AxisWindow({
               onSelect(nearest);
             }
             const sides = splitWhiskers(points, handles, selected, frame);
-            svg.setPointerCapture(event.pointerId);
+            const paintAxis = (nextPoints: Point[], nextHandles: AxisHandle[], index: number) => {
+              const knot = svg.querySelector<SVGCircleElement>(`[data-knot="${index}"]`);
+              const at = plotPoint(nextPoints[index] ?? { x: 0, y: 0 }, frame);
+              if (knot) {
+                knot.setAttribute("cx", String(at.x));
+                knot.setAttribute("cy", String(at.y));
+              }
+              svg.querySelector("[data-axis-path]")?.setAttribute(
+                "d",
+                axisCurvePath(nextPoints, nextHandles, style === "smooth", frame),
+              );
+              if (style !== "smooth") return;
+              const drawn = axisArms(nextPoints, nextHandles, index, frame);
+              for (const [name, armAt] of [["in", drawn.inn], ["out", drawn.out]] as const) {
+                const node = svg.querySelector<SVGRectElement>(`[data-arm="${name}"]`);
+                const line = svg.querySelector<SVGLineElement>(`[data-arm-line="${name}"]`);
+                if (!armAt || !node) continue;
+                node.setAttribute("x", String(armAt.x - 3));
+                node.setAttribute("y", String(armAt.y - 3));
+                node.setAttribute("transform", `rotate(45 ${armAt.x} ${armAt.y})`);
+                if (!line) continue;
+                line.setAttribute("x1", String(at.x));
+                line.setAttribute("y1", String(at.y));
+                line.setAttribute("x2", String(armAt.x));
+                line.setAttribute("y2", String(armAt.y));
+              }
+            };
             const move = (ev: PointerEvent) => {
               const place = local(ev.clientX, ev.clientY);
               if (arm) {
@@ -958,19 +1052,20 @@ export function AxisWindow({
                 }
                 const nextHandles = ensureAxisHandles(axisPts(points), handles);
                 nextHandles[selected] = [out[0], out[1], inn[0], inn[1]];
+                paintAxis(points, nextHandles, selected);
                 onHandles(nextHandles);
                 return;
               }
               const moved = moveAxisPoint(axisPts(points), handles, nearest, place.x, place.y);
-              onPoints(moved.pts.map(([x, y]) => ({ x, y })));
+              const nextPoints = moved.pts.map(([x, y]) => ({ x, y }));
+              paintAxis(nextPoints, moved.handles, nearest);
+              onPoints(nextPoints);
               onHandles(moved.handles);
             };
-            const up = () => {
-              svg.removeEventListener("pointermove", move);
-              svg.removeEventListener("pointerup", up);
-            };
-            svg.addEventListener("pointermove", move);
-            svg.addEventListener("pointerup", up);
+            bindPointerDrag(event.pointerId, {
+              onMove: move,
+              onEnd() {},
+            });
           }}
         >
           {frame ? (
@@ -978,7 +1073,7 @@ export function AxisWindow({
           ) : (
             <PlotGrid x={8} y={8} width={224} height={144} />
           )}
-          <path d={axisCurvePath(points, handles, style === "smooth", frame)} fill="none" stroke={SILVER} strokeWidth="1.5" />
+          <path data-axis-path="" d={axisCurvePath(points, handles, style === "smooth", frame)} fill="none" stroke={SILVER} strokeWidth="1.5" />
           {style === "smooth" && points[selected] ? (
             <g stroke={SILVER} strokeOpacity="0.5" strokeWidth="1">
               {(() => {
@@ -986,12 +1081,13 @@ export function AxisWindow({
                 const arms = axisArms(points, handles, selected, frame);
                 return (
                   <>
-                    {arms.inn ? <line x1={at.x} y1={at.y} x2={arms.inn.x} y2={arms.inn.y} /> : null}
-                    {arms.out ? <line x1={at.x} y1={at.y} x2={arms.out.x} y2={arms.out.y} /> : null}
+                    {arms.inn ? <line data-arm-line="in" x1={at.x} y1={at.y} x2={arms.inn.x} y2={arms.inn.y} /> : null}
+                    {arms.out ? <line data-arm-line="out" x1={at.x} y1={at.y} x2={arms.out.x} y2={arms.out.y} /> : null}
                     {[arms.inn, arms.out].map((arm, index) =>
                       arm ? (
                         <rect
                           key={index}
+                          data-arm={index === 0 ? "in" : "out"}
                           x={arm.x - 3}
                           y={arm.y - 3}
                           width="6"
@@ -1009,7 +1105,7 @@ export function AxisWindow({
           ) : null}
           {points.map((point, index) => {
             const at = plotPoint(point, frame);
-            return <circle key={index} cx={at.x} cy={at.y} r={index === selected ? 4 : 3} fill={VOID} stroke={SILVER} strokeWidth="1.5" />;
+            return <circle key={index} data-knot={index} cx={at.x} cy={at.y} r={index === selected ? 4 : 3} fill={VOID} stroke={SILVER} strokeWidth="1.5" />;
           })}
         </svg>
         <Row bind="bars">

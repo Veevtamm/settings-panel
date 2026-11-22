@@ -5,6 +5,7 @@ import { PanelIcon } from "../src/panel-icon";
 import { LUCIDE_ICON_NAMES } from "../src/lucide-glyphs";
 import { CodeField } from "../src/settings-panel/code-field";
 import { TextField } from "../src/settings-panel/text-field";
+import { dangerTextClass, rowLabel } from "../src/settings-panel/kit-chrome";
 import { ProjectMenu, projectMenuItems } from "../src/settings-panel/project-menu";
 import { ProjectRow } from "../src/settings-panel/project-row";
 import { PageBar } from "./page-bar";
@@ -133,14 +134,14 @@ function PhotoTile({
 }
 
 const PHOTO_ROW = [
-  { id: "01", number: "01", ratio: 9 / 16 },
-  { id: "02", number: "02", ratio: 2 / 3 },
-  { id: "03", number: "03", ratio: 3 / 4 },
-  { id: "04", number: "04", cover: true, ratio: 4 / 5 },
-  { id: "05", number: "05", ratio: 1 },
-  { id: "06", number: "06", ratio: 4 / 3 },
-  { id: "07", number: "07", ratio: 3 / 2 },
-  { id: "08", number: "08", ratio: 16 / 9 },
+  { id: "a", ratio: 9 / 16 },
+  { id: "b", ratio: 2 / 3 },
+  { id: "c", ratio: 3 / 4 },
+  { id: "d", cover: true, ratio: 4 / 5 },
+  { id: "e", ratio: 1 },
+  { id: "f", ratio: 4 / 3 },
+  { id: "g", ratio: 3 / 2 },
+  { id: "h", ratio: 16 / 9 },
 ];
 
 function PhotoRow() {
@@ -162,10 +163,10 @@ function PhotoRow() {
   return (
     <>
       <div ref={drag.listRef} className="relative flex items-start gap-2">
-        {photos.map((photo) => (
+        {photos.map((photo, index) => (
           <div key={photo.id} data-sort-id={photo.id}>
             <PhotoTile
-              number={photo.number}
+              number={String(index + 1).padStart(2, "0")}
               cover={photo.cover}
               makeCover={!photo.cover}
               ratio={photo.ratio}
@@ -266,7 +267,7 @@ function PasswordField() {
         aria-label="Пароль"
         onChange={(event) => setValue(event.target.value)}
         style={!shown && value ? ({ WebkitTextSecurity: "disc" } as CSSProperties) : undefined}
-        className={`min-w-0 flex-1 bg-transparent leading-4 text-white outline-none placeholder:text-[14px] placeholder:text-white/50 ${!shown && value ? "font-mono text-[10px] tracking-[0.28em]" : `text-[14px] ${shown && value ? "decoration-1 underline-offset-[3px] focus:underline fine-hover:group-hover:underline" : ""}`}`}
+        className={`min-w-0 flex-1 bg-transparent leading-4 text-white outline-none placeholder:text-[14px] placeholder:text-white/50 ${!shown && value ? "font-mono text-[16px] leading-none tracking-[0.06em]" : `text-[14px] ${shown && value ? "decoration-1 underline-offset-[3px] focus:underline fine-hover:group-hover:underline" : ""}`}`}
       />
       <button
         type="button"
@@ -285,7 +286,7 @@ function AdminButton({ children, label, fill = false }: { children: ReactNode; l
   const face = "border border-black text-black fine-hover:hover:bg-black fine-hover:hover:text-white";
   const box = label ? "size-8 shrink-0 justify-center" : fill ? "h-8 min-w-0 flex-1 justify-center px-2.5" : "h-8 px-2.5";
   return (
-    <button type="button" aria-label={label} className={`flex items-center rounded-lg text-[14px] leading-4 ${box} ${CHIP_HOVER} ${face}`}>
+    <button type="button" aria-label={label} className={`flex items-center gap-1 rounded-lg text-[14px] leading-4 ${box} ${CHIP_HOVER} ${face}`}>
       {children}
     </button>
   );
@@ -514,6 +515,78 @@ function SceneDock({ state, done = false }: { state: "closed" | "open" | "search
   );
 }
 
+function ProjectMark({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden className={className} fill="none" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} transform="translate(2 2) scale(0.66666667)">
+        <path d="M12 3H5C4.46957 3 3.96086 3.21071 3.58579 3.58579C3.21071 3.96086 3 4.46957 3 5V19C3 19.5304 3.21071 20.0391 3.58579 20.4142C3.96086 20.7893 4.46957 21 5 21H19C19.5304 21 20.0391 20.7893 20.4142 20.4142C20.7893 20.0391 21 19.5304 21 19V12M18.375 2.62523C18.7728 2.2274 19.3124 2.00391 19.875 2.00391C20.4376 2.00391 20.9771 2.2274 21.375 2.62523C21.7728 3.02305 21.9963 3.56262 21.9963 4.12523C21.9963 4.68784 21.7728 5.2274 21.375 5.62523L12.362 14.6392C12.1245 14.8765 11.8312 15.0501 11.509 15.1442L8.63597 15.9842C8.54992 16.0093 8.45871 16.0108 8.37188 15.9886C8.28505 15.9663 8.2058 15.9212 8.14242 15.8578C8.07904 15.7944 8.03386 15.7151 8.01162 15.6283C7.98937 15.5415 7.99087 15.4503 8.01597 15.3642L8.85597 12.4912C8.9505 12.1693 9.12451 11.8763 9.36197 11.6392L18.375 2.62523Z" />
+      </g>
+    </svg>
+  );
+}
+
+function ProjectWindow({ status, deleting = false }: { status: string; deleting?: boolean }) {
+  return (
+    <section className="relative w-[300px] overflow-hidden rounded-2xl bg-white p-2 text-black">
+      <div className={deleting ? "pointer-events-none blur-md" : ""}>
+        <div className="flex h-5 items-center gap-1">
+          <ProjectMark className="size-5 shrink-0" />
+          <span className="min-w-0 flex-1 truncate text-[14px] leading-4">Project One</span>
+          <svg viewBox="0 0 20 20" className="size-5 shrink-0" aria-hidden>
+            <g fill="currentColor">
+              <circle cx="4.5" cy="10" r="1.15" />
+              <circle cx="10" cy="10" r="1.15" />
+              <circle cx="15.5" cy="10" r="1.15" />
+            </g>
+          </svg>
+          <PanelIcon name="x" className="size-5 shrink-0" />
+        </div>
+        <div className="mt-1.5 overflow-hidden rounded-lg bg-black text-white">
+          <Row>
+            <span className={rowLabel}>Статус</span>
+            <span className="text-[14px] leading-[18px] text-white/50">{status}</span>
+          </Row>
+          {deleting ? (
+            <>
+              <Row>
+                <span className={rowLabel}>Название</span>
+                <span className="text-[14px] leading-[18px]">Project One</span>
+              </Row>
+              <Row>
+                <span className={rowLabel}>Год</span>
+                <span className="text-[14px] leading-[18px]">2020</span>
+              </Row>
+              <div className="px-1 pt-1 pb-2">
+                <p className="text-[14px] leading-4">Текст</p>
+                <p className="mt-1 text-[14px] leading-4 text-white/50">Короткое описание проекта, которое стоит на странице.</p>
+              </div>
+            </>
+          ) : null}
+        </div>
+        {deleting ? (
+          <div className="mt-2">
+            <p className="flex h-4 items-center px-1 text-[14px] leading-4">Участники</p>
+            <div className="mt-1.5 flex h-[62px] items-center justify-center rounded-lg border border-dashed border-black">
+              <PanelIcon name="plus" className="size-4" />
+            </div>
+          </div>
+        ) : null}
+      </div>
+      {deleting ? (
+        <div className="absolute inset-0 z-10 flex items-center justify-center px-4">
+          <div role="dialog" aria-labelledby="kit-delete-project" className="w-[240px] rounded-2xl bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+            <p id="kit-delete-project" className="text-center text-[14px] leading-5">Удалить проект?</p>
+            <div className="mt-3 flex gap-1">
+              <button type="button" className={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-black px-2 text-[14px] leading-4 text-black fine-hover:hover:bg-black fine-hover:hover:text-white ${CHIP_HOVER}`}><PanelIcon name="x" />Отмена</button>
+              <button type="button" className={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-[color:var(--sp-danger)] px-2 text-[14px] leading-4 text-[color:var(--sp-danger)] fine-hover:hover:bg-[var(--sp-danger)] fine-hover:hover:text-[color:var(--sp-on-danger)] ${CHIP_HOVER}`}><PanelIcon name="trash-2" />Удалить</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 function ProjectMenuSpecimen() {
   const [hidden, setHidden] = useState(false);
   return (
@@ -668,7 +741,7 @@ export function KitPage() {
   }, [theme]);
 
   return (
-    <main data-new-ui="" className="h-dvh overflow-y-auto bg-[var(--sp-stage)] px-8 pt-24 pb-8 text-[color:var(--sp-on-stage)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ fontFamily: FONT }}>
+    <main data-new-ui="" className="h-dvh overflow-y-auto bg-[var(--sp-stage)] px-8 pt-8 pb-24 text-[color:var(--sp-on-stage)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ fontFamily: FONT }}>
       <PageBar trailing={<IconPick value={theme} onChange={setTheme} options={[{ id: "sun", icon: "sun" }, { id: "moon", icon: "moon" }]} />} />
       <div className={`flex flex-col gap-10 ${theme === "moon" ? "photo-theme-dark" : ""}`}>
       <Layer name="Атомы">
@@ -926,9 +999,9 @@ export function KitPage() {
                   aria-label="Кривая"
                   aria-pressed={curveOn}
                   onClick={() => setCurveOn((value) => !value)}
-                  className={`flex size-6 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${curveOn ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
+                  className={`group/dock flex size-6 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${curveOn ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
                 >
-                  <PanelIcon name="spline" className="size-5" />
+                  <DockGlyph name="spline" close={curveOn} />
                 </button>
               </span>
             </Row>
@@ -955,12 +1028,15 @@ export function KitPage() {
           <Plate hug>
             <span className="flex w-[284px] items-center gap-1">
               <AdminButton label="Сбросить">
-                <PanelIcon name="trash-2" className="size-5" />
+                <PanelIcon name="eraser" className="size-5" />
               </AdminButton>
               <AdminButton label="Сохранить">
                 <PanelIcon name="save" className="size-5" />
               </AdminButton>
-              <AdminButton fill>Опубликовать</AdminButton>
+              <AdminButton fill>
+                <PanelIcon name="send" />
+                Опубликовать
+              </AdminButton>
             </span>
           </Plate>
         </Card>
@@ -1251,6 +1327,13 @@ export function KitPage() {
         <Card name="Код">
           <Plate hug>
             <CodeField />
+            <p className="px-1 text-[14px] leading-4 text-black/50">Введите код</p>
+          </Plate>
+        </Card>
+        <Card name="Неверный код">
+          <Plate hug>
+            <CodeField error />
+            <p className={`px-1 text-[14px] leading-4 ${dangerTextClass}`}>Неверный код</p>
           </Plate>
         </Card>
       </Band>
@@ -1282,6 +1365,20 @@ export function KitPage() {
           <Plate hug>
             <ProjectRow {...PROJECTS[2]} alone />
           </Plate>
+        </Card>
+        <Card name="Удалён">
+          <Plate hug>
+            <ProjectRow {...PROJECTS[5]} alone />
+          </Plate>
+        </Card>
+        <Card name="На сайте">
+          <ProjectWindow status="на сайте" />
+        </Card>
+        <Card name="Есть изменения">
+          <ProjectWindow status="на сайте · есть изменения" />
+        </Card>
+        <Card name="Удаление">
+          <ProjectWindow status="на сайте" deleting />
         </Card>
         <Card name="Список">
           <Plate hug>

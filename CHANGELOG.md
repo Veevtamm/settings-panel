@@ -1,6 +1,17 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.2"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.3"`. Without `#tag` npm takes `main`.
+
+## 0.4.3
+
+### Changed
+
+- The classic panel is gone. `SettingsPanel` is the new kit chrome. `SettingsTimeline` stays. `/` is the new-style playground.
+- Dock and windows track the pointer, rubber-band at the edge, and settle with a spring. A flick picks the dock slot. Row reorder springs into place. Curve handles stay under the finger while the plot rescales.
+- The page bar sits at the bottom center.
+- Project rows: a draft blurs its cover and shows `file-text`. Hidden and removed still blur. Menu icons are 16. Photo numbers are the row order and update while dragging.
+- Delete asks with outlined buttons: `x` on Cancel, `trash-2` on Delete. Publish shows `send` to the left of the word. Reset in that row is the eraser.
+- A wrong code paints a red stroke on each digit. Masked password dots are larger and sit closer together. The trash glyph sits one pixel higher in its slot.
 
 ## 0.4.2
 

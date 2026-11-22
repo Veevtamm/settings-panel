@@ -46,7 +46,7 @@ export function ProjectMenu({
           onClick={() => onSelect?.(item.id)}
           className={`flex h-6 w-full items-center gap-1 rounded px-0.5 text-left ${menuHoverClass} ${item.danger ? dangerTextClass : ""}`}
         >
-          {item.glyph ?? <PanelIcon name={item.icon} className="size-5" />}
+          {item.glyph ?? <PanelIcon name={item.icon} className="size-4" />}
           {item.label}
         </button>
       ))}

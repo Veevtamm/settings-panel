@@ -23,6 +23,7 @@ import {
   CommandMark,
   DockAnchorContext,
   DockButton,
+  DockGlyph,
   DockedWindows,
   FloatWindow,
   FloatingMenu,
@@ -1479,9 +1480,9 @@ function ScrubButton({
       aria-pressed={open}
       aria-label={label}
       onClick={onClick}
-      className={`flex size-6 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${open ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
+      className={`group/dock flex size-6 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${open ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
     >
-      <PanelIcon name="settings-2" className="size-5" />
+      <DockGlyph name="settings-2" close={open} />
     </button>
   );
 }
