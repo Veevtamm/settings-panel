@@ -481,7 +481,7 @@ export function NewScene<TSettings extends Record<string, unknown>>({
           }
         />
       ) : item.readOnly ? (
-        <span className="text-[14px] leading-[18px] text-white/50">
+        <span className="text-[14px] leading-4 text-white/50">
           {item.readOnlyLabel ?? trimNum(value)}
           {item.unit ? ` ${item.unit}` : ""}
         </span>
@@ -1038,7 +1038,7 @@ export function NewScene<TSettings extends Record<string, unknown>>({
         node: (
           <Row key={item.id}>
             <span className={rowLabel}>{name}</span>
-            <span className="text-[14px] leading-[18px] text-white/50">
+            <span className="text-[14px] leading-4 text-white/50">
               {text}
               {item.unit ? ` ${item.unit}` : ""}
             </span>

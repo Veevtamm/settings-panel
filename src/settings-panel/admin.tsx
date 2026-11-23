@@ -509,7 +509,7 @@ function EditorBlock({
         <button type="button" onClick={() => setOpen((value) => !value)} className="flex h-4 min-w-0 flex-1 items-center justify-between text-left">
           <span className="text-[14px] leading-4">{title}</span>
           <span className="flex items-center gap-1">
-            {count != null ? <span className="text-[11px] leading-4 tabular-nums text-black/50">{count}</span> : null}
+            {count != null ? <span className="text-[11px] leading-3 tabular-nums text-black/50">{count}</span> : null}
             <PanelIcon name={open ? "chevron-up" : "chevron-down"} className="size-5" />
           </span>
         </button>
@@ -681,7 +681,7 @@ function ProjectEditor({
           <div className="overflow-hidden rounded-lg bg-black [&_[data-row]]:rounded-none">
             <Row>
               <span className={rowLabel}>Статус</span>
-              <span className="text-[14px] leading-[18px] text-white/50">{status}</span>
+              <span className="text-[14px] leading-4 text-white/50">{status}</span>
             </Row>
             <Row>
               <ChangedName changed={saved != null && project.length !== saved.length} label="Показ" onReset={() => saved && onChange({ ...project, length: saved.length })} />
@@ -700,7 +700,7 @@ function ProjectEditor({
                 value={project.name}
                 aria-label="Название"
                 onChange={(event) => changeName(event.target.value)}
-                className="min-w-0 flex-1 bg-transparent text-right text-[14px] leading-[18px] text-white outline-none"
+                className="min-w-0 flex-1 bg-transparent text-right text-[14px] leading-4 text-white outline-none"
               />
             </Row>
             <Row>
@@ -790,7 +790,7 @@ function ProjectEditor({
             className={`relative h-20 w-full shrink-0 rounded border border-dashed border-black text-black fine-hover:hover:border-solid fine-hover:hover:bg-black fine-hover:hover:text-white ${HOVER}`}
           >
             <PanelIcon name="plus" className="absolute top-1/2 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2" />
-            <span className="absolute top-[calc(50%+14px)] left-1/2 w-max max-w-[calc(100%-16px)] -translate-x-1/2 text-center text-[11px] leading-4 opacity-50">
+            <span className="absolute top-[calc(50%+14px)] left-1/2 w-max max-w-[calc(100%-16px)] -translate-x-1/2 text-center text-[11px] leading-3 opacity-50">
               Перетащите медиа или нажмите
             </span>
           </button>

@@ -9,7 +9,6 @@ import {
 import { IconPick } from "../src/settings-panel/kit-chrome";
 import { PageBar } from "./page-bar";
 
-const FONT = '"ABC Areal Variable", "ABC Areal", "Geist", ui-sans-serif, system-ui, sans-serif';
 const CODE = "000000";
 
 const SEED: AdminProject[] = [
@@ -25,7 +24,7 @@ const SEED: AdminProject[] = [
       { id: "one-1", tone: "#8FA4B8", ratio: 4 / 5 },
       { id: "one-2", tone: "#C4A484", ratio: 3 / 2 },
     ],
-    tone: "bg-white/35",
+    tone: "bg-white/75",
     published: true,
   },
   {
@@ -37,7 +36,7 @@ const SEED: AdminProject[] = [
     text: "Этот абзац на странице скрыт.",
     roles: [],
     photos: [{ id: "two-1", tone: "#7D8F72", ratio: 1 }],
-    tone: "bg-white/25",
+    tone: "bg-white/50",
     published: true,
   },
   {
@@ -50,7 +49,7 @@ const SEED: AdminProject[] = [
     roles: [],
     photos: [],
     status: "draft",
-    tone: "bg-white/15",
+    tone: "bg-white/25",
     published: false,
   },
 ];
@@ -101,7 +100,7 @@ export function AdminPage() {
       text: "",
       roles: [],
       photos: [],
-      tone: "bg-white/20",
+      tone: "bg-white/25",
       published: false,
     };
     setProjects((current) => [...current, next]);
@@ -118,7 +117,7 @@ export function AdminPage() {
   }
 
   return (
-    <main data-new-ui="" className="relative min-h-dvh" style={{ background: "#ffffff", color: "#0b0b0b", fontFamily: FONT }}>
+    <main data-new-ui="" className="relative min-h-dvh" style={{ background: "#ffffff", color: "#0b0b0b", fontFamily: "var(--sp-font-areal)" }}>
       <PageBar trailing={<IconPick value={theme} onChange={setTheme} options={[{ id: "sun", icon: "sun" }, { id: "moon", icon: "moon" }]} />} />
       <div className="flex min-h-dvh flex-col items-start gap-4 px-12 pt-28 pb-16">
         {face ? (

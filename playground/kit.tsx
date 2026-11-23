@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useRowOrderDrag } from "../src/settings-panel/row-order-drag";
 import { PairGlyph } from "../src/settings-panel/number";
 import { PanelIcon } from "../src/panel-icon";
@@ -42,7 +42,135 @@ import {
   type Hsva,
 } from "../src/settings-panel/kit-ui";
 
-const FONT = '"ABC Areal Variable", "ABC Areal", "Geist", ui-sans-serif, system-ui, sans-serif';
+const PRIMITIVES = [
+  { name: "ink", variable: "--sp-ink" },
+  { name: "paper", variable: "--sp-paper" },
+  { name: "danger", variable: "--sp-danger" },
+] as const;
+
+const PRIMITIVE_VARS = PRIMITIVES.map((item) => item.variable);
+
+const ROW_COLORS = [
+  { name: "black", mix: "var(--color-black)", job: "Заливка" },
+  { name: "white", mix: "var(--color-white)", job: "Текст" },
+  { name: "white / 75", mix: "color-mix(in srgb, var(--color-white) 75%, transparent)", job: "Вторая строка, угол поля" },
+  { name: "white / 50", mix: "color-mix(in srgb, var(--color-white) 50%, transparent)", job: "Единица, плейсхолдер" },
+  { name: "white / 25", mix: "color-mix(in srgb, var(--color-white) 25%, transparent)", job: "Превью" },
+  { name: "danger", mix: "var(--sp-danger)", job: "Удаление" },
+] as const;
+
+const FILE_FACES = [
+  { name: "ABC Areal", sample: "Чернила и бумага", family: "var(--sp-font-areal)" },
+  { name: "ABC Areal Mono", sample: "012345", family: "var(--sp-font-areal-mono)" },
+] as const;
+
+const TYPE_STEPS = [
+  { sample: "Чернила", face: "var(--sp-font-areal)", className: "text-[14px] leading-4", size: "14 / 16", job: "Ряд, заголовок, кнопка" },
+  { sample: "220 px", face: "var(--sp-font-areal)", className: "text-[14px] leading-4 tabular-nums", size: "14 / 16", job: "Число и единица" },
+  { sample: "012345", face: "var(--sp-font-areal-mono)", className: "text-[14px] leading-4", size: "14 / 16", job: "Код" },
+  { sample: "2 из 8", face: "var(--sp-font-areal)", className: "text-[11px] leading-3 text-black/50", size: "11 / 12", job: "Подпись, строка, бейдж" },
+] as const;
+
+function paintedHex(color: string) {
+  const nums = color.match(/[\d.]+/g)?.map(Number);
+  if (!nums || nums.length < 3) return "";
+  const scaled = color.includes("color(");
+  const channels = nums.slice(0, 3).map((channel) => (scaled && channel <= 1 ? Math.round(channel * 255) : Math.round(channel)));
+  return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+}
+
+function usePaintedHex(variables: readonly string[]) {
+  const [hex, setHex] = useState<Record<string, string>>({});
+  useLayoutEffect(() => {
+    const probe = document.createElement("span");
+    document.body.append(probe);
+    const next: Record<string, string> = {};
+    for (const variable of variables) {
+      probe.style.color = `var(${variable})`;
+      next[variable] = paintedHex(getComputedStyle(probe).color);
+    }
+    probe.remove();
+    setHex(next);
+  }, [variables]);
+  return hex;
+}
+
+function Swatch({ style, onInk = false }: { style?: CSSProperties; onInk?: boolean }) {
+  return <span data-photo-edge={onInk ? "on-ink" : ""} aria-hidden className="size-6 shrink-0 rounded" style={style} />;
+}
+
+function Token({ swatch, name, meta }: { swatch: ReactNode; name: string; meta: string }) {
+  return (
+    <span className="flex w-16 flex-col items-center gap-1 px-1 py-2 text-center">
+      {swatch}
+      <span className="text-[14px] leading-4">{name}</span>
+      <span className="font-mono text-[11px] leading-3 text-black/50">{meta}</span>
+    </span>
+  );
+}
+
+function ColorFoundations() {
+  const hex = usePaintedHex(PRIMITIVE_VARS);
+  return (
+    <>
+      <Card name="Примитивы">
+        <Plate>
+          <div className="flex flex-wrap">
+            {PRIMITIVES.map((item) => (
+              <Token
+                key={item.name}
+                swatch={<Swatch style={{ background: `var(${item.variable})` }} />}
+                name={item.name}
+                meta={hex[item.variable] ?? ""}
+              />
+            ))}
+          </div>
+        </Plate>
+      </Card>
+      <Card name="Ряд">
+        <div className="flex w-max flex-col gap-1 rounded-2xl bg-black p-2 text-white">
+          {ROW_COLORS.map((color) => (
+            <div key={color.name} className="flex items-center justify-between gap-6 px-1 py-1">
+              <span className="flex items-center gap-2">
+                <Swatch onInk style={{ background: color.mix }} />
+                <span className="text-[14px] leading-4">{color.name}</span>
+              </span>
+              <span className="text-[11px] leading-3 whitespace-nowrap text-white/50">{color.job}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </>
+  );
+}
+
+function Face({ name, sample, family }: { name: string; sample: string; family: string }) {
+  return (
+    <div className="flex flex-col px-1 py-2">
+      <span className="text-[11px] leading-3 text-black/50">{name}</span>
+      <span className="text-[20px] leading-6" style={{ fontFamily: family }}>
+        {sample}
+      </span>
+    </div>
+  );
+}
+
+function TypeScale() {
+  return (
+    <Plate hug>
+      {TYPE_STEPS.map((step) => (
+        <div key={step.job} className="flex items-baseline justify-between gap-6 px-1 py-1">
+          <span className={step.className} style={{ fontFamily: step.face }}>
+            {step.sample}
+          </span>
+          <span className="text-[11px] leading-3 whitespace-nowrap text-black/50 tabular-nums">
+            {step.size} · {step.job}
+          </span>
+        </div>
+      ))}
+    </Plate>
+  );
+}
 
 function Card({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -76,12 +204,12 @@ function Plate({ children, hug = false }: { children: ReactNode; hug?: boolean }
 }
 
 const PROJECTS: { title: string; meta: string; status?: "draft" | "hidden" | "removed"; tone: string }[] = [
-  { title: "Project One", meta: "campaign — 2020", tone: "bg-white/35" },
-  { title: "Project With a Long Name", meta: "editorial — 2025", tone: "bg-white/25" },
-  { title: "Draft Project", meta: "campaign — 2024", status: "draft", tone: "bg-white/45" },
-  { title: "Project Four", meta: "commercial — 2025", tone: "bg-white/20" },
-  { title: "Untitled", meta: "— 2026", status: "hidden", tone: "bg-white/10" },
-  { title: "Removed Project", meta: "campaign — 2023", status: "removed", tone: "bg-white/30" },
+  { title: "Project One", meta: "campaign — 2020", tone: "bg-white/75" },
+  { title: "Project With a Long Name", meta: "editorial — 2025", tone: "bg-white/50" },
+  { title: "Draft Project", meta: "campaign — 2024", status: "draft", tone: "bg-white/25" },
+  { title: "Project Four", meta: "commercial — 2025", tone: "bg-white/75" },
+  { title: "Untitled", meta: "— 2026", status: "hidden", tone: "bg-white/25" },
+  { title: "Removed Project", meta: "campaign — 2023", status: "removed", tone: "bg-white/50" },
 ];
 
 function PhotoTile({
@@ -186,7 +314,7 @@ function PhotoRow() {
   );
 }
 
-const ADD_CAPTION = "absolute top-[calc(50%+14px)] left-1/2 w-max -translate-x-1/2 text-center text-[11px] leading-4 tabular-nums";
+const ADD_CAPTION = "absolute top-[calc(50%+14px)] left-1/2 w-max -translate-x-1/2 text-center text-[11px] leading-3 tabular-nums";
 
 function AddPhoto({ empty = false, progress, index, total }: { empty?: boolean; progress?: number; index?: number; total?: number }) {
   const loading = progress != null;
@@ -546,17 +674,17 @@ function ProjectWindow({ status, deleting = false }: { status: string; deleting?
         <div className="mt-1.5 overflow-hidden rounded-lg bg-black text-white">
           <Row>
             <span className={rowLabel}>Статус</span>
-            <span className="text-[14px] leading-[18px] text-white/50">{status}</span>
+            <span className="text-[14px] leading-4 text-white/50">{status}</span>
           </Row>
           {deleting ? (
             <>
               <Row>
                 <span className={rowLabel}>Название</span>
-                <span className="text-[14px] leading-[18px]">Project One</span>
+                <span className="text-[14px] leading-4">Project One</span>
               </Row>
               <Row>
                 <span className={rowLabel}>Год</span>
-                <span className="text-[14px] leading-[18px]">2020</span>
+                <span className="text-[14px] leading-4">2020</span>
               </Row>
               <div className="px-1 pt-1 pb-2">
                 <p className="text-[14px] leading-4">Текст</p>
@@ -736,8 +864,8 @@ export function KitPage() {
   useEffect(() => {
     const palette = document.documentElement;
     const dark = theme === "moon";
-    palette.style.setProperty("--color-black", dark ? "#E4E4E4" : "#0B0B0B");
-    palette.style.setProperty("--color-white", dark ? "#0B0B0B" : "#E4E4E4");
+    palette.style.setProperty("--color-black", dark ? "var(--sp-paper)" : "var(--sp-ink)");
+    palette.style.setProperty("--color-white", dark ? "var(--sp-ink)" : "var(--sp-paper)");
     return () => {
       palette.style.removeProperty("--color-black");
       palette.style.removeProperty("--color-white");
@@ -745,16 +873,33 @@ export function KitPage() {
   }, [theme]);
 
   return (
-    <main data-new-ui="" className="h-dvh overflow-y-auto bg-[var(--sp-stage)] px-8 pt-8 pb-24 text-[color:var(--sp-on-stage)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ fontFamily: FONT }}>
+    <main data-new-ui="" className="h-dvh overflow-y-auto bg-[var(--sp-stage)] px-8 pt-8 pb-24 text-[color:var(--sp-on-stage)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ fontFamily: "var(--sp-font-areal)" }}>
       <PageBar trailing={<IconPick value={theme} onChange={setTheme} options={[{ id: "sun", icon: "sun" }, { id: "moon", icon: "moon" }]} />} />
       <div className={`flex flex-col gap-10 ${theme === "moon" ? "photo-theme-dark" : ""}`}>
+      <Layer name="Основа">
+        <Band name="Цвета">
+          <ColorFoundations />
+        </Band>
+        <Band name="Шрифты">
+          <Card name="Гарнитура">
+            <Plate hug>
+              {FILE_FACES.map((face) => (
+                <Face key={face.name} {...face} />
+              ))}
+            </Plate>
+          </Card>
+          <Card name="Кегль">
+            <TypeScale />
+          </Card>
+        </Band>
+      </Layer>
       <Layer name="Атомы">
       <Band name="Иконки">
         <div className="flex max-w-full flex-wrap gap-1 rounded-2xl bg-white p-2 text-black">
           {LUCIDE_ICON_NAMES.map((name) => (
             <span key={name} className="flex w-[148px] flex-col items-center gap-1 px-1 py-2">
               <PanelIcon name={name} className="size-5" />
-              <span className="text-center text-[11px] leading-4 text-black/50">{name}</span>
+              <span className="text-center text-[11px] leading-3 text-black/50">{name}</span>
             </span>
           ))}
         </div>
@@ -895,7 +1040,7 @@ export function KitPage() {
                 <Name label="Толщина" />
                 <span className="flex items-center gap-3">
                   <span className="flex items-center gap-1">
-                    <span className="text-[14px] leading-[18px] text-white/50">от</span>
+                    <span className="text-[14px] leading-4 text-white/50">от</span>
                     <ValueField
                       value={String(range[0])}
                       current={range[0]}
@@ -909,7 +1054,7 @@ export function KitPage() {
                     />
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="text-[14px] leading-[18px] text-white/50">до</span>
+                    <span className="text-[14px] leading-4 text-white/50">до</span>
                     <ValueField
                       value={String(range[1])}
                       current={range[1]}

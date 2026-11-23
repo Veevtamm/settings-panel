@@ -1,6 +1,15 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.3"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.4"`. Without `#tag` npm takes `main`.
+
+## 0.4.4
+
+### Changed
+
+- The panel paints ABC Areal and ABC Areal Mono. A stored font no longer changes the face.
+- Kit foundations show the primitives (ink, paper, danger) and the row roles: black, white, white at 75 / 50 / 25, and danger. Moon swaps black and white through those roles.
+- New chrome type is 14/16 for the row, the number, the unit, and the code, and 11/12 for the caption, the second line, and the badge.
+- The segment thumb sits inside the track stroke.
 
 ## 0.4.3
 

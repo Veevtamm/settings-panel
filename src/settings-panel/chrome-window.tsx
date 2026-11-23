@@ -20,7 +20,7 @@ export function ChromeHintRow({
   label: string;
   value: string;
   locale: PanelLocale;
-  /** Version numbers stay mono; Mac key glyphs need sans (Geist Mono has no ⌘). */
+  /** Version numbers stay mono; Mac key glyphs need sans (Areal Mono has no ⌘). */
   mono?: boolean;
 }) {
   return (

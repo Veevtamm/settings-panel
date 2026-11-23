@@ -42,10 +42,10 @@ export function NewNumberFace({
   }
 
   return (
-    <span className="relative inline-flex h-[18px] items-center gap-1 text-white">
-      <span className="group/value relative inline-flex h-[18px] items-center">
+    <span className="relative inline-flex h-4 items-center gap-1 text-white">
+      <span className="group/value relative inline-flex h-4 items-center">
         <span
-          className={`text-[14px] leading-[18px] whitespace-nowrap tabular-nums decoration-1 underline-offset-[3px] group-hover/value:underline ${editing ? "underline" : ""}`}
+          className={`text-[14px] leading-4 whitespace-nowrap tabular-nums decoration-1 underline-offset-[3px] group-hover/value:underline ${editing ? "underline" : ""}`}
         >
           {shown || "0"}
         </span>
@@ -79,7 +79,7 @@ export function NewNumberFace({
         />
       </span>
       {unit ? (
-        <span className="text-[14px] leading-[18px] whitespace-nowrap text-white/50">
+        <span className="text-[14px] leading-4 whitespace-nowrap text-white/50">
           {unit}
         </span>
       ) : null}

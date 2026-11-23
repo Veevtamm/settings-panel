@@ -10,7 +10,7 @@ import type { PanelLocale } from "../settings-panel/locale";
 import { isPanelIconName, resolvePanelIcon, type PanelIconName } from "../panel-icon";
 
 export type PanelTheme = "dark" | "light";
-/** UI typeface of the panel. Geist is the consumer webfont; the rest are OS stacks, no files. */
+/** Stored panel face. The chrome always paints ABC Areal; this key no longer changes it. */
 export const PANEL_FONTS = [
   "geist",
   "system",

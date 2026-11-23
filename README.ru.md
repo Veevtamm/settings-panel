@@ -30,9 +30,9 @@
 npm install github:Veevtamm/settings-panel
 ```
 
-Зафиксировать версию — через тег: `github:Veevtamm/settings-panel#v0.4.3`. Что поменялось между версиями — в [`CHANGELOG.md`](CHANGELOG.md).
+Зафиксировать версию — через тег: `github:Veevtamm/settings-panel#v0.4.4`. Что поменялось между версиями — в [`CHANGELOG.md`](CHANGELOG.md).
 
-Пиры: `react` 19, `react-dom` 19, `clsx`, `tailwind-merge`. Geist — в layout сайта (дефолт панели). В настройках панели можно переключить хром на системный шрифт.
+Пиры: `react` 19, `react-dom` 19, `clsx`, `tailwind-merge`. Панель — ABC Areal, цифры и код — ABC Areal Mono. Файлы лежат в `playground/fonts`.
 
 ## Подключение
 
@@ -64,7 +64,7 @@ CSS (Tailwind 4). `@source` смотрит на `src` пакета относи�
 
 Пока правишь панель рядом с сайтом: `"file:../settings-panel"` и `turbopack.root` = родитель обеих папок. Не править копию в `node_modules`.
 
-`npm run playground` открывает `https://settings-panel.localhost` (через Portless). `/` — плейграунд: сцена, где смотрят поведение. `/admin` — шаблон админки на условном сайте. `/kit` — кит: все поля и состояния, их настраивают. `npm run check` — типы и тесты.
+`npm run playground` открывает `https://settings-panel.localhost` (через Portless). `/` — плейграунд: сцена, где смотрят поведение. `/admin` — шаблон админки на условном сайте. `/kit` — кит: все поля и состояния, их настраивают, и роли цвета и шрифта — сырое значение и работа, которая на него ссылается. `npm run check` — типы и тесты.
 
 ## Лицензия
 

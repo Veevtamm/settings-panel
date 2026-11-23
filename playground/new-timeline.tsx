@@ -600,7 +600,7 @@ export function NewTimeline({
               {rulerMarks(total).map((mark) => (
                 <span key={mark.at}>
                   <i
-                    className={`absolute bottom-0 w-px bg-black/40 ${mark.major ? "h-1.5" : "h-1"}`}
+                    className={`absolute bottom-0 w-px bg-black/50 ${mark.major ? "h-1.5" : "h-1"}`}
                     style={{ left: `${(mark.at / total) * 100}%` }}
                   />
                   {mark.label ? (

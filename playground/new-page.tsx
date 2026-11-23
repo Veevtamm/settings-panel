@@ -48,8 +48,6 @@ import {
   NEW_PANEL_W_MAX,
   NEW_PANEL_W_MIN,
   ORIENT_RATIO,
-  PANEL_INK,
-  PANEL_PAPER,
   PANEL_SECTION_IDS,
   PanelIcon,
   PanelLocale,
@@ -82,10 +80,6 @@ import {
   type Hsva,
   type Point,
 } from "../src/settings-panel/kit-ui";
-
-const AREAL_STACK = '"ABC Areal Variable", "ABC Areal", "Geist", ui-sans-serif, system-ui, sans-serif';
-const VOID = PANEL_INK;
-const SILVER = PANEL_PAPER;
 
 function settingLabel(key: string, locale: "ru" | "en") {
   if (!(key in P)) return key;
@@ -230,9 +224,9 @@ export function NewPage() {
   useEffect(() => {
     const root = document.body;
     const palette = document.documentElement;
-    root.style.fontFamily = AREAL_STACK;
-    palette.style.setProperty("--color-black", VOID);
-    palette.style.setProperty("--color-white", SILVER);
+    root.style.fontFamily = "var(--sp-font-areal)";
+    palette.style.setProperty("--color-black", "var(--sp-ink)");
+    palette.style.setProperty("--color-white", "var(--sp-paper)");
     return () => {
       root.style.fontFamily = "";
       palette.style.removeProperty("--color-black");
@@ -954,11 +948,11 @@ export function NewPage() {
                       />
                       <span className="flex items-center gap-3">
                         <span className="flex items-center gap-1">
-                          <span className="text-[14px] leading-[18px] text-white/50">{tt("от", "from")}</span>
+                          <span className="text-[14px] leading-4 text-white/50">{tt("от", "from")}</span>
                           <ValueField value={String(settings.wghtMin)} current={settings.wghtMin} min={100} max={settings.wghtMax} step={10} onCommit={(next) => commitNumber(next, settings.wghtMin, 100, settings.wghtMax, (wghtMin) => patch({ wghtMin }))} />
                         </span>
                         <span className="flex items-center gap-1">
-                          <span className="text-[14px] leading-[18px] text-white/50">{tt("до", "to")}</span>
+                          <span className="text-[14px] leading-4 text-white/50">{tt("до", "to")}</span>
                           <ValueField value={String(settings.wghtMax)} current={settings.wghtMax} min={settings.wghtMin} max={900} step={10} onCommit={(next) => commitNumber(next, settings.wghtMax, settings.wghtMin, 900, (wghtMax) => patch({ wghtMax }))} />
                         </span>
                         <button

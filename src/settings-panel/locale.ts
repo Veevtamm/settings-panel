@@ -85,8 +85,8 @@ export const PANEL_COPY = {
   ),
   panelFont: L("Шрифт", "Font"),
   panelFontInfo: L(
-    "Семейство интерфейса панели, не сцены. Geist уже в проекте; остальные — шрифты системы, без отдельных файлов.",
-    "Typeface of the panel UI, not the scene. Geist is already in the project; the rest are OS fonts, no extra files.",
+    "Интерфейс панели — ABC Areal. Цифры и код — ABC Areal Mono.",
+    "The panel UI is ABC Areal. Digits and code are ABC Areal Mono.",
   ),
   fontGeist: L("Geist", "Geist"),
   fontSystem: L("SF Pro", "SF Pro"),

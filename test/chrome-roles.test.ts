@@ -39,4 +39,20 @@ describe("chrome color roles", () => {
     }
     expect(hits).toEqual([]);
   });
+
+  it("points roles at primitives", () => {
+    const css = readFileSync(join(root, "src/styles.css"), "utf8");
+    const kit = readFileSync(join(root, "playground/styles.css"), "utf8");
+    expect(css).toContain("--sp-ink: #0b0b0b");
+    expect(css).toContain("--sp-paper: #e4e4e4");
+    expect(css).toContain("--color-black: var(--sp-ink)");
+    expect(css).toContain("--color-white: var(--sp-paper)");
+    expect(css).toContain("--sp-on-stage: var(--sp-paper)");
+    expect(css).toContain("--sp-font-sans: var(--sp-font-areal)");
+    expect(css).toContain("--sp-font-mono: var(--sp-font-areal-mono)");
+    expect(css).not.toContain("Geist");
+    expect(kit).toContain("--color-black: var(--sp-paper)");
+    expect(kit).toContain("--color-white: var(--sp-ink)");
+    expect(kit).not.toMatch(/--color-black:\s*#/);
+  });
 });

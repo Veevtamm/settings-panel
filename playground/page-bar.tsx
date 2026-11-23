@@ -26,7 +26,7 @@ export function PageBar({ trailing }: { trailing?: ReactNode }) {
         })}
         {trailing ? (
           <>
-            <span className="mx-1 h-4 w-px bg-white/40" />
+            <span className="mx-1 h-4 w-px bg-white/50" />
             {trailing}
           </>
         ) : null}

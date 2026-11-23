@@ -10,7 +10,7 @@ export function ProjectRow({
   title,
   meta,
   status,
-  tone = "bg-white/20",
+  tone = "bg-white/25",
   image,
   alone = false,
   edge,
@@ -71,7 +71,7 @@ export function ProjectRow({
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-[14px] leading-4">{title}</span>
-        <span className="text-[11px] leading-3 text-white/45">{meta}</span>
+        <span className="text-[11px] leading-3 text-white/75">{meta}</span>
       </span>
       {cue ? (
         <PanelIcon

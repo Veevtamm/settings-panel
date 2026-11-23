@@ -7,8 +7,8 @@
 @custom-variant fine-hover (@media (hover: hover) and (pointer: fine));
 
 @theme {
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-sans: var(--sp-font-areal);
+  --font-mono: var(--sp-font-areal-mono);
 }
 
 @font-face {
@@ -28,7 +28,7 @@
 }
 
 .font-areal-mono {
-  font-family: "ABC Areal Mono", ui-monospace, monospace;
+  font-family: var(--sp-font-areal-mono);
 }
 
 body {
@@ -54,12 +54,6 @@ body {
   }
 }
 
-/* Same ink and paper as the scene panel. Tailwind black/white read these. */
-[data-new-ui] {
-  --color-black: #0b0b0b;
-  --color-white: #e4e4e4;
-}
-
 /* Dark theme is the light chrome with black and white swapped. */
 html[data-theme="dark"] [data-chrome] {
   filter: invert(1);
@@ -78,12 +72,12 @@ html[data-theme="dark"] [data-chrome] [data-truecolor] {
 /* Kit moon swaps black and white before paint. A filter would invert the
    already-smoothed glyphs, so text on white looks heavier than on the light theme. */
 .photo-theme-dark {
-  --color-black: #e4e4e4;
-  --color-white: #0b0b0b;
+  --color-black: var(--sp-paper);
+  --color-white: var(--sp-ink);
 }
 
-.photo-theme-dark .text-white\/45 {
-  color: color-mix(in srgb, var(--color-white) 45%, transparent);
+.photo-theme-dark .text-white\/75:not(:hover) {
+  color: color-mix(in srgb, var(--color-white) 75%, transparent);
 }
 
 .photo-theme-dark .text-white\/50:not(:hover),
@@ -91,37 +85,25 @@ html[data-theme="dark"] [data-chrome] [data-truecolor] {
   color: color-mix(in srgb, var(--color-white) 50%, transparent);
 }
 
+.photo-theme-dark .text-white\/25:not(:hover) {
+  color: color-mix(in srgb, var(--color-white) 25%, transparent);
+}
+
 .photo-theme-dark .text-black\/50,
 .photo-theme-dark .placeholder\:text-black\/50::placeholder {
   color: color-mix(in srgb, var(--color-black) 50%, transparent);
 }
 
-.photo-theme-dark .bg-white\/10 {
-  background-color: color-mix(in srgb, var(--color-white) 10%, transparent);
-}
-
-.photo-theme-dark .bg-white\/20 {
-  background-color: color-mix(in srgb, var(--color-white) 20%, transparent);
-}
-
-.photo-theme-dark .bg-white\/25 {
-  background-color: color-mix(in srgb, var(--color-white) 25%, transparent);
-}
-
-.photo-theme-dark .bg-white\/35 {
-  background-color: color-mix(in srgb, var(--color-white) 35%, transparent);
-}
-
-.photo-theme-dark .bg-white\/45 {
-  background-color: color-mix(in srgb, var(--color-white) 45%, transparent);
+.photo-theme-dark .bg-white\/75 {
+  background-color: color-mix(in srgb, var(--color-white) 75%, transparent);
 }
 
 .photo-theme-dark .bg-white\/50 {
   background-color: color-mix(in srgb, var(--color-white) 50%, transparent);
 }
 
-.photo-theme-dark .bg-black\/15 {
-  background-color: color-mix(in srgb, var(--color-black) 15%, transparent);
+.photo-theme-dark .bg-white\/25 {
+  background-color: color-mix(in srgb, var(--color-white) 25%, transparent);
 }
 
 .photo-theme-dark .bg-black\/50 {

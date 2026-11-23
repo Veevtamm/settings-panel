@@ -1,12 +1,17 @@
-/* Roles. The name is the job, so a theme can retarget the job.
-   Ink and paper of the new chrome are `--color-black` / `--color-white`
-   (they swap). The roles below stay put: danger stays red, the kit
-   stage stays the same gray. */
+/* Two layers. A primitive is a value with no job. A role points at a
+   primitive, so a theme retargets the job and the value stays put.
+   `--color-black` / `--color-white` are the ink and paper of the new
+   chrome. Danger stays red. The kit stage stays the same gray. */
 :root {
+  --sp-ink: #0b0b0b;
+  --sp-paper: #e4e4e4;
   --sp-danger: #ff4d4d;
   --sp-on-danger: #ffffff;
   --sp-stage: #767676;
-  --sp-on-stage: #e4e4e4;
+  --sp-on-stage: var(--sp-paper);
+
+  --sp-font-areal: "ABC Areal Variable", "ABC Areal", ui-sans-serif, system-ui, sans-serif;
+  --sp-font-areal-mono: "ABC Areal Mono", ui-monospace, monospace;
 }
 
 /* Panel gray ladder (Figma Tools → Panel / Primitive):
@@ -86,14 +91,15 @@
   --sp-tooltip: #e9e9e9; /* raised */
 }
 
-/* UI typeface: Tailwind `font-sans` / `font-mono` remap inside panel chrome. */
+/* UI typeface. Text is Areal, digits and code are Areal Mono. */
 [data-settings-panel],
-[data-panel-theme] {
-  --sp-font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --sp-font-mono: "Geist Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo,
-    Monaco, monospace;
+[data-panel-theme],
+[data-new-ui] {
+  --sp-font-sans: var(--sp-font-areal);
+  --sp-font-mono: var(--sp-font-areal-mono);
   --font-sans: var(--sp-font-sans);
   --font-mono: var(--sp-font-mono);
+  font-family: var(--sp-font-areal);
   /* Dock stays in the scene tree (windows portal to body). Scene wrappers
      leak weight / stretch / caps into search and labels — reset here. */
   font-weight: 400;
@@ -106,32 +112,9 @@
   font-variation-settings: normal;
 }
 
-[data-panel-font="system"] {
-  --sp-font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
-}
-
-[data-panel-font="helvetica"] {
-  --sp-font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
-}
-
-[data-panel-font="georgia"] {
-  --sp-font-sans: Georgia, "Iowan Old Style", Cambria, "Times New Roman", Times,
-    serif;
-}
-
-/* OS UI fonts pair with SF Mono, like Geist → Geist Mono. */
-[data-panel-font="system"],
-[data-panel-font="helvetica"],
-[data-panel-font="georgia"] {
-  --sp-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas,
-    monospace;
-}
-
 /*
- * Consumers with `@theme inline` bake Geist into `.font-sans` / `.font-mono`
- * (`font-family: var(--font-geist-sans)`), so swapping `--font-sans` does nothing.
- * These rules sit outside Tailwind layers and win over that utility.
+ * Some apps bake another family into `.font-sans` / `.font-mono`.
+ * These rules sit outside Tailwind layers and keep the panel on Areal.
  */
 [data-settings-panel].font-sans,
 [data-settings-panel] .font-sans,
@@ -177,8 +160,8 @@
    Swapping them in the dark theme turned the rows and the plot light. */
 [data-panel-style="new"],
 [data-new-ui] {
-  --color-black: #0b0b0b;
-  --color-white: #e4e4e4;
+  --color-black: var(--sp-ink);
+  --color-white: var(--sp-paper);
 }
 
 /* Hairline on a photo. On paper the stroke is ink; on an ink row it is paper. */

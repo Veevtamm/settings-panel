@@ -61,7 +61,7 @@ export function CodeField({
               cells.current[index + 1]?.focus();
             }
           }}
-          className={`font-areal-mono h-8 min-w-0 flex-1 rounded-lg bg-black text-center text-[14px] leading-8 text-white outline-none ${error ? "inset-ring inset-ring-[color:var(--sp-danger)] focus:inset-ring-[color:var(--sp-danger)]" : "focus:inset-ring focus:inset-ring-white"}`}
+          className={`font-areal-mono h-8 min-w-0 flex-1 rounded-lg bg-black py-2 text-center text-[14px] leading-4 text-white outline-none ${error ? "inset-ring inset-ring-[color:var(--sp-danger)] focus:inset-ring-[color:var(--sp-danger)]" : "focus:inset-ring focus:inset-ring-white"}`}
         />
       ))}
     </span>

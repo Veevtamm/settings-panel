@@ -35,14 +35,13 @@ export function trimNum(value: number) {
   return String(Math.round(value * 1000) / 1000);
 }
 
-const AREAL_STACK = '"ABC Areal Variable", "ABC Areal", "Geist", ui-sans-serif, system-ui, sans-serif';
 const arealType = {
-  fontFamily: AREAL_STACK,
+  fontFamily: "var(--sp-font-areal)",
   fontWeight: 400,
   letterSpacing: "normal",
 } as const;
 
-/** Primitive pair behind `--color-black` / `--color-white`. Components use those roles, not these hexes. */
+/** Same values as `--sp-ink` / `--sp-paper`. Paint goes through `--color-black` / `--color-white`. */
 export const PANEL_INK = "#0B0B0B";
 export const PANEL_PAPER = "#E4E4E4";
 
@@ -607,9 +606,9 @@ export function ValueField({
   }
 
   return (
-    <span className={block ? "relative flex h-full w-full items-center justify-center" : "relative inline-flex h-[18px] items-center gap-1"}>
-      <span className={`inline-flex h-[18px] items-center ${block ? "" : "group/value relative"}`}>
-        <span className={`text-[14px] leading-[18px] whitespace-nowrap tabular-nums ${block ? (editing ? "text-black" : "text-white group-hover/chip:text-black") : "text-white decoration-1 underline-offset-[3px] group-hover/value:underline"} ${!block && editing ? fieldUnderline : ""}`}>{shown || "0"}</span>
+    <span className={block ? "relative flex h-full w-full items-center justify-center" : "relative inline-flex h-4 items-center gap-1"}>
+      <span className={`inline-flex h-4 items-center ${block ? "" : "group/value relative"}`}>
+        <span className={`text-[14px] leading-4 whitespace-nowrap tabular-nums ${block ? (editing ? "text-black" : "text-white group-hover/chip:text-black") : "text-white decoration-1 underline-offset-[3px] group-hover/value:underline"} ${!block && editing ? fieldUnderline : ""}`}>{shown || "0"}</span>
         <input
           value={shown}
           onFocus={(event) => {
@@ -638,7 +637,7 @@ export function ValueField({
           className={`absolute m-0 appearance-none border-0 bg-transparent p-0 text-[14px] leading-none tabular-nums text-transparent outline-none ${block && editing ? "caret-black" : "caret-white"} ${block ? "inset-0 h-full w-full text-center" : "inset-0 h-full w-full text-left"}`}
         />
       </span>
-      {unit ? <span className="text-[14px] leading-[18px] whitespace-nowrap text-white/50">{unit}</span> : null}
+      {unit ? <span className="text-[14px] leading-4 whitespace-nowrap text-white/50">{unit}</span> : null}
     </span>
   );
 }
@@ -1315,7 +1314,7 @@ export function Track({
     );
   }
 
-  const caption = "pointer-events-none absolute top-0 text-[11px] leading-4 whitespace-nowrap tabular-nums text-white/50";
+  const caption = "pointer-events-none absolute top-0 text-[11px] leading-3 whitespace-nowrap tabular-nums text-white/50";
 
   return (
     <div className="flex w-full flex-col gap-1">
@@ -1458,7 +1457,14 @@ export function Segment<T extends string>({
     if (!button || !parent) return;
     const parentBox = parent.getBoundingClientRect();
     const buttonBox = button.getBoundingClientRect();
-    const next = { left: buttonBox.left - parentBox.left, width: buttonBox.width };
+    let left = buttonBox.left - parentBox.left;
+    let width = buttonBox.width;
+    if (index === 0) {
+      left += 1;
+      width -= 1;
+    }
+    if (index === options.length - 1) width -= 1;
+    const next = { left, width: Math.max(0, width) };
     setThumb((current) =>
       current && Math.abs(current.left - next.left) < 0.5 && Math.abs(current.width - next.width) < 0.5
         ? current
@@ -1492,7 +1498,7 @@ export function Segment<T extends string>({
         <span
           ref={thumbEl}
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 left-0 rounded bg-white motion-reduce:transition-none"
+          className="pointer-events-none absolute top-px left-0 h-[calc(100%-2px)] rounded-[3px] bg-white motion-reduce:transition-none"
           style={{
             width: thumb.width,
             transformOrigin: "left center",
@@ -1515,7 +1521,7 @@ export function Segment<T extends string>({
             className={`relative z-10 flex items-center justify-center transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${drawn ? "group/pick size-6" : "px-1.5"} ${equal ? "flex-1" : ""} ${selected ? "text-black" : drawn ? "text-white" : "text-white/50 fine-hover:hover:text-white"}`}
           >
             {drawn ? (
-              <span className={selected ? undefined : "opacity-50 transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:group-hover/pick:opacity-100 motion-reduce:transition-none"}>
+              <span className={selected ? "opacity-100" : "opacity-50 transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:group-hover/pick:opacity-100 motion-reduce:transition-none"}>
                 {option.glyph ?? <PickGlyph name={option.icon ?? ""} />}
               </span>
             ) : (
