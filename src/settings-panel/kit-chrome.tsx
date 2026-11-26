@@ -15,6 +15,7 @@ import {
   dockPosForCorner,
   lockPanelTextSelect,
   nearestDockCorner,
+  CHEVRON_MS,
   PANEL_ENTER_MS,
   PANEL_EXIT_MS,
   PANEL_HEIGHT_MIN,
@@ -89,14 +90,16 @@ export function PanelIcon({
   className,
   strokeWidth = 1.8,
   tone,
+  style,
 }: {
   name: LucideIconName;
   className?: string;
   strokeWidth?: number;
   /** `danger` paints the glyph with `--sp-danger`. Size and position stay on `className`. */
   tone?: "danger";
+  style?: CSSProperties;
 }) {
-  return <Icon name={name} className={className} strokeWidth={strokeWidth} tone={tone} />;
+  return <Icon name={name} className={className} strokeWidth={strokeWidth} tone={tone} style={style} />;
 }
 
 const startSort = createContext<((id: string, event: ReactPointerEvent<HTMLElement>) => void) | null>(null);
@@ -541,10 +544,18 @@ export function FloatWindow({
 
 export function Pop({ open, children }: { open: boolean; children: ReactNode }) {
   const reduce = usePrefersReducedMotion();
+  const dock = useContext(DockAnchorContext);
+  const fromBottom = dock?.corner.startsWith("bottom") ?? false;
   const mounted = useDeferredMount(open, reduce, PANEL_EXIT_MS);
   if (!mounted) return null;
   return (
-    <div className={panelPopClassName({ open, fromBottom: false, skip: reduce })} style={panelPopStyle({ open, skip: reduce })}>
+    <div
+      className={panelPopClassName({ open, fromBottom, skip: reduce })}
+      style={{
+        ...panelPopStyle({ open, skip: reduce }),
+        transformOrigin: fromBottom ? "bottom center" : "top center",
+      }}
+    >
       {children}
     </div>
   );
@@ -730,8 +741,16 @@ export function Section({
         </button>
         <span className="flex items-center gap-2">
           {action}
-          <button type="button" aria-label={locale === "en" ? (open ? "Collapse" : "Expand") : (open ? "Свернуть" : "Развернуть")} onClick={toggleOpen}>
-            <PanelIcon name={open ? "chevron-up" : "chevron-down"} className="size-5" />
+          <button type="button" aria-expanded={open} aria-label={locale === "en" ? (open ? "Collapse" : "Expand") : (open ? "Свернуть" : "Развернуть")} onClick={toggleOpen}>
+            <PanelIcon
+              name="chevron-up"
+              className={`size-5 ${reduce ? "" : "transition-transform"} ${open ? "" : "rotate-180"}`}
+              style={
+                reduce
+                  ? undefined
+                  : { transitionDuration: `${CHEVRON_MS}ms`, transitionTimingFunction: EASE_OUT }
+              }
+            />
           </button>
         </span>
       </div>
@@ -868,27 +887,56 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
   }
 
   useLayoutEffect(() => {
-    const place = () => {
-      if (draggingRef.current) return;
+    type DockBox = { x: number; y: number; w: number; h: number; at: DockCorner };
+    let commitTimer = 0;
+    let pending: DockBox | null = null;
+    let published: DockBox | null = null;
+    const sameBox = (a: DockBox, b: DockBox) =>
+      a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h && a.at === b.at;
+    const measure = () => {
+      if (draggingRef.current) return null;
       const { w, h } = size();
       barSize.current = { w, h };
       const at = cornerRef.current;
       const inset = dockBottomInset();
       const next = dockPosForCorner(at, w, window.innerWidth, window.innerHeight, h, inset);
       if (at.endsWith("center")) next.x = Math.max(DOCK_INSET, (window.innerWidth - w) / 2);
-      commit(next.x, next.y, w, h, at);
+      return { x: next.x, y: next.y, w, h, at };
     };
-    place();
+    const publish = (box: DockBox) => {
+      published = box;
+      commit(box.x, box.y, box.w, box.h, box.at);
+    };
+    const placeNow = () => {
+      const box = measure();
+      if (box) publish(box);
+    };
+    // Paint the centered bar immediately. React state waits until the size
+    // stops changing, so a width transition cannot commit on every frame.
+    const placeSettled = () => {
+      const box = measure();
+      if (!box || (published && sameBox(published, box))) return;
+      paint(box.x, box.y, box.w, box.h, box.at);
+      pending = box;
+      window.clearTimeout(commitTimer);
+      commitTimer = window.setTimeout(() => {
+        if (draggingRef.current || !pending) return;
+        if (published && sameBox(published, pending)) return;
+        publish(pending);
+      }, 48);
+    };
+    placeNow();
     setPlaced(true);
     const bar = barRef.current;
-    const observer = new ResizeObserver(place);
+    const observer = new ResizeObserver(placeSettled);
     if (bar) observer.observe(bar);
     const pageBar = document.querySelector("[data-page-bar]");
     if (pageBar) observer.observe(pageBar);
-    window.addEventListener("resize", place);
+    window.addEventListener("resize", placeSettled);
     return () => {
+      window.clearTimeout(commitTimer);
       observer.disconnect();
-      window.removeEventListener("resize", place);
+      window.removeEventListener("resize", placeSettled);
     };
   }, []);
 

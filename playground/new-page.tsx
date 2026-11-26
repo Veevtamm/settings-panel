@@ -650,7 +650,7 @@ export function NewPage() {
         <span className="h-4 w-0.5 rounded-full bg-black/50" />
         <span className="relative z-10">
           <span
-            className={`flex h-7 overflow-hidden rounded inset-ring-black ${open ? "inset-ring" : "fine-hover:hover:inset-ring"} ${reduce ? "" : "transition-[width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"}`}
+            className={`flex h-7 overflow-hidden rounded inset-ring-black ${open ? "inset-ring" : "fine-hover:hover:inset-ring"}`}
             style={{ width: open ? 28 + 56 + 28 + (searchOpen ? 164 : 28) : 28 }}
           >
             <button
@@ -793,8 +793,17 @@ export function NewPage() {
             onToggleFold={toggleFoldAll}
             collapseLabel={tt("Свернуть все", "Collapse all")}
             expandLabel={tt("Развернуть все", "Expand all")}
-            className={panelPopClassName({ open, fromBottom: false, skip: reduce })}
-            style={{ ...panelPopStyle({ open, skip: reduce }), width: panelW, height: "auto" }}
+            className={panelPopClassName({
+              open,
+              fromBottom: dockAnchor?.corner.startsWith("bottom") ?? false,
+              skip: reduce,
+            })}
+            style={{
+              ...panelPopStyle({ open, skip: reduce }),
+              transformOrigin: dockAnchor?.corner.startsWith("bottom") ? "bottom center" : "top center",
+              width: panelW,
+              height: "auto",
+            }}
             bodyRef={panelScrollRef.setEl}
             bodyStyle={{ maxHeight: (panelH ?? panelHeightCap(dockAnchor)) - 36 }}
           >

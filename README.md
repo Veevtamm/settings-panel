@@ -30,7 +30,7 @@ The package lives on GitHub, not npm.
 npm install github:Veevtamm/settings-panel
 ```
 
-To pin a version, add a tag: `github:Veevtamm/settings-panel#v0.4.4`. What changed between versions is in [`CHANGELOG.md`](CHANGELOG.md).
+To pin a version, add a tag: `github:Veevtamm/settings-panel#v0.4.5`. What changed between versions is in [`CHANGELOG.md`](CHANGELOG.md).
 
 Peer dependencies: `react` 19, `react-dom` 19, `clsx`, `tailwind-merge`. The panel is ABC Areal; digits and code are ABC Areal Mono. The playground ships the files in `playground/fonts`.
 

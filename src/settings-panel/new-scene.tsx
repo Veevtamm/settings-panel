@@ -1103,7 +1103,7 @@ export function NewScene<TSettings extends Record<string, unknown>>({
             <span className="h-4 w-0.5 rounded-full bg-black/50" />
             <span className="relative z-10">
               <span
-                className={`flex h-7 overflow-hidden rounded inset-ring-black ${open ? "inset-ring" : "fine-hover:hover:inset-ring"} ${reduce ? "" : "transition-[width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"}`}
+                className={`flex h-7 overflow-hidden rounded inset-ring-black ${open ? "inset-ring" : "fine-hover:hover:inset-ring"}`}
                 style={{
                   width: open ? 28 + 56 + 28 + (searchOpen ? 164 : 28) : 28,
                 }}

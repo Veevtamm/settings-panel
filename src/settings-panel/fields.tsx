@@ -537,11 +537,11 @@ export function SettingToggle({
           aria-checked={value}
           aria-label={`${label}: ${current}`}
           onClick={() => onChange(!value)}
-          className={`relative h-6 w-12 shrink-0 rounded inset-ring inset-ring-white ${value ? "bg-white" : "bg-transparent"}`}
+          className={`relative h-6 w-12 shrink-0 rounded inset-ring inset-ring-white ${value ? "bg-white" : "bg-transparent"} ${reduceMotion ? "" : "transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"}`}
         >
           <span
             aria-hidden
-            className={`absolute top-0 left-0 size-6 rounded bg-black inset-ring inset-ring-white ${value ? "translate-x-6" : "translate-x-0"}`}
+            className={`absolute top-0 left-0 size-6 rounded bg-black inset-ring inset-ring-white ${value ? "translate-x-6" : "translate-x-0"} ${reduceMotion ? "" : "transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"}`}
           />
         </button>
       ) : (

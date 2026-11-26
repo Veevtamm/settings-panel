@@ -30,7 +30,7 @@
 npm install github:Veevtamm/settings-panel
 ```
 
-Зафиксировать версию — через тег: `github:Veevtamm/settings-panel#v0.4.4`. Что поменялось между версиями — в [`CHANGELOG.md`](CHANGELOG.md).
+Зафиксировать версию — через тег: `github:Veevtamm/settings-panel#v0.4.5`. Что поменялось между версиями — в [`CHANGELOG.md`](CHANGELOG.md).
 
 Пиры: `react` 19, `react-dom` 19, `clsx`, `tailwind-merge`. Панель — ABC Areal, цифры и код — ABC Areal Mono. Файлы лежат в `playground/fonts`.
 

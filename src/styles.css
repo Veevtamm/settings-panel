@@ -298,4 +298,15 @@ html[data-panel-reorder] [data-settings-panel-window] * {
       opacity: 0;
     }
   }
+
+  /* Press on the new UI. `scale` composes with a child's transform. */
+  [data-new-ui] button:not([data-no-press]) {
+    transition-property: scale, color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  [data-new-ui] button:not([data-no-press]):active {
+    scale: 0.97;
+  }
 }

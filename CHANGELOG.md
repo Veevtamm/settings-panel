@@ -1,6 +1,16 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.4"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.5"`. Without `#tag` npm takes `main`.
+
+## 0.4.5
+
+### Changed
+
+- A new-chrome switch slides its knob over 200 ms. Reduced motion snaps.
+- A section chevron rotates 180° in 150 ms instead of swapping glyphs.
+- A window enters from the dock: 6 px toward the bar, origin on that edge. A top dock shifts up; a bottom dock shifts down.
+- The scene cluster on the dock changes width at once. The bar recenters once the size settles, not on every frame.
+- Press scale `0.97` over 160 ms ships in the package stylesheet. Buttons with `data-no-press` stay still.
 
 ## 0.4.4
 
