@@ -20,7 +20,6 @@ import {
   PANEL_EXIT_MS,
   PANEL_HEIGHT_MIN,
   PANEL_WIDTH_MAX,
-  panelMaxHeightPx,
   SCRUB_MAX_TICK_STOPS,
   SECTION_MS,
   bindPointerDrag,
@@ -76,8 +75,13 @@ export const NEW_PANEL_H_MIN = PANEL_HEIGHT_MIN;
 
 export function panelHeightCap(anchor: DockAnchor | null) {
   const vh = typeof window === "undefined" ? 800 : window.innerHeight;
-  if (!anchor) return Math.max(NEW_PANEL_H_MIN, vh - 64);
-  return panelMaxHeightPx(anchor.corner.startsWith("bottom"), anchor.y, vh);
+  const bottom = typeof document === "undefined" ? DOCK_INSET : dockBottomInset();
+  if (!anchor) return Math.max(NEW_PANEL_H_MIN, vh - DOCK_INSET - bottom);
+  // A top dock leaves the page bar under the window. A bottom dock already sits above it.
+  const max = anchor.corner.startsWith("bottom")
+    ? anchor.y - 8 - DOCK_INSET
+    : vh - (anchor.y + anchor.h + 8) - bottom;
+  return Math.max(NEW_PANEL_H_MIN, max);
 }
 
 export function useScrollRoot() {
@@ -344,12 +348,13 @@ export function FloatWindow({
     el.style.top = `${next.y}px`;
   }
 
-  function limits(width: number, height: number) {
+  function limits(width: number, height: number, left: number) {
+    const bottom = dockBottomInset({ left, right: left + width });
     return {
       minX: 12,
       maxX: Math.max(12, window.innerWidth - width - 12),
       minY: 12,
-      maxY: Math.max(12, window.innerHeight - height - 56),
+      maxY: Math.max(12, window.innerHeight - height - bottom),
     };
   }
 
@@ -390,7 +395,7 @@ export function FloatWindow({
           posRef.current = lifted;
           setPos(lifted);
         }
-        const box = limits(width, height);
+        const box = limits(width, height, rawX);
         paint({
           x: rubberBand(rawX, box.minX, box.maxX),
           y: rubberBand(rawY, box.minY, box.maxY),
@@ -402,7 +407,7 @@ export function FloatWindow({
         delete document.documentElement.dataset.panelMoving;
         const live = posRef.current;
         if (!moving || !live) return;
-        const box = limits(live.w, live.h);
+        const box = limits(live.w, live.h, live.x);
         const x = Math.min(box.maxX, Math.max(box.minX, live.x));
         const y = Math.min(box.maxY, Math.max(box.minY, live.y));
         const velocity = speed.read();
@@ -448,20 +453,26 @@ export function FloatWindow({
     const startRight = rect.right;
     const fromLeft = edge === "bottom-left";
     const fromRight = edge === "bottom-right";
-    const room = Math.max(resizable.minHeight, window.innerHeight - startTop - 12);
+    const bottom = dockBottomInset({ left: rect.left, right: rect.right });
+    const room = Math.max(resizable.minHeight, window.innerHeight - startTop - bottom);
     const minW = resizable.minWidth;
     const maxW = resizable.maxWidth;
     const minH = resizable.minHeight;
-    const maxH = Math.min(resizable.maxHeight, room);
+    // Beside the page bar the window can use the free edge. Over it, keep the cap.
+    const maxH = bottom === DOCK_INSET ? room : Math.min(resizable.maxHeight, room);
     const speed = trackVelocity();
     speed.sample(startW, startH);
+    const clampW = (width: number) => Math.min(maxW, Math.max(minW, width));
+    const clampH = (height: number) => Math.min(maxH, Math.max(minH, height));
     const apply = (width: number, height: number) => {
-      el.style.width = `${width}px`;
-      el.style.height = `${height}px`;
-      const next: { width?: number; height?: number } = { height };
-      if (fromLeft || fromRight) next.width = width;
+      const nextW = clampW(width);
+      const nextH = clampH(height);
+      el.style.width = `${nextW}px`;
+      el.style.height = `${nextH}px`;
+      const next: { width?: number; height?: number } = { height: nextH };
+      if (fromLeft || fromRight) next.width = nextW;
       if (fromLeft && posRef.current) {
-        paint({ ...posRef.current, x: startRight - width, y: startTop, w: width, h: height });
+        paint({ ...posRef.current, x: startRight - nextW, y: startTop, w: nextW, h: nextH });
       }
       resizable.onResize(next);
     };
@@ -473,8 +484,8 @@ export function FloatWindow({
       onMove(ev) {
         const rawW = fromLeft ? startW - (ev.clientX - originX) : fromRight ? startW + (ev.clientX - originX) : startW;
         const rawH = startH + (ev.clientY - originY);
-        const width = rubberBand(rawW, minW, maxW);
-        const height = rubberBand(rawH, minH, maxH);
+        const width = clampW(rawW);
+        const height = clampH(rawH);
         speed.sample(width, height);
         apply(width, height);
       },
@@ -513,10 +524,11 @@ export function FloatWindow({
       ref={ref}
       {...surfaceAttrs(theme)}
       onPointerDown={hidden ? undefined : onPointerDown}
-      className={hidden ? "pointer-events-none relative" : "pointer-events-auto relative [&:not(:has(section))]:absolute [&:not(:has(section))]:size-0"}
+      className={hidden ? "pointer-events-none relative shrink-0" : "pointer-events-auto relative shrink-0 [&:not(:has(section))]:absolute [&:not(:has(section))]:size-0"}
       style={{
         ...arealType,
         ...style,
+        ...(resizable ? { minWidth: resizable.minWidth } : null),
         ...(pos ? { position: "fixed", zIndex: 95 } : null),
         ...(hidden ? { visibility: "hidden" } : null),
       }}
@@ -822,7 +834,7 @@ export function DockedWindows({ children }: { children: ReactNode }) {
   }, [dock]);
   if (!dock) return null;
   return (
-    <div ref={ref} data-dock-windows="" className="pointer-events-none fixed z-[90] flex gap-2">
+    <div ref={ref} data-dock-windows="" className="pointer-events-none fixed z-[90] flex w-max gap-2">
       {children}
     </div>
   );
@@ -841,11 +853,21 @@ export function Toast({ text, detail }: { text: string; detail?: string }) {
   );
 }
 
-/** Bottom inset that clears the playground page bar, so a bottom slot stays grabbable. */
-function dockBottomInset() {
-  const obstacle = document.querySelector("[data-page-bar]");
-  if (!(obstacle instanceof HTMLElement)) return DOCK_INSET;
-  const block = window.innerHeight - obstacle.getBoundingClientRect().top;
+/**
+ * Bottom inset for the dock and a window.
+ * The playground page bar is the only obstacle, and only where it actually
+ * crosses the span. Beside it the inset stays 12, so a window can sit on the
+ * bottom edge. The bar's own padding is not part of the obstacle.
+ */
+function dockBottomInset(span?: { left: number; right: number }) {
+  const root = document.querySelector("[data-page-bar]");
+  if (!(root instanceof HTMLElement)) return DOCK_INSET;
+  const nav = root.querySelector("nav");
+  const obstacle = nav instanceof HTMLElement ? nav : root;
+  const bar = obstacle.getBoundingClientRect();
+  if (bar.width <= 0 || bar.height <= 0) return DOCK_INSET;
+  if (span && (span.right <= bar.left || span.left >= bar.right)) return DOCK_INSET;
+  const block = window.innerHeight - bar.top;
   if (block <= DOCK_INSET) return DOCK_INSET;
   return block + 8;
 }

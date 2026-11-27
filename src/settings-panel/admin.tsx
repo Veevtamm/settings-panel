@@ -1133,7 +1133,7 @@ export function AdminShell({
             </FloatWindow>
             <FloatWindow resetKey={placeEpoch}>
               <Pop open={settingsOpen}>
-                <section data-chrome="" className="flex w-64 flex-col gap-2 rounded-2xl bg-white p-2 text-black">
+                <section data-chrome="" className="flex w-[296px] shrink-0 flex-col gap-2 rounded-2xl bg-white p-2 text-black">
                   <Section title={tt("Внешний вид", "Appearance")} icon="contrast">
                     <Row>
                       <span className={rowLabel}>{tt("Язык", "Language")}</span>

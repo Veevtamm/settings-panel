@@ -679,7 +679,7 @@ export function MotionWindow({
       className={
         bare
           ? "flex w-full flex-col gap-1.5 p-2 text-black"
-          : "flex w-64 flex-col gap-1.5 rounded-2xl bg-white p-2 text-black"
+          : "flex w-[296px] shrink-0 flex-col gap-1.5 rounded-2xl bg-white p-2 text-black"
       }
     >
       <header className="flex h-4 items-center px-1">
@@ -935,7 +935,7 @@ export function AxisWindow({
   }
 
   return (
-    <section data-chrome="" className="flex w-64 flex-col gap-1.5 rounded-2xl bg-white p-2 text-black">
+    <section data-chrome="" className="flex w-[296px] shrink-0 flex-col gap-1.5 rounded-2xl bg-white p-2 text-black">
       <header className="flex h-4 items-center px-1">
         <span className="flex min-w-0 items-center gap-1">
           <PanelIcon name="waypoints" className="size-5" />

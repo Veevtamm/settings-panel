@@ -1259,7 +1259,7 @@ export function NewScene<TSettings extends Record<string, unknown>>({
                 minHeight: NEW_PANEL_H_MIN,
                 maxHeight: panelHeightCap(dockAnchor),
                 onResize: ({ width, height }) => {
-                  if (width != null) setPanelW(width);
+                  if (width != null) setPanelW(Math.min(NEW_PANEL_W_MAX, Math.max(NEW_PANEL_W_MIN, width)));
                   if (height != null) setPanelH(height);
                 },
               }}
@@ -1274,7 +1274,7 @@ export function NewScene<TSettings extends Record<string, unknown>>({
                   collapseLabel={tt("Свернуть все", "Collapse all")}
                   expandLabel={tt("Развернуть все", "Expand all")}
                   bodyStyle={{
-                    maxHeight: (panelH ?? panelHeightCap(dockAnchor)) - 36,
+                    maxHeight: Math.min(panelH ?? Infinity, panelHeightCap(dockAnchor)) - 36,
                   }}
                 >
                   <SectionFoldContext.Provider
@@ -1308,7 +1308,7 @@ export function NewScene<TSettings extends Record<string, unknown>>({
             </FloatWindow>
             <FloatWindow resetKey={placeEpoch}>
               <Pop open={settingsOpen}>
-                <section data-chrome="" className="flex w-64 flex-col gap-2 rounded-2xl bg-white p-2 text-black">
+                <section data-chrome="" className="flex w-[296px] shrink-0 flex-col gap-2 rounded-2xl bg-white p-2 text-black">
                   <Section title={tt("Внешний вид", "Appearance")} icon="contrast">
                     <Row>
                       <span className={rowLabel}>{tt("Язык", "Language")}</span>
@@ -1436,7 +1436,7 @@ export function NewScene<TSettings extends Record<string, unknown>>({
             {activeColor ? (
               <FloatWindow resetKey={placeEpoch}>
                 <Pop open={paletteOpen}>
-                  <section data-chrome="" className="flex w-64 flex-col gap-1.5 rounded-2xl bg-white p-2 text-black">
+                  <section data-chrome="" className="flex w-[296px] shrink-0 flex-col gap-1.5 rounded-2xl bg-white p-2 text-black">
                     <header className="flex h-4 items-center gap-1 px-1">
                       <PanelIcon name="palette" className="size-5" />
                       <span className="text-[14px] leading-4">{tt("Палитра", "Palette")}</span>

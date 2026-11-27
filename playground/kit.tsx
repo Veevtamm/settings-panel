@@ -1425,7 +1425,7 @@ export function KitPage() {
         </Card>
 
         <Card name="Пикер">
-          <section className="flex w-64 flex-col gap-1.5 rounded-2xl bg-white p-2 text-black">
+          <section className="flex w-[296px] shrink-0 flex-col gap-1.5 rounded-2xl bg-white p-2 text-black">
             <header className="flex h-4 items-center gap-1 px-1">
               <PanelIcon name="palette" className="size-5" />
               <span className="text-[14px] leading-4">Палитра</span>

@@ -1,6 +1,14 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.5"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.6"`. Without `#tag` npm takes `main`.
+
+## 0.4.6
+
+### Fixed
+
+- A detached window clears the page bar only where the bar crosses it. Beside the bar, and in a project without one, the window sits 12 px from the bottom edge.
+- Every kit window keeps the 296 px floor. A corner drag cannot leave the card narrower.
+- A docked window stops 8 px above the page bar and scrolls inside.
 
 ## 0.4.5
 

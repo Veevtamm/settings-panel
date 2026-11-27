@@ -781,7 +781,7 @@ export function NewPage() {
             minHeight: NEW_PANEL_H_MIN,
             maxHeight: panelHeightCap(dockAnchor),
             onResize: ({ width, height }) => {
-              if (width != null) setPanelW(width);
+              if (width != null) setPanelW(Math.min(NEW_PANEL_W_MAX, Math.max(NEW_PANEL_W_MIN, width)));
               if (height != null) setPanelH(height);
             },
           }}
@@ -801,11 +801,12 @@ export function NewPage() {
             style={{
               ...panelPopStyle({ open, skip: reduce }),
               transformOrigin: dockAnchor?.corner.startsWith("bottom") ? "bottom center" : "top center",
-              width: panelW,
+              width: Math.max(NEW_PANEL_W_MIN, panelW),
+              minWidth: NEW_PANEL_W_MIN,
               height: "auto",
             }}
             bodyRef={panelScrollRef.setEl}
-            bodyStyle={{ maxHeight: (panelH ?? panelHeightCap(dockAnchor)) - 36 }}
+            bodyStyle={{ maxHeight: Math.min(panelH ?? Infinity, panelHeightCap(dockAnchor)) - 36 }}
           >
               <SectionFoldContext.Provider value={{ closed: closedSections, toggle: toggleSection }}>
               <Sortable className="flex flex-col gap-2">
@@ -1146,7 +1147,7 @@ export function NewPage() {
         </FloatWindow>
         <FloatWindow resetKey={placeEpoch}>
         <Pop open={settingsOpen}>
-          <section data-chrome="" className="flex w-64 flex-col gap-2 rounded-2xl bg-white p-2 text-black">
+          <section data-chrome="" className="flex w-[296px] shrink-0 flex-col gap-2 rounded-2xl bg-white p-2 text-black">
             <Section title={tt("Внешний вид", "Appearance")} icon="contrast">
               <Row key="locale">
                 <span className={rowLabel}>{tt("Язык", "Language")}</span>
@@ -1212,7 +1213,7 @@ export function NewPage() {
         </FloatWindow>
         <FloatWindow resetKey={placeEpoch}>
         <Pop open={paletteOpen}>
-          <section data-chrome="" className="flex w-64 flex-col gap-1.5 rounded-2xl bg-white p-2 text-black">
+          <section data-chrome="" className="flex w-[296px] shrink-0 flex-col gap-1.5 rounded-2xl bg-white p-2 text-black">
             <header className="flex h-4 items-center px-1">
               <span className="flex min-w-0 items-center gap-1">
                 <PanelIcon name="palette" className="size-5" />
