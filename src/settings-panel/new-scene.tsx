@@ -1358,15 +1358,6 @@ export function NewScene<TSettings extends Record<string, unknown>>({
                         <KeyCap>\</KeyCap>
                       </span>
                     </Row>
-                    <Row>
-                      <span className={rowLabel}>{tt("Отменить", "Undo")}</span>
-                      <span className="flex items-center gap-1">
-                        <KeyCap>
-                          <CommandMark />
-                        </KeyCap>
-                        <KeyCap>Z</KeyCap>
-                      </span>
-                    </Row>
                   </Section>
                   <div className="flex h-4 items-center justify-between px-1 text-[14px] leading-4">
                     <span>{tt("Версия", "Version")}</span>

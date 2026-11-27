@@ -1172,13 +1172,6 @@ export function AdminShell({
                         <KeyCap>\</KeyCap>
                       </span>
                     </Row>
-                    <Row>
-                      <span className={rowLabel}>{tt("Отменить", "Undo")}</span>
-                      <span className="flex items-center gap-1">
-                        <KeyCap><CommandMark /></KeyCap>
-                        <KeyCap>Z</KeyCap>
-                      </span>
-                    </Row>
                   </Section>
                 </section>
               </Pop>

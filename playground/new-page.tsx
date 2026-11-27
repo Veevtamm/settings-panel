@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageBar } from "./page-bar";
-import { useSettingsHistory } from "../src/settings-panel/use-history";
 import {
   layoutClips,
   PANEL_VERSION,
@@ -81,20 +80,9 @@ import {
   type Point,
 } from "../src/settings-panel/kit-ui";
 
-function settingLabel(key: string, locale: "ru" | "en") {
-  if (!(key in P)) return key;
-  const row = P[key as keyof typeof P];
-  return "label" in row && row.label ? tx(row.label, locale) : key;
-}
-
 export function NewPage() {
   const [settings, setSettings] = useLocalSettingsStore(store);
-  const history = useSettingsHistory<S>({
-    settings,
-    onSettingsChange: (next) => setSettings((prev) => ({ ...prev, ...next })),
-    enabled: true,
-  });
-  const patch = (next: Partial<S>) => history.record(next);
+  const patch = (next: Partial<S>) => setSettings((prev) => ({ ...prev, ...next }));
   const d = DEFAULTS;
   const [open, setOpen] = useState(true);
   const [motionOpen, setMotionOpen] = useState(false);
@@ -373,20 +361,6 @@ export function NewPage() {
 
   const tt = (ru: string, en: string) => (locale === "en" ? en : ru);
 
-  useEffect(() => {
-    const notice = history.notice;
-    if (!notice) return;
-    const keys = Object.keys(notice.step.after);
-    const first = keys[0];
-    const name = notice.step.label ?? (first ? settingLabel(first, locale) : "");
-    const verb = notice.kind === "undo" ? tt("Отменено", "Undone") : tt("Возвращено", "Redone");
-    const id = notice.id;
-    setToast({ id, text: `${verb} · ${name}`, detail: String(keys.length) });
-    const timer = window.setTimeout(() => {
-      setToast((current) => (current?.id === id ? null : current));
-    }, COPY_DONE_MS);
-    return () => window.clearTimeout(timer);
-  }, [history.notice, locale]);
   const capOption = P.barCap.options.find((option) => option.value === settings.barCap) ?? P.barCap.options[0];
   const capLabel = capOption ? tx(capOption.label, locale) : "";
   const sceneRows: { changed: boolean; line?: string }[] = [
@@ -670,7 +644,7 @@ export function NewPage() {
             </button>
             {open ? (
               <>
-                <button type="button" aria-label={tt("Сброс", "Reset")} disabled={changeCount === 0} onClick={() => history.record(d, tt("Сброс", "Reset"))} className={`flex size-7 shrink-0 items-center justify-center rounded ${changeCount === 0 ? "text-black/50" : "text-black"}`}>
+                <button type="button" aria-label={tt("Сброс", "Reset")} disabled={changeCount === 0} onClick={() => setSettings((prev) => ({ ...prev, ...d }))} className={`flex size-7 shrink-0 items-center justify-center rounded ${changeCount === 0 ? "text-black/50" : "text-black"}`}>
                   <PanelIcon name="trash-2" className="size-5" />
                 </button>
                 <button type="button" aria-label={tt("Копировать", "Copy")} disabled={changeCount === 0} onClick={() => void copyScene()} className={`flex size-7 shrink-0 items-center justify-center rounded ${changeCount === 0 ? "text-black/50" : "text-black"}`}>
@@ -1168,13 +1142,6 @@ export function NewPage() {
                 <span className="flex items-center gap-1">
                   <KeyCap><CommandMark /></KeyCap>
                   <KeyCap>\</KeyCap>
-                </span>
-              </Row>
-              <Row key="undo">
-                <span className={rowLabel}>{tt("Отменить", "Undo")}</span>
-                <span className="flex items-center gap-1">
-                  <KeyCap><CommandMark /></KeyCap>
-                  <KeyCap>{locale === "ru" ? "Я" : "Z"}</KeyCap>
                 </span>
               </Row>
             </Section>

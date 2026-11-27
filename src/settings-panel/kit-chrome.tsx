@@ -343,7 +343,10 @@ export function FloatWindow({
   function paint(next: { x: number; y: number; w: number; h: number }) {
     posRef.current = next;
     const el = ref.current;
-    if (!el) return;
+    // The dock row is transformed, so left/top are viewport coordinates only
+    // once the window is portaled to the body. Writing them earlier offsets
+    // the docked window by a whole screen for one frame.
+    if (!el || el.parentElement !== document.body) return;
     el.style.left = `${next.x}px`;
     el.style.top = `${next.y}px`;
   }
@@ -359,7 +362,15 @@ export function FloatWindow({
   }
 
   useLayoutEffect(() => {
-    if (pos) paint(pos);
+    const el = ref.current;
+    if (!el) return;
+    const live = posRef.current;
+    if (!pos || !live) {
+      el.style.left = "";
+      el.style.top = "";
+      return;
+    }
+    paint(live);
   }, [pos]);
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -388,20 +399,22 @@ export function FloatWindow({
         const rawY = ev.clientY - offsetY;
         speed.sample(rawX, rawY);
         if (!moving && !edge && Math.hypot(ev.clientX - originX, ev.clientY - originY) < 4) return;
-        if (!moving) {
-          moving = true;
-          lockPanelTextSelect(el, ev.pointerId);
-          const lifted = { x: rect.left, y: rect.top, w: width, h: height };
-          posRef.current = lifted;
-          setPos(lifted);
-        }
         const box = limits(width, height, rawX);
-        paint({
+        const next = {
           x: rubberBand(rawX, box.minX, box.maxX),
           y: rubberBand(rawY, box.minY, box.maxY),
           w: width,
           h: height,
-        });
+        };
+        if (!moving) {
+          moving = true;
+          lockPanelTextSelect(el, ev.pointerId);
+          // Portal first. left/top land in the layout effect, on the body.
+          posRef.current = next;
+          setPos(next);
+          return;
+        }
+        paint(next);
       },
       onEnd() {
         delete document.documentElement.dataset.panelMoving;
@@ -1145,19 +1158,23 @@ export function StepMark({ kind }: { kind: "plus" | "minus" }) {
   );
 }
 
-/** Open dock glyph. Hover crossfades it to `x` on the same ease as a row. */
+/** Open dock glyph. Hover crossfades it to `x` on the same ease as a row.
+ *  Each glyph is its own layer: a scale on the hovered icon must not resample the rest of the bar. */
 export function DockGlyph({ name, close }: { name: LucideIconName; close: boolean }) {
   const reduce = usePrefersReducedMotion();
   const swap = reduce ? "" : "transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]";
+  const layer = { transform: "translateZ(0)" } as const;
   return (
     <span className="relative size-5">
       <PanelIcon
         name={name}
+        style={layer}
         className={`absolute inset-0 size-5 ${swap} ${close ? `fine-hover:group-hover/dock:opacity-0 ${reduce ? "" : "fine-hover:group-hover/dock:scale-90"}` : ""}`}
       />
       {close ? (
         <PanelIcon
           name="x"
+          style={layer}
           className={`absolute inset-0 size-5 opacity-0 ${swap} fine-hover:group-hover/dock:opacity-100 ${reduce ? "" : "scale-90 fine-hover:group-hover/dock:scale-100"}`}
         />
       ) : null}

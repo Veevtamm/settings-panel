@@ -54,19 +54,18 @@ body {
   }
 }
 
-/* Dark theme is the light chrome with black and white swapped. */
+/* Dark theme swaps ink and paper before paint. A filter on the bar
+   resamples every icon while one glyph scales. */
 html[data-theme="dark"] [data-chrome] {
-  filter: invert(1);
+  --color-black: var(--sp-paper);
+  --color-white: var(--sp-ink);
 }
 
-/* Toast is authored in the Figma colors (black, white type, white stroke).
-   The dark theme inverts the dock, so invert the toast back. */
-html[data-theme="dark"] [data-chrome] [data-toast] {
-  filter: invert(1);
-}
-
+/* Toast and the color field are authored in real black and white. */
+html[data-theme="dark"] [data-chrome] [data-toast],
 html[data-theme="dark"] [data-chrome] [data-truecolor] {
-  filter: invert(1);
+  --color-black: var(--sp-ink);
+  --color-white: var(--sp-paper);
 }
 
 /* Kit moon swaps black and white before paint. A filter would invert the
