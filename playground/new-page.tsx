@@ -197,9 +197,23 @@ export function NewPage() {
       controller: player,
     };
   }, [player, settings.columns]);
+  const cardEase = settings.easings.card;
+  const barsEase = settings.easings.bars;
   useEffect(() => {
     player.rebuild();
-  }, [player, settings]);
+  }, [
+    player,
+    settings.reelTotalMs,
+    settings.reelInMs,
+    settings.reelInStartMs,
+    settings.reelBarsMs,
+    settings.reelBarsStartMs,
+    settings.reelBarsStepMs,
+    settings.columns,
+    settings.cardLead,
+    cardEase,
+    barsEase,
+  ]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme === "moon" ? "dark" : "light";

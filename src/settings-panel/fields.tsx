@@ -338,7 +338,6 @@ export function SettingToggle({
   onResetValue,
   info,
   icon,
-  onIconChange,
   locale,
 }: {
   label: string;
@@ -374,7 +373,6 @@ export function SettingToggle({
         onResetValue={onResetValue}
         info={info}
         icon={icon}
-        onIconChange={onIconChange}
         locale={locale}
       >
         {fresh ? (
@@ -467,7 +465,6 @@ export function SettingToggle({
           onResetValue={onResetValue}
           info={info}
           icon={icon}
-          onIconChange={onIconChange}
           locale={locale}
         />
         <PanelSelectList
@@ -495,7 +492,6 @@ export function SettingToggle({
         onResetValue={onResetValue}
         info={info}
         icon={icon}
-        onIconChange={onIconChange}
         locale={locale}
       >
         <button
@@ -527,7 +523,6 @@ export function SettingToggle({
       onResetValue={onResetValue}
       info={info}
       icon={icon}
-      onIconChange={onIconChange}
       locale={locale}
     >
       {fresh ? (
@@ -589,7 +584,6 @@ export function SettingText({
   onResetValue,
   info,
   icon,
-  onIconChange,
   locale,
 }: {
   label: string;
@@ -612,7 +606,6 @@ export function SettingText({
         onResetValue={onResetValue}
         info={info}
         icon={icon}
-        onIconChange={onIconChange}
         locale={locale}
       />
       {rows <= 1 ? (
@@ -675,7 +668,6 @@ function SettingEnumSegment({
   onResetValue,
   info,
   icon,
-  onIconChange,
   locale,
 }: {
   label: string;
@@ -695,7 +687,6 @@ function SettingEnumSegment({
       onResetValue={onResetValue}
       info={info}
       icon={icon}
-      onIconChange={onIconChange}
       locale={locale}
     >
       <div
@@ -759,7 +750,6 @@ export function SettingEnumDropdown({
   onResetValue,
   info,
   icon,
-  onIconChange,
   locale,
 }: {
   label: string;
@@ -784,7 +774,6 @@ export function SettingEnumDropdown({
         onResetValue={onResetValue}
         info={info}
         icon={icon}
-        onIconChange={onIconChange}
         locale={locale}
       />
     );
@@ -811,7 +800,6 @@ export function SettingEnumDropdown({
         onResetValue={onResetValue}
         info={info}
         icon={icon}
-        onIconChange={onIconChange}
         locale={locale}
       />
       <PanelSelectList

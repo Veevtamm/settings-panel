@@ -508,7 +508,6 @@ export function SettingPair<TSettings>({
   onResetValue,
   info,
   icon,
-  onIconChange,
   locale,
 }: {
   pair: PairSetting<TSettings>;
@@ -527,7 +526,6 @@ export function SettingPair<TSettings>({
         onResetValue={onResetValue}
         info={info}
         icon={icon}
-        onIconChange={onIconChange}
         locale={locale}
       />
       <div className="flex shrink-0 items-center gap-2">
@@ -607,7 +605,6 @@ export function SettingNumber({
   onResetValue,
   info,
   icon,
-  onIconChange,
   locale,
 }: {
   /** Scrub-track notch: the drag magnets to this value. */
@@ -647,7 +644,6 @@ export function SettingNumber({
         onResetValue={onResetValue}
         info={info}
         icon={icon}
-        onIconChange={onIconChange}
         locale={locale}
       >
         {fresh ? (
@@ -675,7 +671,6 @@ export function SettingNumber({
         onResetValue={onResetValue}
         info={info}
         icon={icon}
-        onIconChange={onIconChange}
         locale={locale}
       >
         {fresh ? (
@@ -789,7 +784,6 @@ export function SettingNumber({
       onResetValue={onResetValue}
       info={info}
       icon={icon}
-      onIconChange={onIconChange}
       locale={locale}
     >
         {field}
@@ -821,7 +815,6 @@ export function SettingNumber({
           onResetValue={onResetValue}
           info={info}
           icon={icon}
-          onIconChange={onIconChange}
           locale={locale}
         />
         <div className="relative flex shrink-0 items-center">
@@ -909,7 +902,6 @@ export function SettingRange({
   onResetValue,
   info,
   icon,
-  onIconChange,
   locale,
 }: {
   from: number;
@@ -958,7 +950,6 @@ export function SettingRange({
           onResetValue={onResetValue}
           info={info}
           icon={icon}
-          onIconChange={onIconChange}
           locale={locale}
         />
         <div className="flex shrink-0 items-center gap-1">

@@ -223,7 +223,7 @@ const SECTION_ROW_BAGS = [
   "derived",
 ] as const;
 
-/** Row bags — keep in sync with `SectionRows`. */
+/** Row bags. One section lists these fields. */
 export function sectionHasRows<TSettings>(section: SettingsSection<TSettings>) {
   return sectionRowCount(section) > 0;
 }

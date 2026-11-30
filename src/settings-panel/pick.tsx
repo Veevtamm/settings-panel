@@ -141,7 +141,6 @@ export function SettingFrameOrient({
   onResetValue,
   info,
   icon,
-  onIconChange,
 }: {
   label: string;
   locale?: PanelLocale;
@@ -157,7 +156,6 @@ export function SettingFrameOrient({
       onResetValue={onResetValue}
       info={info}
       icon={icon}
-      onIconChange={onIconChange}
       locale={locale}
     >
       {fresh ? (
@@ -249,7 +247,6 @@ export function SettingXAnchor({
   onResetValue,
   info,
   icon,
-  onIconChange,
 }: {
   label: string;
   locale?: PanelLocale;
@@ -265,7 +262,6 @@ export function SettingXAnchor({
       onResetValue={onResetValue}
       info={info}
       icon={icon}
-      onIconChange={onIconChange}
       locale={locale}
     >
       {fresh ? (
@@ -310,7 +306,6 @@ export function SettingTextAlign({
   onResetValue,
   info,
   icon,
-  onIconChange,
 }: {
   label: string;
   locale?: PanelLocale;
@@ -326,7 +321,6 @@ export function SettingTextAlign({
       onResetValue={onResetValue}
       info={info}
       icon={icon}
-      onIconChange={onIconChange}
       locale={locale}
     >
       {fresh ? (
@@ -372,7 +366,6 @@ export function SettingAnchor({
   onResetValue,
   info,
   icon,
-  onIconChange,
 }: {
   label: string;
   locale?: PanelLocale;
@@ -395,7 +388,6 @@ export function SettingAnchor({
             onResetValue={onResetValue}
             info={info}
             icon={icon}
-            onIconChange={onIconChange}
             locale={locale}
           />
         </span>
@@ -415,7 +407,6 @@ export function SettingAnchor({
         onResetValue={onResetValue}
         info={info}
         icon={icon}
-        onIconChange={onIconChange}
         locale={locale}
       />
       <div

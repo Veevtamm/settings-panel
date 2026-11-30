@@ -866,23 +866,43 @@ export function Toast({ text, detail }: { text: string; detail?: string }) {
   );
 }
 
+export type PageBarBox = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
 /**
  * Bottom inset for the dock and a window.
  * The playground page bar is the only obstacle, and only where it actually
  * crosses the span. Beside it the inset stays 12, so a window can sit on the
  * bottom edge. The bar's own padding is not part of the obstacle.
  */
+export function dockBottomInsetPx(
+  viewportH: number,
+  bar: PageBarBox | null,
+  span?: { left: number; right: number },
+) {
+  if (!bar || bar.width <= 0 || bar.height <= 0) return DOCK_INSET;
+  const barRight = bar.left + bar.width;
+  if (span && (span.right <= bar.left || span.left >= barRight)) return DOCK_INSET;
+  const block = viewportH - bar.top;
+  if (block <= DOCK_INSET) return DOCK_INSET;
+  return block + 8;
+}
+
 function dockBottomInset(span?: { left: number; right: number }) {
   const root = document.querySelector("[data-page-bar]");
-  if (!(root instanceof HTMLElement)) return DOCK_INSET;
+  if (!(root instanceof HTMLElement)) return dockBottomInsetPx(window.innerHeight, null, span);
   const nav = root.querySelector("nav");
   const obstacle = nav instanceof HTMLElement ? nav : root;
   const bar = obstacle.getBoundingClientRect();
-  if (bar.width <= 0 || bar.height <= 0) return DOCK_INSET;
-  if (span && (span.right <= bar.left || span.left >= bar.right)) return DOCK_INSET;
-  const block = window.innerHeight - bar.top;
-  if (block <= DOCK_INSET) return DOCK_INSET;
-  return block + 8;
+  return dockBottomInsetPx(
+    window.innerHeight,
+    { left: bar.left, top: bar.top, width: bar.width, height: bar.height },
+    span,
+  );
 }
 
 export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode; toast?: ReactNode; onAnchor: (anchor: DockAnchor) => void }) {

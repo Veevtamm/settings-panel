@@ -27,8 +27,6 @@ export type ResetDotProps = {
   onResetValue?: () => void;
   info?: string;
   icon?: PanelIconName;
-  /** Edit-sections mode: click the row glyph to pick another. */
-  onIconChange?: (name: PanelIconName) => void;
   locale?: PanelLocale;
 };
 

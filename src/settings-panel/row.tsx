@@ -18,7 +18,6 @@ import {
   rowLabelClass,
   rowLabelMainClass,
 } from "./chrome";
-import { SectionIconPicker } from "./icon-picker";
 import type { ResetDotProps } from "./types";
 
 let hintSessionUntil = 0;
@@ -260,8 +259,6 @@ export function RowLabel({
   onResetValue,
   info,
   icon,
-  onIconChange,
-  locale = "ru",
 }: {
   label: string;
   className?: string;
@@ -271,14 +268,7 @@ export function RowLabel({
   const fresh = useChromeStyle() === "new";
   return (
     <span className={cn("flex min-w-0 items-center gap-1.5", className)}>
-      {onIconChange ? (
-        <SectionIconPicker
-          label={label}
-          locale={locale}
-          onChange={onIconChange}
-          value={icon}
-        />
-      ) : icon ? (
+      {icon ? (
         <PanelIcon
           name={icon}
           className="size-5 shrink-0"

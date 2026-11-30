@@ -1,6 +1,13 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.6"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.7"`. Without `#tag` npm takes `main`.
+
+## 0.4.7
+
+### Changed
+
+- The playground rebuilds its clips only when a clip input changes: durations, columns, lead, and the two easings. A type size or a color no longer recreates the animations.
+- Unreachable classic-chrome files are gone, including the section list, the old windows, snapshots, the transfer menu, the spring editor, and the glyph picker. `SettingsTimeline` stays.
 
 ## 0.4.6
 
