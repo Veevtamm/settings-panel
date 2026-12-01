@@ -1,7 +1,3 @@
-/* Two layers. A primitive is a value with no job. A role points at a
-   primitive, so a theme retargets the job and the value stays put.
-   `--color-black` / `--color-white` are the ink and paper of the new
-   chrome. Danger stays red. The kit stage stays the same gray. */
 :root {
   --sp-ink: #0b0b0b;
   --sp-paper: #e4e4e4;
@@ -14,84 +10,78 @@
   --sp-font-areal-mono: "ABC Areal Mono", ui-monospace, monospace;
 }
 
-/* Panel gray ladder (Figma Tools → Panel / Primitive):
-   glass · surface · raised · line · line-2 · dim · text-2 · text · contrast.
-   Solid aliases onto the ladder. Alpha: glass, and the row hover wash
-   (`--sp-row-hover`) so the plate doesn't cut a hard edge into the frost. */
 [data-settings-panel],
 [data-panel-theme] {
   --sp-glass: rgba(12, 12, 12, 0.72);
-  --sp-field: #161616; /* surface */
-  --sp-muted: #b8b8b8; /* text */
-  --sp-label: #8c8c8c; /* text-2 */
-  --sp-label-hover: #b8b8b8; /* text */
-  --sp-fg: #ffffff; /* contrast */
-  --sp-fg-dim: #616161; /* dim */
-  --sp-line: #303030; /* line */
-  --sp-line-mid: #3d3d3d; /* line-2 */
-  --sp-line-hover: #616161; /* dim */
-  --sp-line-strong: #616161; /* dim */
-  --sp-line-focus: #8c8c8c; /* text-2 */
-  --sp-section-line: #616161; /* dim — hairline between sections; `line` vanishes on glass */
-  --sp-fill: #303030; /* line */
-  --sp-fill-hover: #242424; /* raised */
+  --sp-field: #161616;
+  --sp-muted: #b8b8b8;
+  --sp-label: #8c8c8c;
+  --sp-label-hover: #b8b8b8;
+  --sp-fg: #ffffff;
+  --sp-fg-dim: #616161;
+  --sp-line: #303030;
+  --sp-line-mid: #3d3d3d;
+  --sp-line-hover: #616161;
+  --sp-line-strong: #616161;
+  --sp-line-focus: #8c8c8c;
+  --sp-section-line: #616161;
+  --sp-fill: #303030;
+  --sp-fill-hover: #242424;
   --sp-row-hover: rgba(255, 255, 255, 0.08);
-  --sp-fill-strong: #3d3d3d; /* line-2 */
-  --sp-dock-fill: #303030; /* line — On chip vs dark glass */
-  --sp-dock-fill-hover: #3d3d3d; /* line-2 */
-  --sp-tick: #616161; /* dim */
-  --sp-knob: #ffffff; /* contrast */
-  --sp-knob-off: #b8b8b8; /* text */
-  --sp-plot-bg: #242424; /* raised — same step as Light (raised vs surface field) */
-  --sp-plot-grid: #303030; /* line */
-  --sp-plot-diag: #3d3d3d; /* line-2 */
-  --sp-plot-ghost: #3d3d3d; /* line-2 */
-  --sp-plot-help: #3d3d3d; /* line-2 */
-  --sp-plot-play: #616161; /* dim */
-  --sp-plot-band: #303030; /* line */
-  --sp-plot-strong: #ffffff; /* contrast */
-  --sp-plot-handle: #161616; /* surface */
-  --sp-tooltip: #242424; /* raised */
+  --sp-fill-strong: #3d3d3d;
+  --sp-dock-fill: #303030;
+  --sp-dock-fill-hover: #3d3d3d;
+  --sp-tick: #616161;
+  --sp-knob: #ffffff;
+  --sp-knob-off: #b8b8b8;
+  --sp-plot-bg: #242424;
+  --sp-plot-grid: #303030;
+  --sp-plot-diag: #3d3d3d;
+  --sp-plot-ghost: #3d3d3d;
+  --sp-plot-help: #3d3d3d;
+  --sp-plot-play: #616161;
+  --sp-plot-band: #303030;
+  --sp-plot-strong: #ffffff;
+  --sp-plot-handle: #161616;
+  --sp-tooltip: #242424;
 }
 
 [data-settings-panel][data-panel-theme="light"],
 [data-panel-theme="light"] {
   --sp-glass: rgba(248, 248, 248, 0.86);
-  --sp-field: #ffffff; /* surface */
-  --sp-muted: #5a5a5a; /* text */
-  --sp-label: #5a5a5a; /* text */
-  --sp-label-hover: #1a1a1a; /* contrast */
-  --sp-fg: #1a1a1a; /* contrast */
-  --sp-fg-dim: #a9a9a9; /* dim */
-  --sp-line: #dadada; /* line */
-  --sp-line-mid: #cbcbcb; /* line-2 */
-  --sp-line-hover: #a9a9a9; /* dim */
-  --sp-line-strong: #8a8a8a; /* text-2 */
-  --sp-line-focus: #8a8a8a; /* text-2 */
-  --sp-section-line: #a9a9a9; /* dim — hairline between sections; `line` vanishes on glass */
-  --sp-fill: #dadada; /* line */
-  --sp-fill-hover: #e9e9e9; /* raised */
+  --sp-field: #ffffff;
+  --sp-muted: #5a5a5a;
+  --sp-label: #5a5a5a;
+  --sp-label-hover: #1a1a1a;
+  --sp-fg: #1a1a1a;
+  --sp-fg-dim: #a9a9a9;
+  --sp-line: #dadada;
+  --sp-line-mid: #cbcbcb;
+  --sp-line-hover: #a9a9a9;
+  --sp-line-strong: #8a8a8a;
+  --sp-line-focus: #8a8a8a;
+  --sp-section-line: #a9a9a9;
+  --sp-fill: #dadada;
+  --sp-fill-hover: #e9e9e9;
   --sp-row-hover: rgba(0, 0, 0, 0.06);
-  --sp-fill-strong: #cbcbcb; /* line-2 */
-  /* line (#dadada) ≈ frosted glass on a dark page — dock On uses dim */
-  --sp-dock-fill: #a9a9a9; /* dim */
-  --sp-dock-fill-hover: #8a8a8a; /* text-2 */
-  --sp-tick: #a9a9a9; /* dim */
-  --sp-knob: #1a1a1a; /* contrast */
-  --sp-knob-off: #8a8a8a; /* text-2 */
-  --sp-plot-bg: #e9e9e9; /* raised */
-  --sp-plot-grid: #dadada; /* line */
-  --sp-plot-diag: #cbcbcb; /* line-2 */
-  --sp-plot-ghost: #cbcbcb; /* line-2 */
-  --sp-plot-help: #cbcbcb; /* line-2 */
-  --sp-plot-play: #a9a9a9; /* dim */
-  --sp-plot-band: #e9e9e9; /* raised */
-  --sp-plot-strong: #1a1a1a; /* contrast */
-  --sp-plot-handle: #ffffff; /* surface */
-  --sp-tooltip: #e9e9e9; /* raised */
+  --sp-fill-strong: #cbcbcb;
+  --sp-dock-fill: #a9a9a9;
+  --sp-dock-fill-hover: #8a8a8a;
+  --sp-tick: #a9a9a9;
+  --sp-knob: #1a1a1a;
+  --sp-knob-off: #8a8a8a;
+  --sp-plot-bg: #e9e9e9;
+  --sp-plot-grid: #dadada;
+  --sp-plot-diag: #cbcbcb;
+  --sp-plot-ghost: #cbcbcb;
+  --sp-plot-help: #cbcbcb;
+  --sp-plot-play: #a9a9a9;
+  --sp-plot-band: #e9e9e9;
+  --sp-plot-strong: #1a1a1a;
+  --sp-plot-handle: #ffffff;
+  --sp-tooltip: #e9e9e9;
 }
 
-/* UI typeface. Text is Areal, digits and code are Areal Mono. */
 [data-settings-panel],
 [data-panel-theme],
 [data-new-ui] {
@@ -156,15 +146,12 @@
   color: var(--color-white) !important;
 }
 
-/* New chrome keeps the kit pair in both panel themes: paper window, ink rows.
-   Swapping them in the dark theme turned the rows and the plot light. */
 [data-panel-style="new"],
 [data-new-ui] {
   --color-black: var(--sp-ink);
   --color-white: var(--sp-paper);
 }
 
-/* Hairline on a photo. On paper the stroke is ink; on an ink row it is paper. */
 [data-photo-edge] {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-black) 10%, transparent);
 }
@@ -266,12 +253,19 @@ html[data-phase-drag="grab"] * {
   user-select: none !important;
 }
 
-/** Inspector row lifted into the cursor clone: the hole keeps the row's place. */
 [data-tl-lift] {
   background: var(--sp-row-hover);
 }
 [data-tl-lift] > * {
   visibility: hidden;
+}
+
+[data-row-lift] [data-grip] > span {
+  display: flex;
+}
+
+[data-row-lift] > div > :first-child {
+  border-radius: 8px;
 }
 
 html[data-panel-reorder],

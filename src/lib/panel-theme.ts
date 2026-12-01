@@ -10,7 +10,6 @@ import type { PanelLocale } from "../settings-panel/locale";
 import { isPanelIconName, resolvePanelIcon, type PanelIconName } from "../panel-icon";
 
 export type PanelTheme = "dark" | "light";
-/** Stored panel face. The chrome always paints ABC Areal; this key no longer changes it. */
 export const PANEL_FONTS = [
   "geist",
   "system",

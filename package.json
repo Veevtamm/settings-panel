@@ -1,6 +1,6 @@
 {
   "name": "@veevtamm/settings-panel",
-  "version": "0.4.7",
+  "version": "0.4.8",
   "private": true,
   "description": "Scene settings panel for Next.js + Tailwind 4 sites",
   "license": "MIT",
@@ -65,6 +65,7 @@
   "files": [
     "src",
     "AGENTS.md",
+    "agent",
     "CHANGELOG.md",
     ".cursor/rules/settings-panel.mdc"
   ],

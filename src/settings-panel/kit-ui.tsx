@@ -2,7 +2,16 @@
 
 import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { formatBezierInput, parseBezierInput } from "../lib/cubic-bezier";
+import {
+  EASING_PREVIEW_FRAMES,
+  EASING_PREVIEW_MS,
+  cubicBezierSpeed,
+  easingFrameValues,
+  formatBezierInput,
+  parseBezierInput,
+  sampleCubicBezier,
+} from "../lib/cubic-bezier";
+import { usePrefersReducedMotion } from "../lib/prefers-reduced-motion";
 import { parseRgb } from "../lib/hex";
 import {
   EASING_PRESET_GROUPS,
@@ -67,6 +76,7 @@ export {
   ValueField,
   PANEL_SECTION_IDS,
   SectionFoldContext,
+  WindowTitle,
   ParametersPanel,
   Section,
   DockAnchorContext,
@@ -77,6 +87,8 @@ export {
   trimNum,
   CommandMark,
   KeyCap,
+  HideDockKeys,
+  useHideDockShortcut,
   StepMark,
   DockButton,
   DockGlyph,
@@ -257,6 +269,7 @@ function PlotGrid({
         strokeWidth="0.75"
         strokeDasharray="4 4"
       />
+      <rect x={x} y={y} width={width} height={height} fill="none" strokeWidth="0.75" />
     </g>
   );
 }
@@ -307,6 +320,14 @@ function splitWhiskers(points: Point[], handles: AxisHandle[], index: number, fr
 
 const VOID = "var(--color-black)";
 const SILVER = "var(--color-white)";
+/** Picture of the speed curve. Not a chrome role, so it stays off the class list. */
+const SPEED = "rgb(232 162 60)";
+const PLOT_BOX = 240;
+const FRAME_STRIP = 14;
+const FRAME_TICK = 2;
+/** Same gap from the graph frame down to the ticks, and from the ticks down to the play row. */
+const FRAME_GAP = 10;
+const SPRING_H = 168;
 
 export function ColorPicker({
   color,
@@ -487,6 +508,13 @@ export function ColorPicker({
   );
 }
 
+function previewChip(on: boolean) {
+  const face = on
+    ? "bg-white text-black"
+    : "text-white fine-hover:hover:bg-white fine-hover:hover:text-black";
+  return `flex h-6 items-center rounded border border-white px-1.5 text-[14px] leading-4 transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${face}`;
+}
+
 export function CoordChip({ value, onCommit }: { value: number; onCommit: (next: number) => void }) {
   const [editing, setEditing] = useState(false);
   return (
@@ -539,7 +567,15 @@ export function MotionWindow({
   bare?: boolean;
 }) {
   const locale = useContext(PanelLocale);
+  const reduce = usePrefersReducedMotion();
   const [menu, setMenu] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [loop, setLoop] = useState(false);
+  const [showSpeed, setShowSpeed] = useState(false);
+  const [time, setTime] = useState(0);
+  const timeRef = useRef(0);
+  const loopRef = useRef(false);
+  loopRef.current = loop;
   const [springMenu, setSpringMenu] = useState(false);
   const [coordsCopied, setCoordsCopied] = useState(false);
   const easeAnchor = useRef<HTMLDivElement>(null);
@@ -548,10 +584,82 @@ export function MotionWindow({
   curveRef.current = curve;
   const curvePathRef = useRef<SVGPathElement>(null);
   const curveLineRef = useRef<(SVGLineElement | null)[]>([null, null]);
+
+  const durationRef = useRef(EASING_PREVIEW_MS);
+
+  useEffect(() => {
+    if (!playing || reduce) return;
+    let frame = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(64, now - last);
+      last = now;
+      let next = timeRef.current + dt / durationRef.current;
+      if (next >= 1) {
+        if (loopRef.current) next %= 1;
+        else {
+          timeRef.current = 1;
+          setTime(1);
+          setPlaying(false);
+          return;
+        }
+      }
+      timeRef.current = next;
+      setTime(next);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, type, reduce]);
+
+  function togglePlay() {
+    if (reduce) {
+      const next = timeRef.current >= 0.999 ? 0 : 1;
+      timeRef.current = next;
+      setTime(next);
+      return;
+    }
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    if (timeRef.current >= 0.999) {
+      timeRef.current = 0;
+      setTime(0);
+    }
+    setPlaying(true);
+  }
   const presetId = matchEasingPreset({ x1: curve[0], y1: curve[1], x2: curve[2], y2: curve[3] });
   const presetLabel = EASING_PRESET_LABELS[presetId as keyof typeof EASING_PRESET_LABELS] ?? EASING_PRESET_LABELS.custom;
   const presetGroups = PRESET_GROUPS.map((group) => group.map((item) => item.label));
   const series = springSeries(spring.stiffness, spring.damping, spring.mass);
+  const springSpan = Math.max(series.settleMs / 1000, 0.35) * 1.2;
+  durationRef.current = type === "physics" ? springSpan * 1000 : EASING_PREVIEW_MS;
+  const springConfig = { stiffness: spring.stiffness, damping: spring.damping, mass: spring.mass };
+  const springPlotX = (unit: number) => 8 + unit * 224;
+  const springPlotY = (value: number) => ((104 - value * 84) * SPRING_H) / 120;
+  const springNow = springValue(springConfig, time * springSpan);
+  const springX = springPlotX(time);
+  const springY = springPlotY(springNow);
+  const springFrames = Array.from({ length: EASING_PREVIEW_FRAMES }, (_, index) =>
+    springValue(springConfig, (springSpan * index) / (EASING_PREVIEW_FRAMES - 1)),
+  );
+  const springSpeedSteps = 32;
+  const springSpeeds = Array.from({ length: springSpeedSteps + 1 }, (_, index) => {
+    const at = (springSpan * index) / springSpeedSteps;
+    const step = 0.001;
+    const ahead = springValue(springConfig, at + step);
+    const behind = springValue(springConfig, Math.max(0, at - step));
+    return (ahead - behind) / (at < step ? step : at + step - Math.max(0, at - step));
+  });
+  const springPeak = Math.max(...springSpeeds.map((value) => Math.abs(value)), 1e-4);
+  const springSpeedLine = springSpeeds
+    .map((value, index) => `${index === 0 ? "M" : "L"}${springPlotX(index / springSpeedSteps)} ${springPlotY(value / springPeak)}`)
+    .join(" ");
+  const springSpeedFill = `${springSpeedLine} L ${springPlotX(1)} ${springPlotY(0)} L ${springPlotX(0)} ${springPlotY(0)} Z`;
+  const springPath = series.points
+    .map((point, index) => `${index === 0 ? "M" : "L"}${springPlotX(point.t / springSpan)} ${springPlotY(point.x)}`)
+    .join(" ");
   const types = (
     [
       ["easing", tr(locale, "Кривая", "Easing")],
@@ -594,6 +702,26 @@ export function MotionWindow({
   const p1 = { x: plotX(curve[0]), y: plotY(curve[1]) };
   const p2 = { x: plotX(curve[2]), y: plotY(curve[3]) };
   const bezier = `M ${start.x} ${start.y} C ${p1.x} ${p1.y} ${p2.x} ${p2.y} ${end.x} ${end.y}`;
+  const bezierCurve = { x1: curve[0], y1: curve[1], x2: curve[2], y2: curve[3] };
+  const eased = sampleCubicBezier(bezierCurve, time);
+  const frames = easingFrameValues(bezierCurve);
+  const speedSteps = 32;
+  const speedSamples = Array.from({ length: speedSteps + 1 }, (_, index) =>
+    cubicBezierSpeed(bezierCurve, index / speedSteps),
+  );
+  const speedPeak = Math.max(...speedSamples.map((value) => Math.abs(value)), 1e-4);
+  const speedLine = speedSamples
+    .map((value, index) => `${index === 0 ? "M" : "L"}${plotX(index / speedSteps)} ${plotY(value / speedPeak)}`)
+    .join(" ");
+  const speedFill = `${speedLine} L ${plotX(1)} ${plotY(0)} L ${plotX(0)} ${plotY(0)} Z`;
+  const springFrameBottom = (112 * SPRING_H) / 120;
+  const curveFrameBottom = Math.max(plotY(0), plotPad + plotSpan - (FRAME_GAP - FRAME_TICK * 2));
+  const stripUnder = (frameBottom: number) => {
+    const top = frameBottom + FRAME_GAP - FRAME_TICK;
+    return { top, mid: top + FRAME_STRIP / 2, height: top + FRAME_STRIP + FRAME_GAP - FRAME_TICK };
+  };
+  const curveStrip = stripUnder(curveFrameBottom);
+  const springStrip = stripUnder(springFrameBottom);
 
   function dragHandle(which: 0 | 1) {
     return (event: ReactPointerEvent<SVGCircleElement>) => {
@@ -692,9 +820,19 @@ export function MotionWindow({
         <TargetPick label={tr(locale, "Элемент", "Element")} value={target} options={targets} onChange={onTarget} />
       ) : null}
       <div className="overflow-hidden rounded-lg bg-black">
-        <svg data-plot="" viewBox={type === "physics" ? "0 0 240 120" : "0 0 240 240"} className={`block w-full touch-none ${type === "physics" ? "h-[120px]" : "aspect-square"}`}>
+        {types.length > 1 ? (
+          <div className="px-1 pt-1">
+            <Segment
+              equal
+              value={type}
+              onChange={onType}
+              options={types.map(([id, label]) => ({ id, label }))}
+            />
+          </div>
+        ) : null}
+        <svg data-plot="" viewBox={`0 0 ${PLOT_BOX} ${type === "physics" ? springStrip.height : curveStrip.height}`} className="block w-full touch-none">
           {type === "physics" ? (
-            <PlotGrid x={8} y={8} width={224} height={104} />
+            <PlotGrid x={8} y={(8 * SPRING_H) / 120} width={224} height={(104 * SPRING_H) / 120} />
           ) : (
             <g stroke={SILVER} opacity="0.5">
               {[0.25, 0.5, 0.75].map((step) => (
@@ -717,27 +855,37 @@ export function MotionWindow({
           )}
           {type === "physics" ? (
             <>
-              <line x1="8" x2="232" y1="20" y2="20" stroke={SILVER} strokeDasharray="2 3" strokeOpacity="0.5" />
-              <path
-                d={series.points
-                  .filter((point) => point.t <= Math.max(series.settleMs / 1000, 0.35) * 1.2)
-                  .map((point, index) => {
-                    const end = Math.max(series.settleMs / 1000, 0.35) * 1.2;
-                    const x = 8 + (point.t / end) * 224;
-                    const y = 104 - point.x * 84;
-                    return `${index === 0 ? "M" : "L"}${x} ${y}`;
-                  })
-                  .join(" ")}
-                fill="none"
-                stroke={SILVER}
-                strokeWidth="1.5"
-              />
+              {showSpeed ? (
+                <g pointerEvents="none">
+                  <path d={springSpeedFill} fill={SPEED} opacity="0.18" />
+                  <path d={springSpeedLine} fill="none" stroke={SPEED} strokeWidth="1.5" />
+                </g>
+              ) : null}
+              <line x1="8" x2="232" y1={springPlotY(1)} y2={springPlotY(1)} stroke={SILVER} strokeDasharray="2 3" strokeOpacity="0.5" />
+              <path d={springPath} fill="none" stroke={SILVER} strokeWidth="1.5" />
+              <circle cx={springX} cy={springY} r="4" fill={SILVER} pointerEvents="none" />
+              <g pointerEvents="none" stroke={SILVER} strokeWidth="1">
+                {springFrames.map((value, index) => (
+                  <line key={index} x1={springPlotX(value)} x2={springPlotX(value)} y1={springStrip.top + FRAME_TICK} y2={springStrip.top + FRAME_STRIP - FRAME_TICK} />
+                ))}
+                <circle cx={springPlotX(springNow)} cy={springStrip.mid} r="3" fill={SILVER} stroke="none" />
+              </g>
             </>
           ) : (
             <>
+              {showSpeed ? (
+                <g pointerEvents="none">
+                  <path d={speedFill} fill={SPEED} opacity="0.18" />
+                  <path d={speedLine} fill="none" stroke={SPEED} strokeWidth="1.5" />
+                </g>
+              ) : null}
               <path ref={curvePathRef} d={bezier} fill="none" stroke={SILVER} strokeWidth="1.5" />
               <line ref={(node) => { curveLineRef.current[0] = node; }} x1={start.x} y1={start.y} x2={p1.x} y2={p1.y} stroke={SILVER} strokeOpacity="0.5" />
               <line ref={(node) => { curveLineRef.current[1] = node; }} x1={end.x} y1={end.y} x2={p2.x} y2={p2.y} stroke={SILVER} strokeOpacity="0.5" />
+              <g pointerEvents="none">
+                <line x1={plotX(time)} x2={plotX(time)} y1={plotY(0)} y2={plotY(1)} stroke={SILVER} strokeOpacity="0.85" />
+                <circle cx={plotX(time)} cy={plotY(eased)} r="4" fill={SILVER} />
+              </g>
               <circle data-curve-end="0" cx={start.x} cy={start.y} r="3" fill={VOID} stroke={SILVER} strokeWidth="1.5" />
               <circle data-curve-end="1" cx={end.x} cy={end.y} r="3" fill={VOID} stroke={SILVER} strokeWidth="1.5" />
               {([0, 1] as const).map((which) => {
@@ -757,22 +905,42 @@ export function MotionWindow({
                   />
                 );
               })}
+              <g pointerEvents="none" stroke={SILVER} strokeWidth="1">
+                {frames.map((value, index) => (
+                  <line key={index} x1={plotX(value)} x2={plotX(value)} y1={curveStrip.top + FRAME_TICK} y2={curveStrip.top + FRAME_STRIP - FRAME_TICK} />
+                ))}
+                <circle cx={plotX(eased)} cy={curveStrip.mid} r="3" fill={SILVER} stroke="none" />
+              </g>
             </>
           )}
         </svg>
-        {types.length > 1 ? (
-          <div className="p-1">
-            <Segment
-              equal
-              value={type}
-              onChange={onType}
-              options={types.map(([id, label]) => ({ id, label }))}
-            />
+        {type === "easing" || type === "physics" ? (
+          <div className="flex items-center gap-1 px-1 pb-1">
+            <button
+              type="button"
+              aria-label={playing ? tr(locale, "Пауза", "Pause") : tr(locale, "Воспроизвести", "Play")}
+              aria-pressed={playing}
+              onClick={togglePlay}
+              className="flex size-6 shrink-0 items-center justify-center rounded text-white inset-ring inset-ring-white transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:hover:bg-white fine-hover:hover:text-black motion-reduce:transition-none"
+            >
+              <PanelIcon name={playing ? "pause" : "play"} className="size-4" />
+            </button>
+            <button type="button" aria-pressed={loop} onClick={() => setLoop((on) => !on)} className={previewChip(loop)}>
+              {tr(locale, "Зациклить", "Loop")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={showSpeed}
+              onClick={() => setShowSpeed((on) => !on)}
+              className={previewChip(showSpeed)}
+            >
+              {tr(locale, "Скорость", "Speed")}
+            </button>
           </div>
         ) : null}
         {type === "easing" ? (
           <Row bind="card" layout="stack">
-            <span className="flex h-6 w-full items-center justify-between">
+            <span className="flex h-8 w-full items-center justify-between">
               <span className={rowLabel}>{tr(locale, "Координаты", "Coords")}</span>
               <button
                 type="button"
@@ -788,7 +956,7 @@ export function MotionWindow({
                 <PanelIcon name={coordsCopied ? "check" : "file"} className="size-5" />
               </button>
             </span>
-            <span className="grid h-6 w-full grid-cols-4 gap-1">
+            <span className="grid h-6 w-full grid-cols-4 gap-1 pt-1">
               {curve.map((value, index) => (
                 <CoordChip
                   key={index}
@@ -949,7 +1117,7 @@ export function AxisWindow({
         <svg
           data-plot=""
           viewBox={frame ? `0 0 ${frame.screenW} ${frame.screenH}` : "0 0 240 160"}
-          className={`block w-full touch-none ${frame ? "" : "h-40"}`}
+          className="block w-full touch-none"
           style={frame ? { aspectRatio: aspect } : undefined}
           onPointerDown={(event) => {
             if (event.button !== 0) return;

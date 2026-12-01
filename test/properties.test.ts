@@ -35,13 +35,6 @@ import {
 } from "../src/settings-panel/chrome";
 import { dockBottomInsetPx, NEW_PANEL_W_MIN } from "../src/settings-panel/kit-chrome";
 
-/**
- * Finite stand-in for the two leftover lines of the tweet:
- * every fixed bug becomes a property, and every implicit invariant is
- * either checked on its stated domain or kept as a named counterexample.
- * This is a finite search, not a proof assistant.
- */
-
 class Clock extends PlayheadClock {
   protected drive() {}
   protected spanMs() {

@@ -54,66 +54,72 @@ body {
   }
 }
 
-/* Dark theme swaps ink and paper before paint. A filter on the bar
-   resamples every icon while one glyph scales. */
 html[data-theme="dark"] [data-chrome] {
   --color-black: var(--sp-paper);
   --color-white: var(--sp-ink);
 }
 
-/* Toast and the color field are authored in real black and white. */
 html[data-theme="dark"] [data-chrome] [data-toast],
 html[data-theme="dark"] [data-chrome] [data-truecolor] {
   --color-black: var(--sp-ink);
   --color-white: var(--sp-paper);
 }
 
-/* Kit moon swaps black and white before paint. A filter would invert the
-   already-smoothed glyphs, so text on white looks heavier than on the light theme. */
 .photo-theme-dark {
   --color-black: var(--sp-paper);
   --color-white: var(--sp-ink);
 }
 
+html[data-theme="dark"] [data-chrome] .text-white\/75:not(:hover),
 .photo-theme-dark .text-white\/75:not(:hover) {
   color: color-mix(in srgb, var(--color-white) 75%, transparent);
 }
 
+html[data-theme="dark"] [data-chrome] .text-white\/50:not(:hover),
+html[data-theme="dark"] [data-chrome] .placeholder\:text-white\/50::placeholder,
+html[data-theme="dark"] [data-chrome] .empty\:before\:text-white\/50:empty::before,
 .photo-theme-dark .text-white\/50:not(:hover),
 .photo-theme-dark .empty\:before\:text-white\/50:empty::before {
   color: color-mix(in srgb, var(--color-white) 50%, transparent);
 }
 
+html[data-theme="dark"] [data-chrome] .text-white\/25:not(:hover),
 .photo-theme-dark .text-white\/25:not(:hover) {
   color: color-mix(in srgb, var(--color-white) 25%, transparent);
 }
 
+html[data-theme="dark"] [data-chrome] .text-black\/50,
+html[data-theme="dark"] [data-chrome] .placeholder\:text-black\/50::placeholder,
 .photo-theme-dark .text-black\/50,
 .photo-theme-dark .placeholder\:text-black\/50::placeholder {
   color: color-mix(in srgb, var(--color-black) 50%, transparent);
 }
 
+html[data-theme="dark"] [data-chrome] .bg-white\/75,
 .photo-theme-dark .bg-white\/75 {
   background-color: color-mix(in srgb, var(--color-white) 75%, transparent);
 }
 
+html[data-theme="dark"] [data-chrome] .bg-white\/50,
 .photo-theme-dark .bg-white\/50 {
   background-color: color-mix(in srgb, var(--color-white) 50%, transparent);
 }
 
+html[data-theme="dark"] [data-chrome] .bg-white\/25,
 .photo-theme-dark .bg-white\/25 {
   background-color: color-mix(in srgb, var(--color-white) 25%, transparent);
 }
 
+html[data-theme="dark"] [data-chrome] .bg-black\/50,
 .photo-theme-dark .bg-black\/50 {
   background-color: color-mix(in srgb, var(--color-black) 50%, transparent);
 }
 
+html[data-theme="dark"] [data-chrome] .border-white\/50,
 .photo-theme-dark .border-white\/50 {
   border-color: color-mix(in srgb, var(--color-white) 50%, transparent);
 }
 
-/* Gap chip: white fill blinks once on each wheel step. */
 @keyframes sp-chip-flash {
   0%,
   40% {

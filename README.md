@@ -30,7 +30,7 @@ The package lives on GitHub, not npm.
 npm install github:Veevtamm/settings-panel
 ```
 
-To pin a version, add a tag: `github:Veevtamm/settings-panel#v0.4.7`. What changed between versions is in [`CHANGELOG.md`](CHANGELOG.md).
+To pin a version, add a tag: `github:Veevtamm/settings-panel#v0.4.8`. What changed between versions is in [`CHANGELOG.md`](CHANGELOG.md).
 
 Peer dependencies: `react` 19, `react-dom` 19, `clsx`, `tailwind-merge`. The panel is ABC Areal; digits and code are ABC Areal Mono. The playground ships the files in `playground/fonts`.
 
@@ -120,11 +120,11 @@ export function Scene() {
 
 Open the scene and click the sliders button in the Dock Bar (the gear is language, theme, UI font, and dock position). Keep page schemas (`settings.ts`) in the app. This package is the panel, not the scene.
 
-Phases and a playhead: pass `players={[player]}` to `SettingsPanel`, then mount `SettingsTimeline` with `showDockButton={false}` and `targets={[…]}` plus `SettingsMomentHud`. Canonical wiring is in [`AGENTS.md`](AGENTS.md).
+Phases and a playhead: pass `players={[player]}` to `SettingsPanel`, then mount `SettingsTimeline` with `showDockButton={false}` and `targets={[…]}` plus `SettingsMomentHud`. Canonical wiring is in [`agent/wiring.md`](agent/wiring.md).
 
 ## For AI agents
 
-The full agent guide (control map, schema, wiring, pitfalls) is [`AGENTS.md`](AGENTS.md). It ships with the GitHub package.
+The agent entry is [`AGENTS.md`](AGENTS.md). The control map, schema, wiring, and pitfalls sit beside it in [`agent/`](agent/) and ship with the GitHub package.
 
 After install, copy `.cursor/rules/settings-panel.mdc` from this package into your app’s `.cursor/rules/`, and point your app `AGENTS.md` at `node_modules/@veevtamm/settings-panel/AGENTS.md`.
 

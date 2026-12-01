@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   formatBezierInput,
   parseBezierInput,
+  cubicBezierSpeed,
+  easingFrameValues,
   sampleCubicBezier,
 } from "../src/lib/cubic-bezier";
 import { evalNumberExpression } from "../src/lib/eval-number-expression";
@@ -166,6 +168,27 @@ describe("cubic bezier", () => {
     const linear = { x1: 0, y1: 0, x2: 1, y2: 1 };
     expect(sampleCubicBezier(linear, 0.37)).toBeCloseTo(0.37, 4);
     expect(sampleCubicBezier({ x1: 0.22, y1: 1, x2: 0.36, y2: 1 }, 1)).toBe(1);
+  });
+
+  it("reads the speed and piles frames where the ease is slow", () => {
+    const easeOut = { x1: 0.22, y1: 1, x2: 0.36, y2: 1 };
+    expect(sampleCubicBezier(easeOut, 0.4)).toBeGreaterThan(0.85);
+    expect(cubicBezierSpeed(easeOut, 0)).toBeGreaterThan(cubicBezierSpeed(easeOut, 0.4));
+    expect(cubicBezierSpeed(easeOut, 0.4)).toBeLessThan(1);
+    const frames = easingFrameValues(easeOut);
+    expect(frames).toHaveLength(24);
+    expect(frames[0]).toBeCloseTo(0, 2);
+    expect(frames.at(-1)).toBeCloseTo(1, 2);
+    const late = frames.filter((value) => value > 0.8).length;
+    const early = frames.filter((value) => value < 0.2).length;
+    expect(late).toBeGreaterThan(early);
+
+    const inOut = { x1: 0.76, y1: 0, x2: 0.24, y2: 1 };
+    expect(sampleCubicBezier(inOut, 0.5)).toBeCloseTo(0.5, 2);
+    const mid = easingFrameValues(inOut);
+    const ends = mid.filter((value) => value < 0.2 || value > 0.8).length;
+    const middle = mid.filter((value) => value >= 0.35 && value <= 0.65).length;
+    expect(ends).toBeGreaterThan(middle);
   });
 
   it("round-trips the coords input", () => {

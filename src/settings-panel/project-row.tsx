@@ -41,9 +41,9 @@ export function ProjectRow({
           className="group/grip absolute inset-y-0 -left-2 z-10 flex w-2 cursor-grab touch-none items-center justify-center"
         >
           <span className="hidden flex-col gap-[3px] group-hover/grip:flex">
-            <i className="size-0.5 rounded-full bg-black" />
-            <i className="size-0.5 rounded-full bg-black" />
-            <i className="size-0.5 rounded-full bg-black" />
+            <i className="size-1 rounded-full bg-black" />
+            <i className="size-1 rounded-full bg-black" />
+            <i className="size-1 rounded-full bg-black" />
           </span>
         </span>
       ) : null}
@@ -69,7 +69,7 @@ export function ProjectRow({
           <PanelIcon name="trash-2" tone="danger" className="absolute top-1/2 left-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2" strokeWidth={1.25} />
         ) : null}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
+      <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-[14px] leading-4">{title}</span>
         <span className="text-[11px] leading-3 text-white/75">{meta}</span>
       </span>

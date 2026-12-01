@@ -94,8 +94,7 @@ export function PanelIcon({
 }: PanelIconProps) {
   const lucide = resolvePanelIcon(name);
   const inner = lucide ? LUCIDE_GLYPHS[lucide] : undefined;
-  // The bin is heavier than the lid, so the mark sits a pixel high in the slot.
-  const nudge = lucide === "trash-2" ? 1 : 0;
+  const trashOpticalShift = lucide === "trash-2" ? 1 : 0;
 
   return (
     <svg
@@ -113,7 +112,7 @@ export function PanelIcon({
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}
-          transform={`translate(2 ${2 - nudge}) scale(0.66666667)`}
+          transform={`translate(2 ${2 - trashOpticalShift}) scale(0.66666667)`}
           dangerouslySetInnerHTML={{ __html: inner }}
         />
       ) : null}

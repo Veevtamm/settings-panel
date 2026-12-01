@@ -134,7 +134,6 @@ function layoutPlot(size: number, viewportAspect: number): PlotLayout {
   const innerW = canvasW - pad * 2;
   const innerH = canvasH - pad * 2;
 
-  // Largest viewport-aspect rect that fits in the padded square.
   let screenW: number;
   let screenH: number;
   if (innerW / innerH > viewportAspect) {
@@ -148,7 +147,6 @@ function layoutPlot(size: number, viewportAspect: number): PlotLayout {
   const screenX = pad + (innerW - screenW) / 2;
   const screenY = pad + (innerH - screenH) / 2;
 
-  // Plot maps full X span so [0,1] lands exactly on the screen width.
   const w = screenW * span;
   const h = screenH;
   const x = screenX - ((0 - AXIS_X0) / span) * w;

@@ -165,7 +165,6 @@ export function TickSlider({
     if (!el) return value;
     const raw = valueFromTrackX(clientX, el, min, max, step);
     if (snapNamed && namedStops) return nearestTickStop(raw, namedStops).value;
-    // Magnet: within a few px of the default notch the drag lands exactly on it.
     if (homeValue !== null) {
       const rect = el.getBoundingClientRect();
       const endInset = SCRUB_PAD_X + SCRUB_DRAG_W / 2;
@@ -202,13 +201,12 @@ export function TickSlider({
     onDragging?.(false);
   }
 
-  // Drag center sits on the padded travel; fill extends through drag + 4px (Figma).
   const dragLeft = `calc(${SCRUB_PAD_X + SCRUB_DRAG_W / 2}px + ${ratio} * (100% - ${
     (SCRUB_PAD_X + SCRUB_DRAG_W / 2) * 2
   }px))`;
   const fillWidth = `calc(${SCRUB_PAD_X + SCRUB_DRAG_W / 2}px + ${ratio} * (100% - ${
     (SCRUB_PAD_X + SCRUB_DRAG_W / 2) * 2
-  }px) + ${SCRUB_DRAG_W / 2 + 4}px)`;
+  }px) + ${SCRUB_DRAG_W / 2 + SCRUB_PAD_X}px)`;
 
   return (
     <div className="flex w-full flex-col gap-2">

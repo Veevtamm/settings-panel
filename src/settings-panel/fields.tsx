@@ -60,7 +60,6 @@ export function NumberInput({
       onChange={(event) => {
         const text = event.target.value;
         setDraft(text);
-        // Plain numbers keep the live-update behavior of the old number input.
         if (/^-?\d*(?:[.,]\d+)?$/.test(text.trim()) && text.trim() !== "" && text.trim() !== "-") {
           const parsed = Number(text.trim().replace(",", "."));
           if (Number.isFinite(parsed)) onCommit(parsed);

@@ -30,7 +30,7 @@
 npm install github:Veevtamm/settings-panel
 ```
 
-Зафиксировать версию — через тег: `github:Veevtamm/settings-panel#v0.4.7`. Что поменялось между версиями — в [`CHANGELOG.md`](CHANGELOG.md).
+Зафиксировать версию — через тег: `github:Veevtamm/settings-panel#v0.4.8`. Что поменялось между версиями — в [`CHANGELOG.md`](CHANGELOG.md).
 
 Пиры: `react` 19, `react-dom` 19, `clsx`, `tailwind-merge`. Панель — ABC Areal, цифры и код — ABC Areal Mono. Файлы лежат в `playground/fonts`.
 
@@ -58,7 +58,7 @@ CSS (Tailwind 4). `@source` смотрит на `src` пакета относи�
 
 ## Для ИИ-агентов
 
-Полный гайд (карта контролов, схема, подключение, ловушки) — [`AGENTS.md`](AGENTS.md). Он едет вместе с пакетом на GitHub.
+Вход для агента — [`AGENTS.md`](AGENTS.md). Карта контролов, схема, подключение и ловушки лежат рядом в [`agent/`](agent/) и едут вместе с пакетом на GitHub.
 
 После установки скопируй `.cursor/rules/settings-panel.mdc` из пакета в `.cursor/rules/` приложения и укажи в `AGENTS.md` приложения путь `node_modules/@veevtamm/settings-panel/AGENTS.md`.
 

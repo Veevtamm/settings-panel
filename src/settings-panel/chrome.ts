@@ -120,13 +120,12 @@ export function shouldMagnetPanel(
   /** Scene: snap when overlapping the Dock Bar. Chrome windows: slot only. */
   magnetBar = true,
 ) {
-  if (Math.hypot(panel.x - docked.x, panel.y - docked.y) < PANEL_MAGNET_PX) {
-    return true;
-  }
+  const withinSlotMagnet =
+    Math.hypot(panel.x - docked.x, panel.y - docked.y) < PANEL_MAGNET_PX;
+  if (withinSlotMagnet) return true;
   if (!magnetBar) return false;
-  // Docked scene sits PANEL_DOCK_GAP (8) from the bar — an AABB *gap* of 28
-  // would keep it stuck while sliding parallel. Overlap = drop onto the bar.
-  return aabbGap(panel, buttons) === 0;
+  const overlapsDockBar = aabbGap(panel, buttons) === 0;
+  return overlapsDockBar;
 }
 
 export function isPanelMoveTarget(target: EventTarget | null) {

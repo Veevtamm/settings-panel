@@ -1,6 +1,19 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.7"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.8"`. Without `#tag` npm takes `main`.
+
+## 0.4.8
+
+### Changed
+
+- Agent notes live in `agent/` beside `AGENTS.md`. The package ships that folder.
+- Panel settings has a title. The version sits on the right of that title at 11px.
+- Hide dock works: ⌘\ on an Apple keyboard, Ctrl+\ otherwise. Hiding closes the open windows. Pressing it again brings the dock back.
+- A dragged row lifts with its grip. Grip dots are 4px. A project row lifted out of a stack is rounded on all four corners.
+- Admin lists, info rows, and people reorder. Dragging a row does not move the window. Home opens with the same section animation. A published project reads “online” in English.
+- The kit shows a wrong password: a red stroke on the field and the line «Неверный пароль».
+- The curve window samples 24 frames over 400 ms and can draw how fast the easing moves.
+- Admin catalog behavior lives in one module, with tests.
 
 ## 0.4.7
 

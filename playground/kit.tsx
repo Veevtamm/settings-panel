@@ -17,13 +17,12 @@ import {
   AxisWindow,
   ChangedName,
   ColorPicker,
-  CommandMark,
   CoordChip,
   DockButton,
   DockGlyph,
   GapChips,
+  HideDockKeys,
   IconPick,
-  KeyCap,
   Menu,
   MotionWindow,
   PickGlyph,
@@ -384,17 +383,18 @@ function TextSpecimen() {
   );
 }
 
-function PasswordField() {
+function PasswordField({ error = false }: { error?: boolean }) {
   const [value, setValue] = useState("");
   const [shown, setShown] = useState(false);
   return (
-    <span className="group flex h-8 w-[284px] items-center gap-2 rounded-lg bg-black px-2 text-white">
+    <span className={`group flex h-8 w-[284px] items-center gap-2 rounded-lg bg-black px-2 text-white ${error ? "inset-ring inset-ring-[color:var(--sp-danger)]" : ""}`}>
       <input
         type={shown ? "text" : "password"}
         value={value}
         autoComplete="current-password"
         placeholder="Пароль"
         aria-label="Пароль"
+        aria-invalid={error || undefined}
         onChange={(event) => setValue(event.target.value)}
         style={!shown && value ? ({ WebkitTextSecurity: "disc" } as CSSProperties) : undefined}
         className={`min-w-0 flex-1 bg-transparent leading-4 text-white outline-none placeholder:text-[14px] placeholder:text-white/50 ${!shown && value ? "font-mono text-[16px] leading-none tracking-[0.06em]" : `text-[14px] ${shown && value ? "decoration-1 underline-offset-[3px] focus:underline fine-hover:group-hover:underline" : ""}`}`}
@@ -1459,10 +1459,7 @@ export function KitPage() {
           <Plate>
             <Row>
               <span className="decoration-1 underline-offset-[3px] group-hover/row:underline">Скрыть бар</span>
-              <span className="flex items-center gap-1 text-white">
-                <KeyCap><CommandMark /></KeyCap>
-                <KeyCap>\</KeyCap>
-              </span>
+              <HideDockKeys />
             </Row>
           </Plate>
         </Card>
@@ -1484,6 +1481,12 @@ export function KitPage() {
         <Card name="Пароль">
           <Plate hug>
             <PasswordField />
+          </Plate>
+        </Card>
+        <Card name="Неверный пароль">
+          <Plate hug>
+            <PasswordField error />
+            <p className={`px-1 text-[14px] leading-4 ${dangerTextClass}`}>Неверный пароль</p>
           </Plate>
         </Card>
         <Card name="Код">

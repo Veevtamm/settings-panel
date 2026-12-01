@@ -20,15 +20,14 @@ import {
   AnchorPick,
   ChangedName,
   ColorPicker,
-  CommandMark,
   DockAnchorContext,
   DockButton,
   DockGlyph,
   DockedWindows,
   FloatWindow,
   FloatingMenu,
+  HideDockKeys,
   IconPick,
-  KeyCap,
   KitTheme,
   Menu,
   MotionWindow,
@@ -50,6 +49,7 @@ import {
   StepMark,
   Track,
   ValueField,
+  WindowTitle,
   formatColor,
   hexToHsva,
   hsvaToRgb,
@@ -58,6 +58,7 @@ import {
   rgbToHex,
   rowLabel,
   trimNum,
+  useHideDockShortcut,
   type ColorFormat,
   type DockAnchor,
   type Hsva,
@@ -101,6 +102,7 @@ type SceneProps<TSettings> = {
   curveSectionIcon?: PanelIconName;
   dockExtra?: ReactNode;
   sceneIcon?: PanelIconName;
+  hideShortcut?: boolean;
 };
 
 type RowItem = {
@@ -244,6 +246,7 @@ export function NewScene<TSettings extends Record<string, unknown>>({
   curveSectionTitle,
   curveSectionIcon = "waypoints",
   dockExtra,
+  hideShortcut = true,
 }: SceneProps<TSettings>) {
   const locale = usePanelLocale(layoutPanelId);
   const theme = usePanelTheme(layoutPanelId);
@@ -271,7 +274,20 @@ export function NewScene<TSettings extends Record<string, unknown>>({
   const [placeEpoch, setPlaceEpoch] = useState(0);
   const [dockAnchor, setDockAnchor] = useState<DockAnchor | null>(null);
   const [copied, setCopied] = useState<"file" | "link" | null>(null);
+  const [dockHidden, setDockHidden] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  function toggleDock() {
+    const next = !dockHidden;
+    setDockHidden(next);
+    if (!next) return;
+    setOpen(false);
+    setSettingsOpen(false);
+    setMotionOpen(false);
+    setAxisOpen(false);
+    setPaletteOpen(false);
+    setSearchOpen(false);
+  }
+  useHideDockShortcut(toggleDock, hideShortcut);
 
   const colors = useMemo(() => {
     const list: { key: string; opacityKey?: string; label: string }[] = [];
@@ -1093,6 +1109,7 @@ export function NewScene<TSettings extends Record<string, unknown>>({
           <ScreenDock
             toast={undefined}
             onAnchor={setDockAnchor}
+            hidden={dockHidden}
           >
             <DockButton
               name="settings"
@@ -1308,7 +1325,9 @@ export function NewScene<TSettings extends Record<string, unknown>>({
             </FloatWindow>
             <FloatWindow resetKey={placeEpoch}>
               <Pop open={settingsOpen}>
-                <section data-chrome="" className="flex w-[296px] shrink-0 flex-col gap-2 rounded-2xl bg-white p-2 text-black">
+                <section data-chrome="" className="flex w-[296px] shrink-0 flex-col rounded-2xl bg-white p-2 text-black">
+                  <WindowTitle icon={<PanelIcon name="settings" className="size-5 shrink-0" />} title={tt("Настройки панели", "Panel settings")} note={PANEL_VERSION} />
+                  <div className="mt-1.5 flex flex-col gap-2">
                   <Section title={tt("Внешний вид", "Appearance")} icon="contrast">
                     <Row>
                       <span className={rowLabel}>{tt("Язык", "Language")}</span>
@@ -1351,17 +1370,9 @@ export function NewScene<TSettings extends Record<string, unknown>>({
                   <Section title={tt("Хоткеи", "Hotkeys")} icon="keyboard">
                     <Row>
                       <span className={rowLabel}>{tt("Скрыть бар", "Hide bar")}</span>
-                      <span className="flex items-center gap-1">
-                        <KeyCap>
-                          <CommandMark />
-                        </KeyCap>
-                        <KeyCap>\</KeyCap>
-                      </span>
+                      <HideDockKeys />
                     </Row>
                   </Section>
-                  <div className="flex h-4 items-center justify-between px-1 text-[14px] leading-4">
-                    <span>{tt("Версия", "Version")}</span>
-                    <span className="text-black/50">{PANEL_VERSION}</span>
                   </div>
                 </section>
               </Pop>

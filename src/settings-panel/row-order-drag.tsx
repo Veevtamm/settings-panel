@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { movePanelRow, panelRowSlot, samePanelRowOrder } from "../lib/panel-rows";
+import { movePanelRow, panelRowSlot, panelWrapSlot, samePanelRowOrder } from "../lib/panel-rows";
 import { DOCK_DRAG_PX, bindPointerDrag } from "./chrome";
 import { springTo, trackVelocity } from "./gesture";
 
@@ -12,7 +12,7 @@ type Lift = "black" | "white" | "bare";
 export function useRowOrderDrag(
   order: readonly string[],
   onOrder: (next: string[]) => void,
-  options?: { axis?: "x" | "y"; lift?: Lift },
+  options?: { axis?: "x" | "y" | "wrap"; lift?: Lift },
 ): {
   listRef: RefObject<HTMLDivElement | null>;
   onPointerDown: (id: string, event: ReactPointerEvent<HTMLElement>) => void;
@@ -30,7 +30,7 @@ export function useRowOrderDrag(
   const liftPlaceRef = useRef<{ x: number; y: number; offsetX: number; offsetY: number } | null>(null);
   const sourceRef = useRef<HTMLElement | null>(null);
   const draggedRef = useRef(false);
-  const flipFrom = useRef<Map<string, number> | null>(null);
+  const flipFrom = useRef<Map<string, { x: number; y: number }> | null>(null);
   const flight = useRef<{ stop: () => void } | null>(null);
   const flips = useRef<{ stop: () => void }[]>([]);
   const [lift, setLift] = useState<{ html: string; width: number; height: number } | null>(null);
@@ -73,29 +73,29 @@ export function useRowOrderDrag(
     flips.current = [];
     if (!from || !root) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const both = axis === "wrap";
     const horizontal = axis === "x";
-    const pending: { node: HTMLElement; delta: number }[] = [];
+    const pending: { node: HTMLElement; prev: { x: number; y: number } }[] = [];
     for (const node of root.querySelectorAll<HTMLElement>("[data-sort-id]")) {
       if (node.hasAttribute("data-tl-lift")) continue;
       const prev = from.get(node.dataset.sortId ?? "");
       if (prev == null) continue;
       node.style.transition = "none";
       node.style.transform = "none";
-      pending.push({ node, delta: prev });
+      pending.push({ node, prev });
     }
     if (pending.length === 0) return;
     root.getBoundingClientRect();
     const flights: { stop: () => void }[] = [];
-    for (const { node, delta: prev } of pending) {
+    for (const { node, prev } of pending) {
       const box = node.getBoundingClientRect();
-      const delta = prev - (horizontal ? box.left : box.top);
-      if (Math.abs(delta) < 0.5) continue;
-      const fromX = horizontal ? delta : 0;
-      const fromY = horizontal ? 0 : delta;
-      node.style.transform = horizontal ? `translateX(${delta}px)` : `translateY(${delta}px)`;
+      const dx = both || horizontal ? prev.x - box.left : 0;
+      const dy = both || !horizontal ? prev.y - box.top : 0;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+      node.style.transform = `translate(${dx}px, ${dy}px)`;
       flights.push(
-        springTo(fromX, fromY, 0, 0, 0, 0, reduce, (x, y) => {
-          node.style.transform = horizontal ? `translateX(${x}px)` : `translateY(${y}px)`;
+        springTo(dx, dy, 0, 0, 0, 0, reduce, (x, y) => {
+          node.style.transform = `translate(${x}px, ${y}px)`;
         }, () => {
           node.style.transform = "";
         }),
@@ -141,23 +141,37 @@ export function useRowOrderDrag(
           const place = liftPlaceRef.current;
           if (place) speed.sample(ev.clientX - place.offsetX, ev.clientY - place.offsetY);
         }
-        const horizontal = axis === "x";
-        const origin = horizontal ? root.getBoundingClientRect().left : root.getBoundingClientRect().top;
-        const boxes = [...root.children]
-          .filter((node): node is HTMLElement => node instanceof HTMLElement && node.hasAttribute("data-sort-id"))
-          .map((node) => {
-            const start = origin + (horizontal ? node.offsetLeft : node.offsetTop);
-            const size = horizontal ? node.offsetWidth : node.offsetHeight;
-            return { id: node.dataset.sortId ?? "", top: start, bottom: start + size };
-          });
-        const hit = panelRowSlot(boxes, id, horizontal ? ev.clientX : ev.clientY);
-        const current = orderRef.current.filter((itemId) => boxes.some((box) => box.id === itemId));
+        const nodes = [...root.children].filter(
+          (node): node is HTMLElement => node instanceof HTMLElement && node.hasAttribute("data-sort-id"),
+        );
+        const hit = axis === "wrap"
+          ? panelWrapSlot(
+              nodes.map((node) => {
+                const rect = node.getBoundingClientRect();
+                return { id: node.dataset.sortId ?? "", left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+              }),
+              id,
+              ev.clientX,
+              ev.clientY,
+            )
+          : panelRowSlot(
+              nodes.map((node) => {
+                const horizontal = axis === "x";
+                const origin = horizontal ? root.getBoundingClientRect().left : root.getBoundingClientRect().top;
+                const start = origin + (horizontal ? node.offsetLeft : node.offsetTop);
+                const size = horizontal ? node.offsetWidth : node.offsetHeight;
+                return { id: node.dataset.sortId ?? "", top: start, bottom: start + size };
+              }),
+              id,
+              axis === "x" ? ev.clientX : ev.clientY,
+            );
+        const current = orderRef.current.filter((itemId) => nodes.some((node) => node.dataset.sortId === itemId));
         const next = hit ? movePanelRow(current, id, hit.index) : current;
         if (!hit || samePanelRowOrder(current, next)) return;
-        const from = new Map<string, number>();
+        const from = new Map<string, { x: number; y: number }>();
         for (const node of root.querySelectorAll<HTMLElement>("[data-sort-id]")) {
           const box = node.getBoundingClientRect();
-          from.set(node.dataset.sortId ?? "", horizontal ? box.left : box.top);
+          from.set(node.dataset.sortId ?? "", { x: box.left, y: box.top });
         }
         flipFrom.current = from;
         onOrderRef.current(next);
@@ -211,6 +225,8 @@ export function useRowOrderDrag(
           <div
             ref={liftRef}
             data-settings-panel=""
+            data-chrome=""
+            data-row-lift=""
             className="pointer-events-none fixed z-[110] origin-top-left scale-[1.03] overflow-hidden rounded shadow-[0_8px_24px_rgba(0,0,0,0.28)]"
             style={{ width: lift.width, height: lift.height }}
             dangerouslySetInnerHTML={{ __html: lift.html }}
@@ -219,11 +235,13 @@ export function useRowOrderDrag(
           <div
             ref={liftRef}
             data-settings-panel=""
+            data-chrome=""
+            data-row-lift=""
             className="pointer-events-none fixed z-[110] origin-top-left scale-[1.03]"
             style={{ width: lift.width, height: lift.height }}
           >
             <div
-              className={`size-full overflow-hidden shadow-[0_8px_24px_rgba(0,0,0,0.28)] ${liftTone === "white" ? "bg-white" : "bg-black"}`}
+              className={`size-full shadow-[0_8px_24px_rgba(0,0,0,0.28)] ${liftTone === "white" ? "bg-white" : "bg-black"}`}
               style={{ borderRadius: 8 }}
               dangerouslySetInnerHTML={{ __html: lift.html }}
             />

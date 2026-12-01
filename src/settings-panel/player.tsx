@@ -538,7 +538,6 @@ export function TransportRow({
       active: state.playing && state.direction === -1,
       run: () => controller.play(-1),
     },
-    // Play/pause like any player: paused → run forward (from the end = from the start), running → freeze
     state.playing
       ? {
           icon: "pause",

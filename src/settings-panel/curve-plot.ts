@@ -1,4 +1,4 @@
-const MARGIN = 0.1;
+const MARGIN = 0.02;
 const V_MIN = -1;
 const V_MAX = 2;
 

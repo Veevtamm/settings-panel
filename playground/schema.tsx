@@ -26,7 +26,6 @@ export const SPRING_TARGETS: readonly SpringTarget[] = [
   { id: "hover", label: L("Наведение", "Hover") },
 ];
 
-/** Every row is read by the card. The grid line color appears only while the overlay is on. */
 export function groupsFor(settings: Pick<S, "showLayoutGrid">): SettingsGroup<S>[] {
   return [
     {

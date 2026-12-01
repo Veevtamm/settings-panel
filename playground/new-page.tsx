@@ -31,7 +31,6 @@ import {
   AxisWindow,
   ChangedName,
   ColorPicker,
-  CommandMark,
   DockAnchorContext,
   DockButton,
   DockGlyph,
@@ -39,8 +38,8 @@ import {
   FloatWindow,
   FloatingMenu,
   GapChips,
+  HideDockKeys,
   IconPick,
-  KeyCap,
   Menu,
   MotionWindow,
   NEW_PANEL_H_MIN,
@@ -64,6 +63,7 @@ import {
   Toast,
   Track,
   ValueField,
+  WindowTitle,
   formatColor,
   hexAlpha,
   hexToHsva,
@@ -73,6 +73,7 @@ import {
   rgbToHex,
   rowLabel,
   trimNum,
+  useHideDockShortcut,
   useScrollRoot,
   type ColorFormat,
   type DockAnchor,
@@ -90,6 +91,7 @@ export function NewPage() {
   const [axisOpen, setAxisOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [dockHidden, setDockHidden] = useState(false);
   const [scrubKey, setScrubKey] = useState<null | "cardSize" | "radius" | "strokeWidth" | "weight">(null);
   const [picker, setPicker] = useState<"background" | "grid" | "card" | "stroke" | "text">("background");
   const [pickerDraft, setPickerDraft] = useState<Hsva | null>(null);
@@ -179,6 +181,19 @@ export function NewPage() {
   }, [searchOpen]);
 
   useEffect(() => () => player.dispose(), [player]);
+  function toggleDock() {
+    const next = !dockHidden;
+    setDockHidden(next);
+    if (!next) return;
+    setOpen(false);
+    setSettingsOpen(false);
+    setMotionOpen(false);
+    setAxisOpen(false);
+    setPaletteOpen(false);
+    setSearchOpen(false);
+    player.setOpen(false);
+  }
+  useHideDockShortcut(toggleDock);
   useEffect(() => {
     timelineHold.current = true;
     player.rebuild();
@@ -633,7 +648,7 @@ export function NewPage() {
         </div>
       </div>
       <DockAnchorContext.Provider value={dockAnchor}>
-      <ScreenDock toast={toast ? <Toast text={toast.text} detail={toast.detail} /> : undefined} onAnchor={setDockAnchor}>
+      <ScreenDock toast={toast ? <Toast text={toast.text} detail={toast.detail} /> : undefined} onAnchor={setDockAnchor} hidden={dockHidden}>
         <DockButton name="settings" label={tt("Настройки панели", "Panel Settings")} active={settingsOpen} onClick={() => setSettingsOpen((value) => !value)} />
         <span className="h-4 w-0.5 rounded-full bg-black/50" />
         <span className="relative z-10">
@@ -1135,7 +1150,9 @@ export function NewPage() {
         </FloatWindow>
         <FloatWindow resetKey={placeEpoch}>
         <Pop open={settingsOpen}>
-          <section data-chrome="" className="flex w-[296px] shrink-0 flex-col gap-2 rounded-2xl bg-white p-2 text-black">
+          <section data-chrome="" className="flex w-[296px] shrink-0 flex-col rounded-2xl bg-white p-2 text-black">
+            <WindowTitle icon={<PanelIcon name="settings" className="size-5 shrink-0" />} title={tt("Настройки панели", "Panel settings")} note={PANEL_VERSION} />
+            <div className="mt-1.5 flex flex-col gap-2">
             <Section title={tt("Внешний вид", "Appearance")} icon="contrast">
               <Row key="locale">
                 <span className={rowLabel}>{tt("Язык", "Language")}</span>
@@ -1153,15 +1170,9 @@ export function NewPage() {
             <Section title={tt("Хоткеи", "Hotkeys")} icon="keyboard">
               <Row key="hide">
                 <span className={rowLabel}>{tt("Скрыть бар", "Hide bar")}</span>
-                <span className="flex items-center gap-1">
-                  <KeyCap><CommandMark /></KeyCap>
-                  <KeyCap>\</KeyCap>
-                </span>
+                <HideDockKeys />
               </Row>
             </Section>
-            <div className="flex h-4 items-center justify-between px-1 text-[14px] leading-4">
-              <span>{tt("Версия", "Version")}</span>
-              <span className="text-black/50">{PANEL_VERSION}</span>
             </div>
           </section>
         </Pop>

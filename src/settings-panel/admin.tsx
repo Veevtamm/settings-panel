@@ -1,17 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CodeField } from "./code-field";
 import {
   ChangedName,
-  CommandMark,
   DockAnchorContext,
   DockButton,
   DockedWindows,
   FloatWindow,
+  HideDockKeys,
   IconPick,
-  KeyCap,
   KitTheme,
   Menu,
   PanelIcon,
@@ -22,99 +21,99 @@ import {
   Section,
   SectionFoldContext,
   Segment,
+  Sortable,
   ValueField,
+  WindowTitle,
   dangerTextClass,
   menuSurfaceClass,
   panelHeightCap,
   rowLabel,
   tr,
+  useHideDockShortcut,
   type DockAnchor,
 } from "./kit-chrome";
 import { samePanelRowOrder } from "../lib/panel-rows";
 import { useRowOrderDrag } from "./row-order-drag";
 import { usePrefersReducedMotion } from "../lib/prefers-reduced-motion";
+import type { LucideIconName } from "../lucide-glyphs";
 import { PROJECT_MENU_WIDTH, ProjectMenu, type ProjectMenuItem } from "./project-menu";
 import { ProjectRow } from "./project-row";
 import { SectionCollapse } from "./row";
 import { TextField } from "./text-field";
+import { PANEL_VERSION } from "../version";
+import {
+  adminSlug,
+  uniqueAdminSlug,
+  type AdminLength,
+  type AdminPhoto,
+  type AdminPreview,
+  type AdminProject,
+  type AdminRole,
+} from "../lib/admin-catalog";
+
+export {
+  adminSlug,
+  uniqueAdminSlug,
+  type AdminCatalog,
+  type AdminLength,
+  type AdminPhoto,
+  type AdminPreview,
+  type AdminProject,
+  type AdminRole,
+  type AdminWrite,
+} from "../lib/admin-catalog";
 
 const HOVER = "transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none";
-
-export type AdminLength = "short" | "full";
-
-export type AdminPhoto = {
-  id: string;
-  /** Shown when `src` is empty. A CSS color, so the tile reads on the light plate. */
-  tone: string;
-  /** Width / height. The tile is 120 tall. */
-  ratio: number;
-  src?: string;
-};
-
-export type AdminRole = { name: string; labels: string[] };
-
-/** One project. A site and the playground share this shape; neither is a particular studio. */
-export type AdminProject = {
-  id: string;
-  name: string;
-  year: string;
-  /** Short hides the paragraph on the page. Full shows it. */
-  length: AdminLength;
-  slug: string;
-  text: string;
-  roles: AdminRole[];
-  photos: AdminPhoto[];
-  status?: "draft" | "hidden";
-  tone: string;
-  published: boolean;
-};
-
-export type AdminPreview = "site" | "draft";
-
-/** Address from a name: lower case, words joined by a hyphen. */
-export function adminSlug(name: string) {
-  const slug = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return slug || "project";
-}
-
-export function uniqueAdminSlug(base: string, taken: readonly string[]) {
-  if (!taken.includes(base)) return base;
-  let n = 2;
-  while (taken.includes(`${base}-${n}`)) n += 1;
-  return `${base}-${n}`;
-}
 
 function sameProject(a: AdminProject | undefined, b: AdminProject | undefined) {
   if (!a || !b) return false;
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-function projectName(project: AdminProject) {
-  return project.name.trim() || "Новый проект";
+function projectName(project: AdminProject, locale: "ru" | "en") {
+  return project.name.trim() || tr(locale, "Новый проект", "New project");
+}
+
+function projectListStatus(project: AdminProject, saved: AdminProject | undefined, locale: "ru" | "en") {
+  const dirty = saved != null && !sameProject(project, saved);
+  if (project.published && dirty) return tr(locale, "на сайте · есть изменения", "online · changes");
+  if (project.published) return tr(locale, "на сайте", "online");
+  return tr(locale, "черновик", "draft");
 }
 
 function AdminPublish({
   busy,
   onReset,
+  onSave,
   onPublish,
 }: {
   busy: boolean;
   onReset: () => void;
+  onSave?: () => void;
   onPublish: () => void;
 }) {
+  const locale = useContext(PanelLocale);
   return (
     <span className="flex w-full items-center gap-1">
       <button
         type="button"
-        aria-label="Сбросить"
+        aria-label={tr(locale, "Сбросить", "Reset")}
         onClick={onReset}
         className={`flex size-8 shrink-0 items-center justify-center rounded-lg border border-black text-black fine-hover:hover:bg-black fine-hover:hover:text-white ${HOVER}`}
       >
         <PanelIcon name="eraser" className="size-5" />
       </button>
+      {onSave ? (
+        <button
+          type="button"
+          aria-label={tr(locale, "Сохранить", "Save")}
+          disabled={busy}
+          onClick={onSave}
+          className={`flex size-8 shrink-0 items-center justify-center rounded-lg border border-black text-black fine-hover:hover:bg-black fine-hover:hover:text-white disabled:opacity-50 ${HOVER}`}
+        >
+          <PanelIcon name="save" className="size-5" />
+        </button>
+      ) : null}
       <button
         type="button"
         disabled={busy}
@@ -122,7 +121,7 @@ function AdminPublish({
         className={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-black px-2.5 text-[14px] leading-4 text-black fine-hover:hover:bg-black fine-hover:hover:text-white disabled:opacity-50 ${HOVER}`}
       >
         <PanelIcon name="send" />
-        Опубликовать
+        {tr(locale, "Опубликовать", "Publish")}
       </button>
     </span>
   );
@@ -135,24 +134,6 @@ function ProjectMark({ className }: { className?: string }) {
         <path d="M12 3H5C4.46957 3 3.96086 3.21071 3.58579 3.58579C3.21071 3.96086 3 4.46957 3 5V19C3 19.5304 3.21071 20.0391 3.58579 20.4142C3.96086 20.7893 4.46957 21 5 21H19C19.5304 21 20.0391 20.7893 20.4142 20.4142C20.7893 20.0391 21 19.5304 21 19V12M18.375 2.62523C18.7728 2.2274 19.3124 2.00391 19.875 2.00391C20.4376 2.00391 20.9771 2.2274 21.375 2.62523C21.7728 3.02305 21.9963 3.56262 21.9963 4.12523C21.9963 4.68784 21.7728 5.2274 21.375 5.62523L12.362 14.6392C12.1245 14.8765 11.8312 15.0501 11.509 15.1442L8.63597 15.9842C8.54992 16.0093 8.45871 16.0108 8.37188 15.9886C8.28505 15.9663 8.2058 15.9212 8.14242 15.8578C8.07904 15.7944 8.03386 15.7151 8.01162 15.6283C7.98937 15.5415 7.99087 15.4503 8.01597 15.3642L8.85597 12.4912C8.9505 12.1693 9.12451 11.8763 9.36197 11.6392L18.375 2.62523Z" />
       </g>
     </svg>
-  );
-}
-
-function WindowTitle({
-  icon,
-  title,
-  action,
-}: {
-  icon: ReactNode;
-  title: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex h-5 items-center gap-1">
-      {icon}
-      <span className="min-w-0 flex-1 truncate text-[14px] leading-4">{title}</span>
-      {action}
-    </div>
   );
 }
 
@@ -170,13 +151,13 @@ function placeMenu(box: MenuBox, align: "cursor" | "button", count: number) {
   return { top: Math.max(margin, top), left: Math.max(margin, left) };
 }
 
-function adminMenuItems(hidden: boolean, fromRow: boolean): ProjectMenuItem[] {
+function adminMenuItems(hidden: boolean, fromRow: boolean, locale: "ru" | "en"): ProjectMenuItem[] {
   const items: ProjectMenuItem[] = [
-    { id: "open", label: "Открыть страницу", icon: "link" },
-    { id: "hide", label: hidden ? "Опубликовать" : "Снять с сайта", icon: hidden ? "eye" : "eye-off" },
-    { id: "delete", label: "Удалить проект", icon: "trash-2", danger: true },
+    { id: "open", label: tr(locale, "Открыть страницу", "Open page"), icon: "link" },
+    { id: "hide", label: hidden ? tr(locale, "Опубликовать", "Publish") : tr(locale, "Снять с сайта", "Unpublish"), icon: hidden ? "eye" : "eye-off" },
+    { id: "delete", label: tr(locale, "Удалить проект", "Delete project"), icon: "trash-2", danger: true },
   ];
-  if (fromRow) items.unshift({ id: "edit", label: "Редактировать", icon: "folder", glyph: <ProjectMark className="size-4" /> });
+  if (fromRow) items.unshift({ id: "edit", label: tr(locale, "Редактировать", "Edit"), icon: "folder", glyph: <ProjectMark className="size-4" /> });
   return items;
 }
 
@@ -216,6 +197,7 @@ function ProjectActionMenu({
   onHidden: () => void;
   onDelete: () => void;
 }) {
+  const locale = useContext(PanelLocale);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -240,6 +222,7 @@ function ProjectActionMenu({
   return createPortal(
     <div
       ref={menuRef}
+      data-chrome=""
       data-settings-panel=""
       data-new-ui=""
       data-panel-theme={theme}
@@ -248,7 +231,7 @@ function ProjectActionMenu({
       onContextMenu={(event) => event.preventDefault()}
     >
       <ProjectMenu
-        items={adminMenuItems(hidden, fromRow)}
+        items={adminMenuItems(hidden, fromRow, locale)}
         onSelect={(id) => {
           onClose();
           if (id === "edit") onEdit();
@@ -263,6 +246,7 @@ function ProjectActionMenu({
 }
 
 function DeleteProjectDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
+  const locale = useContext(PanelLocale);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onCancel();
@@ -273,15 +257,15 @@ function DeleteProjectDialog({ onCancel, onConfirm }: { onCancel: () => void; on
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center px-4">
       <div role="dialog" aria-modal="true" aria-labelledby="delete-project-title" className="w-full max-w-[240px] rounded-2xl bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
-        <p id="delete-project-title" className="text-center text-[14px] leading-5">Удалить проект?</p>
+        <p id="delete-project-title" className="text-center text-[14px] leading-5">{tr(locale, "Удалить проект?", "Delete this project?")}</p>
         <div className="mt-3 flex gap-1">
           <button type="button" autoFocus onClick={onCancel} className={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-black px-2 text-[14px] leading-4 text-black fine-hover:hover:bg-black fine-hover:hover:text-white ${HOVER}`}>
             <PanelIcon name="x" />
-            Отмена
+            {tr(locale, "Отмена", "Cancel")}
           </button>
           <button type="button" onClick={onConfirm} className={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-[color:var(--sp-danger)] px-2 text-[14px] leading-4 text-[color:var(--sp-danger)] fine-hover:hover:bg-[var(--sp-danger)] fine-hover:hover:text-[color:var(--sp-on-danger)] ${HOVER}`}>
             <PanelIcon name="trash-2" />
-            Удалить
+            {tr(locale, "Удалить", "Delete")}
           </button>
         </div>
       </div>
@@ -295,6 +279,8 @@ export function AdminProjectList({
   hidden = [],
   removed = [],
   cue = true,
+  line = "year",
+  savedProjects,
   onOrder,
   onOpen,
   onMenu,
@@ -305,11 +291,15 @@ export function AdminProjectList({
   removed?: readonly string[];
   /** Chevron on hover. The home list does not open a project. */
   cue?: boolean;
+  /** Projects window shows the status. The home list keeps the year. */
+  line?: "year" | "status";
+  savedProjects?: readonly AdminProject[];
   onOrder: (next: string[]) => void;
   onOpen?: (id: string) => void;
   /** Right click opens the same menu as the editor’s three dots. */
   onMenu?: (id: string, x: number, y: number) => void;
 }) {
+  const locale = useContext(PanelLocale);
   const byId = new Map(projects.map((project) => [project.id, project]));
   const ids = order.filter((id) => byId.has(id));
   const drag = useRowOrderDrag(ids, onOrder, { lift: "black" });
@@ -327,6 +317,12 @@ export function AdminProjectList({
             <div
               key={id}
               data-sort-id={id}
+              className="select-none"
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                event.stopPropagation();
+                drag.onPointerDown(id, event);
+              }}
               onClick={() => {
                 if (drag.consumeDrag()) return;
                 onOpen?.(id);
@@ -338,14 +334,21 @@ export function AdminProjectList({
               }}
             >
               <ProjectRow
-                title={projectName(project)}
-                meta={project.year}
+                title={projectName(project, locale)}
+                meta={
+                  line === "status"
+                    ? projectListStatus(project, savedProjects?.find((item) => item.id === project.id), locale)
+                    : project.year
+                }
                 status={gone ? "removed" : concealed ? "hidden" : project.status ?? (project.published ? undefined : "draft")}
                 tone={project.tone}
                 image={cover?.src}
                 cue={cue}
                 edge={index === 0 ? "first" : index === ids.length - 1 ? "last" : undefined}
-                onPointerDown={(event) => drag.onPointerDown(id, event)}
+                onPointerDown={(event) => {
+                  event.stopPropagation();
+                  drag.onPointerDown(id, event);
+                }}
               />
             </div>
           );
@@ -369,6 +372,7 @@ function RoleCard({
   onRemove: () => void;
   onCatalog: (next: string[]) => void;
 }) {
+  const locale = useContext(PanelLocale);
   const [menu, setMenu] = useState<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const chips = useRef<HTMLSpanElement>(null);
@@ -407,19 +411,29 @@ function RoleCard({
 
   return (
     <div ref={root} className={`relative w-full ${menu != null ? "z-20" : ""}`}>
+      <span
+        data-grip=""
+        className="group/grip absolute inset-y-0 -left-2 z-10 flex w-2 cursor-grab touch-none items-center justify-center"
+      >
+        <span className="hidden flex-col gap-[3px] group-hover/grip:flex">
+          <i className="size-1 rounded-full bg-black" />
+          <i className="size-1 rounded-full bg-black" />
+          <i className="size-1 rounded-full bg-black" />
+        </span>
+      </span>
       <div className="flex flex-col gap-1.5 rounded-lg bg-black p-1 text-white">
         <span className="flex items-center gap-2">
           <input
             value={role.name}
-            aria-label="Имя"
-            placeholder="Имя или ник"
+            aria-label={tr(locale, "Имя", "Name")}
+            placeholder={tr(locale, "Имя или ник", "Name or handle")}
             spellCheck={false}
             onChange={(event) => onChange({ ...role, name: event.target.value })}
             className="min-w-0 flex-1 bg-transparent text-[14px] leading-4 text-white outline-none placeholder:text-white/50"
           />
           <button
             type="button"
-            aria-label="Удалить"
+            aria-label={tr(locale, "Удалить", "Delete")}
             onClick={onRemove}
             className="flex size-6 shrink-0 items-center justify-center rounded text-white transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"
           >
@@ -434,7 +448,7 @@ function RoleCard({
               </button>
               <button
                 type="button"
-                aria-label={`Убрать ${label}`}
+                aria-label={tr(locale, `Убрать ${label}`, `Remove ${label}`)}
                 onClick={() => onChange({ ...role, labels: role.labels.filter((item) => item !== label) })}
                 className="flex size-4 items-center justify-center"
               >
@@ -447,7 +461,7 @@ function RoleCard({
             onClick={(event) => openMenu(event.currentTarget)}
             className={`flex h-6 items-center gap-1 rounded border border-dashed border-white px-1.5 text-[14px] leading-4 text-white fine-hover:hover:border-solid fine-hover:hover:bg-white fine-hover:hover:text-black ${HOVER}`}
           >
-            + Роль
+            {tr(locale, "+ Роль", "+ Role")}
           </button>
           {menu != null ? (
             <div className={`absolute left-0 z-30 w-60 overflow-hidden rounded-lg ${menuSurfaceClass}`} style={{ top: menu }}>
@@ -482,41 +496,62 @@ function RoleCard({
 
 function EditorBlock({
   title,
+  icon,
   children,
   changed = false,
   onReset,
   count,
+  note,
 }: {
   title: string;
+  icon?: LucideIconName;
   children: ReactNode;
   changed?: boolean;
   onReset?: () => void;
   count?: number;
+  note?: string;
 }) {
+  const locale = useContext(PanelLocale);
   const [open, setOpen] = useState(true);
   const reduce = usePrefersReducedMotion();
-  const motion = reduce ? "" : "transition-[width,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]";
   return (
     <div className="flex shrink-0 flex-col">
-      <div className="flex h-4 w-full items-center gap-1">
+      <div className="flex h-4 w-full items-center">
         {onReset ? (
-          <span className={`flex shrink-0 overflow-hidden ${motion}`} style={{ width: changed ? 16 : 0, opacity: changed ? 1 : 0 }}>
-            <button type="button" aria-label={`Вернуть ${title}`} tabIndex={changed ? 0 : -1} onClick={onReset} className="flex size-4 shrink-0 items-center justify-center">
-              <i className="size-1 rounded-full bg-black" />
+          <span
+            className={`flex h-4 min-w-0 shrink-0 items-center overflow-hidden ${reduce ? "" : "transition-[width,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"}`}
+            style={{ width: changed ? 20 : 0, opacity: changed ? 1 : 0 }}
+          >
+            <button
+              type="button"
+              data-no-press=""
+              aria-label={tr(locale, `Вернуть ${title}`, `Reset ${title}`)}
+              tabIndex={changed ? 0 : -1}
+              onClick={onReset}
+              className="flex size-4 shrink-0 items-center justify-center p-0"
+              style={{ pointerEvents: changed ? "auto" : "none" }}
+            >
+              <i className="size-1 shrink-0 rounded-full bg-black" />
             </button>
           </span>
         ) : null}
-        <button type="button" onClick={() => setOpen((value) => !value)} className="flex h-4 min-w-0 flex-1 items-center justify-between text-left">
-          <span className="text-[14px] leading-4">{title}</span>
+        <span onClick={() => setOpen((value) => !value)} className="flex h-4 shrink-0 items-center">
+          {icon ? <PanelIcon name={icon} className="size-5 shrink-0" /> : null}
+        </span>
+        <button type="button" onClick={() => setOpen((value) => !value)} className="ml-1 flex h-4 min-w-0 flex-1 items-center justify-between text-left">
+          <span className="min-w-0 truncate text-[14px] leading-4">{title}</span>
           <span className="flex items-center gap-1">
+            {note != null ? <span className="text-[11px] leading-3 text-black/50">{note}</span> : null}
             {count != null ? <span className="text-[11px] leading-3 tabular-nums text-black/50">{count}</span> : null}
             <PanelIcon name={open ? "chevron-up" : "chevron-down"} className="size-5" />
           </span>
         </button>
       </div>
-      <SectionCollapse open={open} reduceMotion={reduce}>
-        <div className="flex flex-col gap-1.5 pt-1.5">{children}</div>
-      </SectionCollapse>
+      <div className="-ml-2 w-[calc(100%+8px)]">
+        <SectionCollapse open={open} reduceMotion={reduce}>
+          <div className="flex flex-col gap-1.5 pt-1.5 pl-2">{children}</div>
+        </SectionCollapse>
+      </div>
     </div>
   );
 }
@@ -532,16 +567,17 @@ function PhotoTile({
   onRemove: () => void;
   onCover: () => void;
 }) {
+  const locale = useContext(PanelLocale);
   return (
-    <span data-photo-edge="" className="group relative block overflow-hidden rounded" style={{ height: 120, width: Math.round(120 * photo.ratio) }}>
+    <span data-photo-edge="" className="group relative block cursor-grab touch-none overflow-hidden rounded-lg select-none" style={{ height: 120, width: Math.round(120 * photo.ratio) }}>
       {photo.src ? (
-        <img src={photo.src} alt="" className="absolute inset-0 size-full object-cover" />
+        <img src={photo.src} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full object-cover" />
       ) : (
         <span className="absolute inset-0" style={{ background: photo.tone }} />
       )}
       {cover ? (
         <span className="absolute bottom-0.5 left-1/2 max-w-[calc(100%-4px)] -translate-x-1/2 rounded-[2px] bg-black p-1 text-[11px] leading-3 text-white [text-box:trim-both_cap_alphabetic]">
-          Обложка
+          {tr(locale, "Обложка", "Cover")}
         </span>
       ) : (
         <button
@@ -549,12 +585,12 @@ function PhotoTile({
           onClick={onCover}
           className="absolute bottom-0.5 left-1/2 w-max max-w-[calc(100%-4px)] -translate-x-1/2 rounded bg-black px-1 py-1 text-center text-[11px] leading-3 text-white opacity-0 [text-box:trim-both_cap_alphabetic] fine-hover:hover:bg-white fine-hover:hover:text-black group-hover:opacity-100"
         >
-          Сделать обложкой
+          {tr(locale, "Сделать обложкой", "Make cover")}
         </button>
       )}
       <button
         type="button"
-        aria-label="Удалить"
+        aria-label={tr(locale, "Удалить", "Delete")}
         onClick={onRemove}
         className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-[3px] bg-black text-white opacity-0 fine-hover:hover:bg-white fine-hover:hover:text-black group-hover:opacity-100"
       >
@@ -597,6 +633,7 @@ function ProjectEditor({
   onClose,
   onMenu,
   onPreview,
+  onSave,
   onPublish,
   onCancelDelete,
   onConfirmDelete,
@@ -613,17 +650,53 @@ function ProjectEditor({
   onClose: () => void;
   onMenu: (box: DOMRect) => void;
   onPreview: (mode: AdminPreview) => void;
+  onSave: (next: AdminProject) => void;
   onPublish: (next: AdminProject) => void;
   onCancelDelete: () => void;
   onConfirmDelete: () => void;
 }) {
+  const locale = useContext(PanelLocale);
   const fileRef = useRef<HTMLInputElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const roleKeys = useRef<string[]>([]);
   const [catalog, setCatalog] = useState<string[]>([]);
   const [failed, setFailed] = useState(false);
+  const photoDrag = useRowOrderDrag(
+    project.photos.map((item) => item.id),
+    (next) => {
+      const byId = new Map(project.photos.map((item) => [item.id, item]));
+      onChange({
+        ...project,
+        photos: next.flatMap((id) => {
+          const item = byId.get(id);
+          return item ? [item] : [];
+        }),
+      });
+    },
+    { axis: "wrap", lift: "bare" },
+  );
+  if (roleKeys.current.length > project.roles.length) roleKeys.current.length = project.roles.length;
+  while (roleKeys.current.length < project.roles.length) roleKeys.current.push(crypto.randomUUID());
+  const roleIds = roleKeys.current;
+  const roleDrag = useRowOrderDrag(roleIds, (next) => {
+    const byId = new Map(roleIds.map((id, index) => [id, project.roles[index]]));
+    const order = next.filter((id) => byId.has(id));
+    roleKeys.current = order;
+    onChange({
+      ...project,
+      roles: order.flatMap((id) => {
+        const role = byId.get(id);
+        return role ? [role] : [];
+      }),
+    });
+  });
   const dirty = !sameProject(project, saved);
   const status =
-    project.published && dirty ? "на сайте · есть изменения" : project.published ? "на сайте" : "есть изменения";
+    project.published && dirty
+      ? tr(locale, "на сайте · есть изменения", "online · changes")
+      : project.published
+        ? tr(locale, "на сайте", "online")
+        : tr(locale, "есть изменения", "changes");
   const linkTaken = project.slug !== "" && taken.includes(project.slug);
 
   function changeName(name: string) {
@@ -634,20 +707,24 @@ function ProjectEditor({
     onChange(next);
   }
 
+  const bodyCap = Math.min(height ?? Number.POSITIVE_INFINITY, maxHeight);
+  const chrome = 34 + (dirty ? 48 : 0) + (failed ? 24 : 0);
+  const bodyMax = Math.max(120, bodyCap - chrome);
+
   return (
-    <section style={{ height, maxHeight }} className="relative flex min-h-0 w-full flex-col overflow-hidden rounded-2xl bg-white text-black">
-      <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${confirming ? "pointer-events-none blur-md" : ""}`}>
-      <div className="shrink-0 px-2 pt-2">
+    <section data-chrome="" className="relative w-full overflow-hidden rounded-2xl bg-white text-black">
+      <div className={confirming ? "pointer-events-none blur-md" : undefined}>
+      <div className="px-2 pt-2">
         <WindowTitle
           icon={<ProjectMark className="size-5 shrink-0" />}
-          title={projectName(project)}
+          title={tr(locale, "Редактор проекта", "Project editor")}
           action={
             <>
               <button
                 ref={menuButton}
                 type="button"
                 data-project-menu=""
-                aria-label="Ещё"
+                aria-label={tr(locale, "Ещё", "More")}
                 onClick={() => {
                   const box = menuButton.current?.getBoundingClientRect();
                   if (box) onMenu(box);
@@ -656,55 +733,51 @@ function ProjectEditor({
               >
                 <MenuDots />
               </button>
-              <button type="button" aria-label="Закрыть" onClick={onClose} className="flex size-5 shrink-0 items-center justify-center">
+              <button type="button" aria-label={tr(locale, "Закрыть", "Close")} onClick={onClose} className="flex size-5 shrink-0 items-center justify-center">
                 <PanelIcon name="x" className="size-5" />
               </button>
             </>
           }
         />
       </div>
-      <div className="mx-2 mt-1.5 flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0">
+      <div style={{ maxHeight: bodyMax }} className={`mt-1.5 flex flex-col gap-1.5 overflow-y-auto overscroll-y-contain px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 ${dirty ? "" : "pb-2"}`}>
         {project.published ? (
           <Row>
-            <span className={rowLabel}>Просмотр</span>
+            <span className={rowLabel}>{tr(locale, "Просмотр", "Preview")}</span>
             <Segment<AdminPreview>
               value={preview}
               onChange={onPreview}
               options={[
-                { id: "site", label: "На сайте" },
-                { id: "draft", label: "Черновик" },
+                { id: "site", label: tr(locale, "На сайте", "On site") },
+                { id: "draft", label: tr(locale, "Черновик", "Draft") },
               ]}
             />
           </Row>
         ) : null}
-        <EditorBlock title="Инфо">
-          <div className="overflow-hidden rounded-lg bg-black [&_[data-row]]:rounded-none">
-            <Row>
-              <span className={rowLabel}>Статус</span>
-              <span className="text-[14px] leading-4 text-white/50">{status}</span>
-            </Row>
-            <Row>
-              <ChangedName changed={saved != null && project.length !== saved.length} label="Показ" onReset={() => saved && onChange({ ...project, length: saved.length })} />
+        <EditorBlock title={tr(locale, "Инфо", "Info")} icon="file-text" note={status}>
+          <Sortable capsule className="[&_[data-row]]:rounded-none [&_[data-row]]:bg-transparent">
+            <Row key="display">
+              <ChangedName changed={saved != null && project.length !== saved.length} label={tr(locale, "Показ", "Display")} onReset={() => saved && onChange({ ...project, length: saved.length })} />
               <Segment<AdminLength>
                 value={project.length}
                 onChange={(length) => onChange({ ...project, length })}
                 options={[
-                  { id: "short", label: "Коротко" },
-                  { id: "full", label: "Полностью" },
+                  { id: "short", label: tr(locale, "Коротко", "Short") },
+                  { id: "full", label: tr(locale, "Полностью", "Full") },
                 ]}
               />
             </Row>
-            <Row>
-              <ChangedName changed={saved != null && project.name !== saved.name} label="Название" onReset={() => saved && onChange({ ...project, name: saved.name, slug: saved.slug })} />
+            <Row key="title">
+              <ChangedName changed={saved != null && project.name !== saved.name} label={tr(locale, "Название", "Title")} onReset={() => saved && onChange({ ...project, name: saved.name, slug: saved.slug })} />
               <input
                 value={project.name}
-                aria-label="Название"
+                aria-label={tr(locale, "Название", "Title")}
                 onChange={(event) => changeName(event.target.value)}
                 className="min-w-0 flex-1 bg-transparent text-right text-[14px] leading-4 text-white outline-none"
               />
             </Row>
-            <Row>
-              <ChangedName changed={saved != null && project.year !== saved.year} label="Год" onReset={() => saved && onChange({ ...project, year: saved.year })} />
+            <Row key="year">
+              <ChangedName changed={saved != null && project.year !== saved.year} label={tr(locale, "Год", "Year")} onReset={() => saved && onChange({ ...project, year: saved.year })} />
               <ValueField
                 value={project.year || "0"}
                 current={Number(project.year) || 0}
@@ -715,8 +788,9 @@ function ProjectEditor({
               />
             </Row>
             <TextField
-              label="Текст"
-              placeholder="Текст"
+              key="text"
+              label={tr(locale, "Текст", "Text")}
+              placeholder={tr(locale, "Текст", "Text")}
               plain
               value={project.text}
               rows={5}
@@ -724,27 +798,51 @@ function ProjectEditor({
               onReset={() => saved && onChange({ ...project, text: saved.text })}
               onChange={(text) => onChange({ ...project, text })}
             />
-          </div>
+          </Sortable>
         </EditorBlock>
         <EditorBlock
-          title="Участники"
+          title={tr(locale, "Участники", "People")}
+          icon="user-round"
           count={project.roles.length}
           changed={saved != null && JSON.stringify(project.roles) !== JSON.stringify(saved.roles)}
           onReset={() => saved && onChange({ ...project, roles: saved.roles })}
         >
-          {project.roles.map((role, index) => (
-            <RoleCard
-              key={index}
-              role={role}
-              catalog={catalog}
-              onCatalog={setCatalog}
-              onChange={(next) => onChange({ ...project, roles: project.roles.map((item, at) => (at === index ? next : item)) })}
-              onRemove={() => onChange({ ...project, roles: project.roles.filter((_, at) => at !== index) })}
-            />
-          ))}
+          {project.roles.length > 0 ? (
+            <div ref={roleDrag.listRef} className="relative flex flex-col gap-1.5">
+              {project.roles.map((role, index) => {
+                const id = roleIds[index] ?? "";
+                return (
+                  <div
+                    key={id}
+                    data-sort-id={id}
+                    onPointerDown={(event) => {
+                      if (event.button !== 0) return;
+                      const target = event.target;
+                      if (target instanceof Element && target.closest("button, input, textarea, a")) return;
+                      event.preventDefault();
+                      event.stopPropagation();
+                      roleDrag.onPointerDown(id, event);
+                    }}
+                  >
+                    <RoleCard
+                      role={role}
+                      catalog={catalog}
+                      onCatalog={setCatalog}
+                      onChange={(next) => onChange({ ...project, roles: project.roles.map((item, at) => (at === index ? next : item)) })}
+                      onRemove={() => {
+                        roleKeys.current.splice(index, 1);
+                        onChange({ ...project, roles: project.roles.filter((_, at) => at !== index) });
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+          {roleDrag.lift}
           <button
             type="button"
-            aria-label="Добавить участника"
+            aria-label={tr(locale, "Добавить участника", "Add a person")}
             onClick={() => onChange({ ...project, roles: [...project.roles, { name: "", labels: [] }] })}
             className={`relative flex w-full shrink-0 flex-col gap-1.5 rounded-lg p-1 text-black outline outline-1 -outline-offset-1 outline-dashed outline-black fine-hover:hover:bg-black fine-hover:hover:text-white fine-hover:hover:outline-solid ${HOVER}`}
           >
@@ -754,27 +852,42 @@ function ProjectEditor({
           </button>
         </EditorBlock>
         <EditorBlock
-          title="Загруженные фото"
+          title={tr(locale, "Загруженные фото", "Photos")}
+          icon="image"
           count={project.photos.length}
           changed={saved != null && JSON.stringify(project.photos) !== JSON.stringify(saved.photos)}
           onReset={() => saved && onChange({ ...project, photos: saved.photos })}
         >
           {project.photos.length > 0 ? (
-            <span className="flex flex-wrap items-start gap-2">
+            <div ref={photoDrag.listRef} className="relative flex flex-wrap items-start gap-2">
               {project.photos.map((photo, index) => (
-                <PhotoTile
+                <div
                   key={photo.id}
-                  photo={photo}
-                  cover={index === 0}
-                  onRemove={() => {
-                    if (photo.src?.startsWith("blob:")) URL.revokeObjectURL(photo.src);
-                    onChange({ ...project, photos: project.photos.filter((item) => item.id !== photo.id) });
+                  data-sort-id={photo.id}
+                  className="shrink-0"
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return;
+                    const target = event.target;
+                    if (target instanceof Element && target.closest("button")) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    photoDrag.onPointerDown(photo.id, event);
                   }}
-                  onCover={() => onChange({ ...project, photos: [photo, ...project.photos.filter((item) => item.id !== photo.id)] })}
-                />
+                >
+                  <PhotoTile
+                    photo={photo}
+                    cover={index === 0}
+                    onRemove={() => {
+                      if (photo.src?.startsWith("blob:")) URL.revokeObjectURL(photo.src);
+                      onChange({ ...project, photos: project.photos.filter((item) => item.id !== photo.id) });
+                    }}
+                    onCover={() => onChange({ ...project, photos: [photo, ...project.photos.filter((item) => item.id !== photo.id)] })}
+                  />
+                </div>
               ))}
-            </span>
+            </div>
           ) : null}
+          {photoDrag.lift}
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
@@ -787,11 +900,11 @@ function ProjectEditor({
                 () => setFailed(true),
               );
             }}
-            className={`relative h-20 w-full shrink-0 rounded border border-dashed border-black text-black fine-hover:hover:border-solid fine-hover:hover:bg-black fine-hover:hover:text-white ${HOVER}`}
+            className={`relative h-20 w-full shrink-0 rounded-lg border border-dashed border-black text-black fine-hover:hover:border-solid fine-hover:hover:bg-black fine-hover:hover:text-white ${HOVER}`}
           >
             <PanelIcon name="plus" className="absolute top-1/2 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2" />
             <span className="absolute top-[calc(50%+14px)] left-1/2 w-max max-w-[calc(100%-16px)] -translate-x-1/2 text-center text-[11px] leading-3 opacity-50">
-              Перетащите медиа или нажмите
+              {tr(locale, "Перетащите медиа или нажмите", "Drop media or click here")}
             </span>
           </button>
           <input
@@ -810,25 +923,33 @@ function ProjectEditor({
             }}
           />
         </EditorBlock>
-        <div className="h-2 shrink-0" />
       </div>
       {dirty ? (
         <div className="shrink-0 px-2 pt-2 pb-2">
           <AdminPublish
             busy={busy || linkTaken || project.slug === ""}
             onReset={() => saved && onChange(saved)}
+            onSave={() => {
+              if (linkTaken || project.slug === "") {
+                setFailed(true);
+                return;
+              }
+              setFailed(false);
+              onSave(project);
+            }}
             onPublish={() => {
               if (linkTaken || project.slug === "") {
                 setFailed(true);
                 return;
               }
               setFailed(false);
+              onPreview("site");
               onPublish({ ...project, published: true, status: undefined });
             }}
           />
         </div>
       ) : null}
-      {failed ? <p className="px-2 pb-2 text-[14px] leading-4 text-black/50">Не удалось сохранить</p> : null}
+      {failed ? <p className="px-2 pb-2 text-[14px] leading-4 text-black/50">{tr(locale, "Не удалось сохранить", "Couldn't save")}</p> : null}
       </div>
       {confirming ? <DeleteProjectDialog onCancel={onCancelDelete} onConfirm={onConfirmDelete} /> : null}
     </section>
@@ -856,7 +977,7 @@ function Gate({
   const hint = value.length > 0 ? null : error ? tr(locale, "Неверный код", "Wrong code") : tr(locale, "Введите код", "Enter the code");
 
   return (
-    <section data-admin-gate="" className="flex w-[300px] flex-col gap-1.5 rounded-2xl bg-white p-2 text-black">
+    <section data-chrome="" data-admin-gate="" className="flex w-[300px] flex-col gap-1.5 rounded-2xl bg-white p-2 text-black">
       <WindowTitle icon={<PanelIcon name="lock" className="size-5 shrink-0" />} title={tr(locale, "Вход", "Sign in")} />
       <CodeField
         key={attempt}
@@ -887,6 +1008,7 @@ export function AdminShell({
   home,
   savedCatalog,
   savedHome,
+  savedHidden,
   editing,
   preview,
   hidden,
@@ -902,11 +1024,13 @@ export function AdminShell({
   onAdd,
   onPublishOrder,
   onPublishProject,
+  onSaveProject,
   onPreview,
   onHide,
   onRemove,
   onOpenPage,
-  onClearRemoved,
+  onResetCatalog,
+  onResetHome,
 }: {
   signedIn: boolean;
   theme: "light" | "dark";
@@ -917,9 +1041,10 @@ export function AdminShell({
   home: readonly string[];
   savedCatalog: readonly string[];
   savedHome: readonly string[];
+  savedHidden: readonly string[];
   editing: string | null;
   preview: AdminPreview;
-  /** Ids kept in the list and off the public site. */
+  /** Ids hidden on the preview. The public page reads `savedHidden`. */
   hidden: readonly string[];
   /** Ids marked for deletion until the list is published. */
   removed: readonly string[];
@@ -935,18 +1060,19 @@ export function AdminShell({
   onAdd: () => void;
   onPublishOrder: () => void;
   onPublishProject: (next: AdminProject) => void;
+  onSaveProject: (next: AdminProject) => void;
   onPreview: (mode: AdminPreview) => void;
   onHide: (id: string, hidden: boolean) => void;
   onRemove: (id: string) => void;
   onOpenPage: (id: string) => void;
-  onClearRemoved: () => void;
+  onResetCatalog: () => void;
+  onResetHome: () => void;
 }) {
   const [dockAnchor, setDockAnchor] = useState<DockAnchor | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gateOpen, setGateOpen] = useState(true);
   const [listOpen, setListOpen] = useState(true);
   const [pagesOpen, setPagesOpen] = useState(false);
-  const [homeOpen, setHomeOpen] = useState(true);
   const [pageClosed, setPageClosed] = useState<ReadonlySet<string>>(() => new Set(["page"]));
   const [placeEpoch, setPlaceEpoch] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -955,13 +1081,15 @@ export function AdminShell({
   const [editorBox, setEditorBox] = useState<{ width: number; height?: number }>({ width: 300 });
   const [menu, setMenu] = useState<{ id: string; top: number; left: number; hit: MenuBox; fromRow: boolean } | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [dockHidden, setDockHidden] = useState(false);
   const room = panelHeightCap(dockAnchor);
   const tt = (ru: string, en: string) => (locale === "en" ? en : ru);
-  const catalogDirty = !samePanelRowOrder(catalog, savedCatalog) || removed.length > 0;
-  const homeDirty = !samePanelRowOrder(home, savedHome) || removed.length > 0;
+  const listDirty = !samePanelRowOrder(hidden, savedHidden) || removed.length > 0;
+  const catalogDirty = !samePanelRowOrder(catalog, savedCatalog) || listDirty;
+  const homeDirty = !samePanelRowOrder(home, savedHome) || listDirty;
 
   function openMenu(id: string, box: MenuBox, align: "cursor" | "button") {
-    const next = { id, hit: box, fromRow: align === "cursor", ...placeMenu(box, align, adminMenuItems(hidden.includes(id), align === "cursor").length) };
+    const next = { id, hit: box, fromRow: align === "cursor", ...placeMenu(box, align, align === "cursor" ? 4 : 3) };
     setMenu((current) => (align === "button" && current?.id === id ? null : next));
   }
 
@@ -974,6 +1102,20 @@ export function AdminShell({
   const project = projects.find((item) => item.id === editing) ?? null;
   const saved = savedProjects.find((item) => item.id === editing);
   const taken = projects.filter((item) => item.id !== editing).map((item) => item.slug);
+
+  function toggleDock() {
+    const next = !dockHidden;
+    setDockHidden(next);
+    if (!next) return;
+    setSettingsOpen(false);
+    setPagesOpen(false);
+    setListOpen(false);
+    setGateOpen(false);
+    setMenu(null);
+    setConfirmId(null);
+    onEditing(null);
+  }
+  useHideDockShortcut(toggleDock);
 
   function submit(code: string) {
     if (code.length < 6) {
@@ -993,8 +1135,8 @@ export function AdminShell({
     <PanelLocale.Provider value={locale}>
       <KitTheme theme={theme}>
         <DockAnchorContext.Provider value={dockAnchor}>
-          <ScreenDock onAnchor={setDockAnchor}>
-            <DockButton name="log-out" label="Выйти" onClick={onLeave} />
+          <ScreenDock onAnchor={setDockAnchor} hidden={dockHidden}>
+            <DockButton name="log-out" label={tt("Выйти", "Sign out")} onClick={onLeave} />
             <span className="h-4 w-0.5 rounded-full bg-black/50" />
             <DockButton
               name="settings"
@@ -1010,7 +1152,7 @@ export function AdminShell({
                   active={pagesOpen}
                   onClick={() => setPagesOpen((open) => !open)}
                 />
-                <DockButton name="folder" label="Проекты" active={listOpen} onClick={() => setListOpen((open) => !open)} />
+                <DockButton name="folder" label={tt("Проекты", "Projects")} active={listOpen} onClick={() => setListOpen((open) => !open)} />
               </>
             ) : (
               <DockButton name="lock" label={tt("Вход", "Sign in")} active={gateOpen} onClick={() => setGateOpen((open) => !open)} />
@@ -1019,10 +1161,10 @@ export function AdminShell({
           <DockedWindows>
             <FloatWindow resetKey={placeEpoch} hidden={signedIn ? !listOpen : !gateOpen}>
               {signedIn ? (
-                <section className="flex w-[300px] flex-col gap-1.5 rounded-2xl bg-white p-2 text-black">
+                <section data-chrome="" className="flex w-[300px] flex-col gap-1.5 rounded-2xl bg-white p-2 text-black">
                   <WindowTitle
                     icon={<PanelIcon name="folder" className="size-5 shrink-0" />}
-                    title="Проекты"
+                    title={tt("Проекты", "Projects")}
                     action={
                       <button type="button" aria-label={tt("Добавить проект", "Add project")} onClick={onAdd} className="flex size-5 shrink-0 items-center justify-center">
                         <PanelIcon name="plus" className="size-5" />
@@ -1034,11 +1176,13 @@ export function AdminShell({
                     projects={projects}
                     hidden={hidden}
                     removed={removed}
+                    line="status"
+                    savedProjects={savedProjects}
                     onOrder={onCatalog}
                     onOpen={onEditing}
                     onMenu={(id, x, y) => openMenu(id, { left: x, right: x, top: y, bottom: y }, "cursor")}
                   />
-                  {catalogDirty ? <AdminPublish busy={busy} onReset={() => { onCatalog([...savedCatalog]); onClearRemoved(); }} onPublish={() => { setBusy(true); onPublishOrder(); setBusy(false); }} /> : null}
+                  {catalogDirty ? <AdminPublish busy={busy} onReset={onResetCatalog} onPublish={() => { setBusy(true); onPublishOrder(); setBusy(false); }} /> : null}
                 </section>
               ) : (
                 <Gate attempt={attempt} error={error} locale={locale} onSubmit={submit} />
@@ -1047,7 +1191,7 @@ export function AdminShell({
             <FloatWindow
               resetKey={placeEpoch}
               hidden={!signedIn || !project}
-              style={{ width: editorBox.width, height: editorBox.height == null ? undefined : Math.min(editorBox.height, room), maxHeight: room }}
+              style={{ width: editorBox.width }}
               resizable={{
                 minWidth: 300,
                 maxWidth: 560,
@@ -1069,10 +1213,14 @@ export function AdminShell({
                     height={editorBox.height == null ? undefined : Math.min(editorBox.height, room)}
                     maxHeight={room}
                     confirming={confirmId === project.id}
-                    onChange={onProject}
+                    onChange={(next) => {
+                      onProject(next);
+                      if (!sameProject(next, saved)) onPreview("draft");
+                    }}
                     onClose={() => onEditing(null)}
                     onMenu={(box) => openMenu(project.id, box, "button")}
                     onPreview={onPreview}
+                    onSave={onSaveProject}
                     onCancelDelete={() => setConfirmId(null)}
                     onConfirmDelete={confirmDelete}
                     onPublish={(next) => {
@@ -1086,46 +1234,38 @@ export function AdminShell({
             </FloatWindow>
             <FloatWindow resetKey={placeEpoch} hidden={!signedIn || !pagesOpen}>
               <Pop open={pagesOpen && signedIn}>
-                <section className="flex max-h-[calc(100vh-80px)] w-[308px] flex-col gap-2 rounded-2xl bg-white p-2 text-black">
+                <section data-chrome="" className="flex max-h-[calc(100vh-80px)] w-[308px] flex-col gap-2 rounded-2xl bg-white p-2 text-black">
                   <WindowTitle icon={<PanelIcon name="sliders-horizontal" className="size-5 shrink-0" />} title={tt("Страницы", "Pages")} />
-                  <div className="flex min-h-0 flex-col overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    <button type="button" onClick={() => setHomeOpen((open) => !open)} className="flex h-4 w-full items-center justify-between text-left">
-                      <span className="text-[14px] leading-4">{tt("Главная", "Home")}</span>
-                      <PanelIcon name={homeOpen ? "chevron-up" : "chevron-down"} className="size-5" />
-                    </button>
-                    {homeOpen ? (
-                      <div className="mt-1.5">
-                        <AdminProjectList
-                          order={home}
-                          projects={projects}
-                          hidden={hidden}
-                          removed={removed}
-                          cue={false}
-                          onOrder={onHome}
-                          onMenu={(id, x, y) => openMenu(id, { left: x, right: x, top: y, bottom: y }, "cursor")}
-                        />
-                      </div>
-                    ) : null}
-                    <div className="mt-1.5">
-                      <SectionFoldContext.Provider
-                        value={{
-                          closed: pageClosed,
-                          toggle: (id) =>
-                            setPageClosed((current) => {
-                              const next = new Set(current);
-                              if (next.has(id)) next.delete(id);
-                              else next.add(id);
-                              return next;
-                            }),
-                        }}
-                      >
-                        <Section foldId="page" title="Страница">{null}</Section>
-                      </SectionFoldContext.Provider>
-                    </div>
+                  <div className="-ml-2 flex min-h-0 w-[calc(100%+8px)] flex-col gap-1.5 overflow-y-auto pl-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <Section title={tt("Главная", "Home")}>
+                      <AdminProjectList
+                        order={home}
+                        projects={projects}
+                        hidden={hidden}
+                        removed={removed}
+                        cue={false}
+                        onOrder={onHome}
+                        onMenu={(id, x, y) => openMenu(id, { left: x, right: x, top: y, bottom: y }, "cursor")}
+                      />
+                    </Section>
+                    <SectionFoldContext.Provider
+                      value={{
+                        closed: pageClosed,
+                        toggle: (id) =>
+                          setPageClosed((current) => {
+                            const next = new Set(current);
+                            if (next.has(id)) next.delete(id);
+                            else next.add(id);
+                            return next;
+                          }),
+                      }}
+                    >
+                      <Section foldId="page" title={tt("Страница", "Page")}>{null}</Section>
+                    </SectionFoldContext.Provider>
                   </div>
                   {homeDirty ? (
                     <div className="shrink-0">
-                      <AdminPublish busy={busy} onReset={() => { onHome([...savedHome]); onClearRemoved(); }} onPublish={() => { setBusy(true); onPublishOrder(); setBusy(false); }} />
+                      <AdminPublish busy={busy} onReset={onResetHome} onPublish={() => { setBusy(true); onPublishOrder(); setBusy(false); }} />
                     </div>
                   ) : null}
                 </section>
@@ -1133,7 +1273,9 @@ export function AdminShell({
             </FloatWindow>
             <FloatWindow resetKey={placeEpoch}>
               <Pop open={settingsOpen}>
-                <section data-chrome="" className="flex w-[296px] shrink-0 flex-col gap-2 rounded-2xl bg-white p-2 text-black">
+                <section data-chrome="" className="flex w-[296px] shrink-0 flex-col rounded-2xl bg-white p-2 text-black">
+                  <WindowTitle icon={<PanelIcon name="settings" className="size-5 shrink-0" />} title={tt("Настройки панели", "Panel settings")} note={PANEL_VERSION} />
+                  <div className="mt-1.5 flex flex-col gap-2">
                   <Section title={tt("Внешний вид", "Appearance")} icon="contrast">
                     <Row>
                       <span className={rowLabel}>{tt("Язык", "Language")}</span>
@@ -1167,12 +1309,10 @@ export function AdminShell({
                   <Section title={tt("Хоткеи", "Hotkeys")} icon="keyboard">
                     <Row>
                       <span className={rowLabel}>{tt("Скрыть бар", "Hide bar")}</span>
-                      <span className="flex items-center gap-1">
-                        <KeyCap><CommandMark /></KeyCap>
-                        <KeyCap>\</KeyCap>
-                      </span>
+                      <HideDockKeys />
                     </Row>
                   </Section>
+                  </div>
                 </section>
               </Pop>
             </FloatWindow>
@@ -1193,7 +1333,7 @@ export function AdminShell({
           ) : null}
           {confirmId && confirmId !== editing
             ? createPortal(
-                <div className="fixed inset-0 z-[130]">
+                <div data-chrome="" className="fixed inset-0 z-[130]">
                   <DeleteProjectDialog onCancel={() => setConfirmId(null)} onConfirm={confirmDelete} />
                 </div>,
                 document.body,

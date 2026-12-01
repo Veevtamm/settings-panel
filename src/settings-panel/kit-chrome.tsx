@@ -26,10 +26,11 @@ import {
   type DockCorner,
 } from "./chrome";
 import { projectPoint, rubberBand, springTo, trackVelocity } from "./gesture";
-import { tx } from "./locale";
+import { tx, isAppleKeyboard } from "./locale";
 import { panelPopClassName, panelPopStyle } from "./motion-ui";
 import { useDeferredMount } from "./row";
 import { useRowOrderDrag } from "./row-order-drag";
+import { isHideDockKey } from "../lib/hotkeys";
 
 export function trimNum(value: number) {
   return String(Math.round(value * 1000) / 1000);
@@ -77,7 +78,6 @@ export function panelHeightCap(anchor: DockAnchor | null) {
   const vh = typeof window === "undefined" ? 800 : window.innerHeight;
   const bottom = typeof document === "undefined" ? DOCK_INSET : dockBottomInset();
   if (!anchor) return Math.max(NEW_PANEL_H_MIN, vh - DOCK_INSET - bottom);
-  // A top dock leaves the page bar under the window. A bottom dock already sits above it.
   const max = anchor.corner.startsWith("bottom")
     ? anchor.y - 8 - DOCK_INSET
     : vh - (anchor.y + anchor.h + 8) - bottom;
@@ -223,7 +223,7 @@ export function RowHint({ text, children }: { text: string; children: ReactNode 
   );
 }
 
-function DragGrip({ className = "-left-2" }: { className?: string }) {
+export function DragGrip({ className = "-left-2" }: { className?: string }) {
   const sort = useContext(startSort);
   const locale = useContext(PanelLocale);
   if (!sort) return null;
@@ -244,9 +244,9 @@ function DragGrip({ className = "-left-2" }: { className?: string }) {
       }}
     >
       <span className="hidden flex-col gap-[3px] group-hover/grip:flex">
-        <i className="size-0.5 rounded-full bg-black" />
-        <i className="size-0.5 rounded-full bg-black" />
-        <i className="size-0.5 rounded-full bg-black" />
+        <i className="size-1 rounded-full bg-black" />
+        <i className="size-1 rounded-full bg-black" />
+        <i className="size-1 rounded-full bg-black" />
       </span>
     </span>
   );
@@ -378,7 +378,7 @@ export function FloatWindow({
     const el = ref.current;
     const target = event.target;
     if (!el || !(target instanceof Element)) return;
-    if (target.closest("button, input, textarea, a, [data-plot], [data-row], [data-resize], [role='slider'], [data-color-drag]")) return;
+    if (target.closest("button, input, textarea, a, [data-plot], [data-row], [data-sort-id], [data-grip], [data-resize], [role='slider'], [data-color-drag]")) return;
     flight.current?.stop();
     flight.current = null;
     const rect = el.getBoundingClientRect();
@@ -471,7 +471,6 @@ export function FloatWindow({
     const minW = resizable.minWidth;
     const maxW = resizable.maxWidth;
     const minH = resizable.minHeight;
-    // Beside the page bar the window can use the free edge. Over it, keep the cap.
     const maxH = bottom === DOCK_INSET ? room : Math.min(resizable.maxHeight, room);
     const speed = trackVelocity();
     speed.sample(startW, startH);
@@ -685,6 +684,27 @@ export const SectionFoldContext = createContext<{
   toggle: (id: string) => void;
 } | null>(null);
 
+export function WindowTitle({
+  icon,
+  title,
+  note,
+  action,
+}: {
+  icon: ReactNode;
+  title: string;
+  note?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex h-5 items-center gap-1">
+      {icon}
+      <span className="min-w-0 flex-1 truncate text-[14px] leading-4">{title}</span>
+      {note != null ? <span className="shrink-0 text-[11px] leading-3 tabular-nums text-black/50">{note}</span> : null}
+      {action}
+    </div>
+  );
+}
+
 export function ParametersPanel({
   title,
   canCollapse,
@@ -747,6 +767,7 @@ export function Section({
 }) {
   const locale = useContext(PanelLocale);
   const fold = useContext(SectionFoldContext);
+  const sort = useContext(startSort);
   const reduce = usePrefersReducedMotion();
   const [localOpen, setLocalOpen] = useState(true);
   const open = fold && foldId ? !fold.closed.has(foldId) : localOpen;
@@ -758,7 +779,7 @@ export function Section({
 
   return (
     <div className="flex flex-col" data-section={title} data-changed={changed ? "true" : "false"}>
-      <div className="relative -ml-2 flex h-4 w-[calc(100%+8px)] items-center pl-3 pr-1 text-black">
+      <div className={`relative -ml-2 flex h-4 w-[calc(100%+8px)] items-center pr-1 text-black ${sort ? "pl-3" : "pl-2"}`}>
         <DragGrip className="left-0" />
         <button type="button" onClick={toggleOpen} className="flex min-w-0 flex-1 items-center gap-1 text-left">
           {icon ? <PanelIcon name={icon} className="size-5" /> : null}
@@ -905,7 +926,17 @@ function dockBottomInset(span?: { left: number; right: number }) {
   );
 }
 
-export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode; toast?: ReactNode; onAnchor: (anchor: DockAnchor) => void }) {
+export function ScreenDock({
+  children,
+  toast,
+  onAnchor,
+  hidden = false,
+}: {
+  children: ReactNode;
+  toast?: ReactNode;
+  onAnchor: (anchor: DockAnchor) => void;
+  hidden?: boolean;
+}) {
   const barRef = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const draggingRef = useRef(false);
@@ -955,7 +986,6 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
       const at = cornerRef.current;
       const inset = dockBottomInset();
       const next = dockPosForCorner(at, w, window.innerWidth, window.innerHeight, h, inset);
-      if (at.endsWith("center")) next.x = Math.max(DOCK_INSET, (window.innerWidth - w) / 2);
       return { x: next.x, y: next.y, w, h, at };
     };
     const publish = (box: DockBox) => {
@@ -966,9 +996,8 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
       const box = measure();
       if (box) publish(box);
     };
-    // Paint the centered bar immediately. React state waits until the size
-    // stops changing, so a width transition cannot commit on every frame.
-    const placeSettled = () => {
+    const dockStateSettleMs = 48;
+    const paintThenCommit = () => {
       const box = measure();
       if (!box || (published && sameBox(published, box))) return;
       paint(box.x, box.y, box.w, box.h, box.at);
@@ -978,20 +1007,20 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
         if (draggingRef.current || !pending) return;
         if (published && sameBox(published, pending)) return;
         publish(pending);
-      }, 48);
+      }, dockStateSettleMs);
     };
     placeNow();
     setPlaced(true);
     const bar = barRef.current;
-    const observer = new ResizeObserver(placeSettled);
+    const observer = new ResizeObserver(paintThenCommit);
     if (bar) observer.observe(bar);
     const pageBar = document.querySelector("[data-page-bar]");
     if (pageBar) observer.observe(pageBar);
-    window.addEventListener("resize", placeSettled);
+    window.addEventListener("resize", paintThenCommit);
     return () => {
       window.clearTimeout(commitTimer);
       observer.disconnect();
-      window.removeEventListener("resize", placeSettled);
+      window.removeEventListener("resize", paintThenCommit);
     };
   }, []);
 
@@ -1010,7 +1039,6 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
     const inset = dockBottomInset();
     const next = nearestDockCorner(aimed.x, aimed.y, w, window.innerWidth, window.innerHeight, h, inset);
     const snapped = dockPosForCorner(next, w, window.innerWidth, window.innerHeight, h, inset);
-    if (next.endsWith("center")) snapped.x = Math.max(DOCK_INSET, (window.innerWidth - w) / 2);
     cornerRef.current = next;
     draggingRef.current = true;
     const finish = () => {
@@ -1090,13 +1118,14 @@ export function ScreenDock({ children, toast, onAnchor }: { children: ReactNode;
       ref={barRef}
       data-chrome=""
       data-dock-bar=""
+      aria-hidden={hidden || undefined}
       {...surfaceAttrs(theme)}
-      className={`fixed z-[100] flex h-9 touch-none items-center gap-1 rounded-lg bg-white p-1 ${dragging ? "cursor-grabbing select-none" : "cursor-grab"}`}
+      className={`fixed z-[100] flex h-9 touch-none items-center gap-1 rounded-lg bg-white p-1 ${hidden ? "pointer-events-none" : ""} ${dragging ? "cursor-grabbing select-none" : "cursor-grab"}`}
       style={{
         ...arealType,
         top: 0,
         left: 0,
-        visibility: placed ? "visible" : "hidden",
+        visibility: placed && !hidden ? "visible" : "hidden",
       }}
       onPointerDown={onPointerDown}
       onClickCapture={(event) => {
@@ -1163,10 +1192,38 @@ export function CommandMark() {
 
 export function KeyCap({ children }: { children: ReactNode }) {
   return (
-    <span className="pointer-events-none flex size-6 items-center justify-center rounded text-[14px] leading-none text-white opacity-50 inset-ring inset-ring-white">
+    <span className="pointer-events-none flex h-6 min-w-6 items-center justify-center rounded px-1 text-[14px] leading-none text-white opacity-50 inset-ring inset-ring-white">
       {children}
     </span>
   );
+}
+
+export function HideDockKeys() {
+  const apple = isAppleKeyboard();
+  return (
+    <span className="flex items-center gap-1">
+      <KeyCap>{apple ? <CommandMark /> : "Ctrl"}</KeyCap>
+      <KeyCap>\</KeyCap>
+    </span>
+  );
+}
+
+export function useHideDockShortcut(onToggle: () => void, enabled = true) {
+  const toggleRef = useRef(onToggle);
+  toggleRef.current = onToggle;
+  useEffect(() => {
+    if (!enabled) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.repeat || event.altKey || event.shiftKey) return;
+      const apple = isAppleKeyboard();
+      const chord = apple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+      if (!chord || !isHideDockKey(event)) return;
+      event.preventDefault();
+      toggleRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [enabled]);
 }
 
 export function StepMark({ kind }: { kind: "plus" | "minus" }) {
@@ -1307,10 +1364,13 @@ export function Track({
   const bar = handle === "bar";
   const handleSize = bar ? 4 : 18;
   const inset = 3;
+  const barHandleInset = 2;
+  const barHandleTravel = barHandleInset * 2 + handleSize;
   const travel = `100% - ${handleSize + inset * 2}px`;
-  // Bar: tick and handle centers sit 4px in from the inner edges (Figma New / Range).
   const handleLeft = (ratio: number) =>
-    bar ? `calc(2px + (100% - 8px) * ${ratio})` : `calc(${inset}px + (${travel}) * ${ratio})`;
+    bar
+      ? `calc(${barHandleInset}px + (100% - ${barHandleTravel}px) * ${ratio})`
+      : `calc(${inset}px + (${travel}) * ${ratio})`;
   const startRef = useRef(start);
   const endRef = useRef(end);
   const startHandle = useRef<HTMLSpanElement>(null);
@@ -1564,14 +1624,10 @@ export function Segment<T extends string>({
     if (!button || !parent) return;
     const parentBox = parent.getBoundingClientRect();
     const buttonBox = button.getBoundingClientRect();
-    let left = buttonBox.left - parentBox.left;
-    let width = buttonBox.width;
-    if (index === 0) {
-      left += 1;
-      width -= 1;
-    }
-    if (index === options.length - 1) width -= 1;
-    const next = { left, width: Math.max(0, width) };
+    const next = {
+      left: buttonBox.left - parentBox.left,
+      width: buttonBox.width,
+    };
     setThumb((current) =>
       current && Math.abs(current.left - next.left) < 0.5 && Math.abs(current.width - next.width) < 0.5
         ? current
@@ -1600,12 +1656,12 @@ export function Segment<T extends string>({
   }, []);
 
   return (
-    <span ref={root} className="relative flex h-6 shrink-0 overflow-hidden rounded inset-ring inset-ring-white text-[14px] whitespace-nowrap">
+    <span ref={root} data-segment="" className="relative flex h-6 shrink-0 overflow-hidden rounded inset-ring inset-ring-white text-[14px] whitespace-nowrap">
       {thumb ? (
         <span
           ref={thumbEl}
           aria-hidden
-          className="pointer-events-none absolute top-px left-0 h-[calc(100%-2px)] rounded-[3px] bg-white motion-reduce:transition-none"
+          className="pointer-events-none absolute inset-y-0 left-0 bg-white motion-reduce:transition-none"
           style={{
             width: thumb.width,
             transformOrigin: "left center",

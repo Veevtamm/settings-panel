@@ -1,4 +1,3 @@
-/** One bar on the new timeline. Columns are 1–6, so six slots stay in settings. */
 export const BAR_SLOTS = 6;
 
 export type BarClip = { start: number; duration: number };

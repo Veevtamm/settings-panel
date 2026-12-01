@@ -34,6 +34,37 @@ export function samePanelRowOrder(a: readonly string[], b: readonly string[]) {
 
 export type PanelRowBox = { id: string; top: number; bottom: number };
 
+export type PanelTileBox = {
+  id: string;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
+
+/** Index of the tile under the pointer, in the list before the dragged tile is removed. */
+export function panelWrapSlot(
+  tiles: readonly PanelTileBox[],
+  movingId: string,
+  x: number,
+  y: number,
+): { index: number } | null {
+  let bestIndex = -1;
+  let bestDist = Infinity;
+  for (let index = 0; index < tiles.length; index += 1) {
+    const tile = tiles[index];
+    const dx = x < tile.left ? tile.left - x : x > tile.right ? x - tile.right : 0;
+    const dy = y < tile.top ? tile.top - y : y > tile.bottom ? y - tile.bottom : 0;
+    const dist = dx * dx + dy * dy;
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestIndex = index;
+    }
+  }
+  if (bestIndex < 0 || tiles[bestIndex].id === movingId) return null;
+  return { index: bestIndex };
+}
+
 /** Drop index is among the rows left after the dragged one is taken out. */
 export function panelRowSlot(
   rows: readonly PanelRowBox[],

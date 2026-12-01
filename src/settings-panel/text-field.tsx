@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ChangedName, rowLabel } from "./kit-chrome";
+import { ChangedName, DragGrip, rowLabel } from "./kit-chrome";
 
 const ink = "text-[14px] leading-4 text-white outline-none placeholder:text-white/50";
 
@@ -124,6 +124,7 @@ export function TextField({
   if (!expanded) {
     return (
       <div ref={rootRef} className={`group/row relative flex h-8 w-full items-center gap-2 px-1 text-[14px] leading-none text-white ${shell}`}>
+        <DragGrip />
         {probe}
         {name}
         <input
@@ -146,6 +147,7 @@ export function TextField({
 
   return (
     <div ref={rootRef} className={`relative w-full text-white ${shell}`}>
+      <DragGrip />
       {probe}
       <div className="group/row flex h-8 items-center justify-between gap-2 px-1 text-[14px] leading-none">
         {name}

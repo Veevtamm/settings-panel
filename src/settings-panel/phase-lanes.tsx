@@ -516,7 +516,6 @@ export function PhaseLanes({
     if (hover != null) setNearEdge(edgeNear(hover, event.clientX));
   }
 
-  /** Drag step from a window pointermove; the drag lives on `window`, not on pointer capture. */
   function moveDrag(clientX: number) {
     const current = dragRef.current;
     if (!current) return;

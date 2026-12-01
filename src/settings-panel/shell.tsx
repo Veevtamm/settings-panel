@@ -36,6 +36,7 @@ function SettingsPanelImpl<TSettings>({
   sceneIcon,
   enabled = true,
   hideBelow,
+  hideShortcut = true,
 }: SettingsPanelProps<TSettings>) {
   useEffect(() => {
     reportSettingsSchemaLint(
@@ -77,6 +78,7 @@ function SettingsPanelImpl<TSettings>({
       curveSectionIcon={curveSectionIcon}
       dockExtra={dockExtra}
       sceneIcon={sceneIcon}
+      hideShortcut={hideShortcut}
     />
   );
 }

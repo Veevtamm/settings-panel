@@ -47,8 +47,8 @@ function readEntry(name: string, entry: ParamEntry, raw: Raw, out: Raw) {
     case "number": {
       const value = raw[name];
       if (!finite(value)) return;
-      // Scrub rows widen their track for typed values past `max`.
-      out[name] = clamp(value, entry.min, entry.scrub ? Infinity : entry.max);
+      const ceiling = entry.scrub ? Number.POSITIVE_INFINITY : entry.max;
+      out[name] = clamp(value, entry.min, ceiling);
       return;
     }
     case "toggle":
