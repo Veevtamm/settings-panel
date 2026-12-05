@@ -59,7 +59,7 @@ function IconButton({
   );
 }
 
-export function ForkTimeline({
+export function TimelineWindow({
   open,
   reduceMotion,
   theme,
@@ -108,10 +108,15 @@ export function ForkTimeline({
     laneRows.set(index, laneRows.size);
   }
   const rowTop = (index: number) => (lanes ? 26 + (laneRows.get(index) ?? 0) * 24 : 26);
+  const settle = reduceMotion
+    ? undefined
+    : "transition-[height] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none";
   const loop = useRef(false);
   const playing = useRef(state.playing);
   const plate = useRef<HTMLDivElement>(null);
   const [lanes, setLanes] = useState(false);
+  const plateHeight = lanes ? 22 + Math.max(laneRows.size, 1) * 24 : 46;
+  const [dragging, setDragging] = useState<number | null>(null);
   const [durationDraft, setDurationDraft] = useState<{ index: number; text: string } | null>(null);
   const skipDurationCommit = useRef(false);
   const copy =
@@ -245,12 +250,14 @@ export function ForkTimeline({
     event.preventDefault();
     event.stopPropagation();
     dragKind.current = { kind, index, grab };
+    setDragging(kind === "head" ? null : index);
     dragStop.current?.();
     dragStop.current = bindPointerDrag(event.pointerId, {
       onMove: (pointer) => moveDrag.current(pointer),
       onEnd: () => {
         dragKind.current = null;
         dragStop.current = null;
+        setDragging(null);
       },
     });
   }
@@ -325,8 +332,8 @@ export function ForkTimeline({
       <div className="contents">
       <div
         ref={plate}
-        className="relative"
-        style={{ height: lanes ? 22 + Math.max(laneRows.size, 1) * 24 : 46 }}
+        className={cn("relative", settle)}
+        style={{ height: plateHeight }}
         onPointerDown={seekAt}
       >
         {Array.from({ length: tickCount + 1 }, (_, index) => {
@@ -395,7 +402,10 @@ export function ForkTimeline({
                   ),
                 );
               }}
-              className="absolute h-5 appearance-none border border-dashed border-white bg-transparent p-0"
+              className={cn(
+                "absolute h-5 appearance-none border border-dashed border-white bg-transparent p-0",
+                reduceMotion ? undefined : "transition-[top,left,width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+              )}
               style={{
                 top: rowTop(index),
                 left: `${(part.start / scale) * 100}%`,
@@ -415,7 +425,12 @@ export function ForkTimeline({
           return (
             <div
               key={segment.id ?? index}
-              className="group/clip absolute flex h-5 cursor-grab touch-none items-center justify-between gap-1 overflow-hidden rounded bg-white/30 px-2 active:cursor-grabbing"
+              className={cn(
+                "group/clip absolute flex h-5 cursor-grab touch-none items-center justify-between gap-1 overflow-hidden rounded bg-white/30 px-2 active:cursor-grabbing",
+                reduceMotion || dragging === index
+                  ? undefined
+                  : "transition-[top,left,width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+              )}
               style={{
                 top: rowTop(index),
                 left: `${(clip.start / scale) * 100}%`,
@@ -520,8 +535,8 @@ export function ForkTimeline({
         })}
         <span
           aria-hidden
-          className="pointer-events-none absolute top-[14px] w-px bg-white"
-          style={{ left: `${state.q * 100}%`, height: lanes ? 8 + Math.max(laneRows.size, 1) * 24 : 32 }}
+          className={cn("pointer-events-none absolute top-[14px] w-px bg-white", settle)}
+          style={{ left: `${state.q * 100}%`, height: plateHeight - 14 }}
         />
         <button
           ref={head}

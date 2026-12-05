@@ -9,7 +9,7 @@ import { dangerTextClass, rowLabel } from "../src/settings-panel/kit-chrome";
 import { SectionCollapse } from "../src/settings-panel/row";
 import { usePrefersReducedMotion } from "../src/lib/prefers-reduced-motion";
 import { TransitionPlayer } from "../src/lib/transition-player";
-import { ForkTimeline } from "../src/settings-panel/fork-timeline";
+import { TimelineWindow } from "../src/settings-panel/timeline-window";
 import type { PlayerSegment } from "../src/settings-panel/player";
 import { ProjectMenu, projectMenuItems } from "../src/settings-panel/project-menu";
 import { ProjectRow } from "../src/settings-panel/project-row";
@@ -837,7 +837,7 @@ function TimelineSpecimen() {
   useEffect(() => () => player.dispose(), [player]);
   const [segments, setSegments] = useState(KIT_CLIPS);
   return (
-    <ForkTimeline
+    <TimelineWindow
       frame
       open
       reduceMotion={reduce}

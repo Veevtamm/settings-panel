@@ -1,6 +1,13 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.9"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.0"`. Without `#tag` npm takes `main`.
+
+## 0.5.0
+
+### Changed
+
+- A clip eases into a new position and length. The plate grows and shrinks with the rows. Dragging still follows the pointer.
+- The timeline window is no longer named Fork.
 
 ## 0.4.9
 

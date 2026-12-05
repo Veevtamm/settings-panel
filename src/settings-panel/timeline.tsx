@@ -22,7 +22,7 @@ import {
   newDockButtonClass,
   type DockCorner,
 } from "./chrome";
-import { ForkTimeline } from "./fork-timeline";
+import { TimelineWindow } from "./timeline-window";
 import { isPanelInstant } from "./panel-instant";
 import { PANEL_COPY, tx, type PanelLocale } from "./locale";
 import { DockBarTips } from "./dock";
@@ -221,7 +221,7 @@ function TimelineDock(props: TimelineDockProps) {
         </div>
       ) : null}
       {surfaceMounted ? (
-        <ForkTimeline
+        <TimelineWindow
           open={open}
           reduceMotion={reduceMotion}
           theme={theme}
