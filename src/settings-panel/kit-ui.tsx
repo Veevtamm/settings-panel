@@ -321,6 +321,8 @@ function splitWhiskers(points: Point[], handles: AxisHandle[], index: number, fr
 const VOID = "var(--color-black)";
 const SILVER = "var(--color-white)";
 /** Picture of the speed curve. Not a chrome role, so it stays off the class list. */
+const NO_MOTION_TARGETS: readonly string[] = [];
+const MOTION_MODES = ["easing", "physics"] as const;
 const SPEED = "rgb(232 162 60)";
 const PLOT_BOX = 240;
 const FRAME_STRIP = 14;
@@ -546,9 +548,9 @@ export function MotionWindow({
   spring,
   onSpring,
   target,
-  targets = [],
+  targets = NO_MOTION_TARGETS,
   onTarget,
-  modes = ["easing", "physics"],
+  modes = MOTION_MODES,
   bare = false,
 }: {
   type: "easing" | "physics";
@@ -1052,7 +1054,7 @@ export function AxisWindow({
   style,
   onStyle,
   target,
-  targets = [],
+  targets = NO_MOTION_TARGETS,
   onTarget,
   /** Page axes travel downward. The plot turns so that path is vertical. */
   turned = false,

@@ -30,19 +30,19 @@
 
 | Слой | Решение |
 |------|---------|
-| Kind | React 19 library (client components), TypeScript |
+| Kind | React 19 library (client components), TypeScript 7 |
 | Styling | Tailwind CSS 4 utility classes + `--sp-*` tokens in `src/styles.css` |
 | Fonts | ABC Areal Variable for text, ABC Areal Mono for digits and code. Files: `playground/fonts`. `--sp-font-sans` / `--sp-font-mono` point at them. No font row. A consumer that bakes another family into Tailwind `.font-sans` still gets Areal inside the panel |
 | Package | `@veevtamm/settings-panel`, source exports (no `dist` build) |
 | Manager | npm |
-| Checks | `npm run check` = `tsc` + `vitest` (`test/*.test.ts`); GitHub Action `.github/workflows/check.yml` |
-| Playground | `playground/` — Vite + `@vitejs/plugin-react` + `@tailwindcss/vite`, `npm run playground` (devDependencies only, не в `files`) |
+| Checks | `npm run check` = `tsc` + Vitest 4 (`test/*.test.ts`); GitHub Action `.github/workflows/check.yml` |
+| Playground | `playground/` — Vite 8 + `@vitejs/plugin-react` + `@tailwindcss/vite`, `npm run playground` (devDependencies only, не в `files`) |
 
 **Constraint:** new npm packages → update this Stack section. `"use client"` stays on UI modules. Pure modules (`lib/param-store`, `lib/spring`, `lib/settings-transfer`, `settings-panel/params`, `settings-panel/types`) — без `"use client"`, их можно звать из серверного кода.
 
 ## Infrastructure
 
-- **Install:** `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel"` (public GitHub); фиксированная версия — `#v0.4.8` (теги = `version` в `package.json`, что изменилось — `CHANGELOG.md`). Новая версия: bump `version` + `PANEL_VERSION` в `src/version.ts` (тест сверяет) + запись в `CHANGELOG.md` в той же задаче; тег ставится только вместе с коммитом по запросу.
+- **Install:** `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel"` (public GitHub); фиксированная версия — `#v0.4.9` (теги = `version` в `package.json`, что изменилось — `CHANGELOG.md`). Новая версия: bump `version` + `PANEL_VERSION` в `src/version.ts` (тест сверяет) + запись в `CHANGELOG.md` в той же задаче; тег ставится только вместе с коммитом по запросу.
 - **Install (local, while editing the panel):** `"file:../settings-panel"` — same folder on disk; do not edit `node_modules`
 - **New chrome:** `@veevtamm/settings-panel/kit`. `/` and `/kit` are built from these elements, and a project composes the same ones. `SettingsTimeline` stays the timeline window.
 - **Admin:** `@veevtamm/settings-panel/admin` (`AdminShell`) — стенд `/admin` в памяти, в сайт не копировать. Живая админка — `agent/admin.md`.

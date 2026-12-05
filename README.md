@@ -13,7 +13,7 @@ Scene settings panel for Next.js. The **sliders** button in the Dock Bar opens s
 - Spring window (`springTargets`): stiffness, damping and mass with expandable scrub sliders, a response graph and the settle time; drag the window from the top edge; `springLinearEasing` turns a spring into a CSS `linear()` curve
 - Click the changes badge to see only changed rows; ⌘Z / ⇧⌘Z undo and redo panel edits
 - Share settings as a link (`?settings=`) or save / open them as a `.json` file with presets
-- Bottom animation timeline (`SettingsTimeline`): stays open together with the panel window; several animations on one dock, Auto total, hug transport, its own timeline button in the bar next to the gear, inspector 328, ruler zoom, a dashed ghost of the default clip (click to reset), staggered phases as child lines with a shared step, drag a row to reorder it or pull it out of a group, `hideBelow` / `enabled`, Moment HUD, phases in ms or `vh`
+- Bottom animation timeline (`SettingsTimeline`): one black plate with a ruler and clips, speed at 100% / 50% / 25%, a rows toggle, duration as a field, a dashed ghost of a moved clip, several players on one window, its own timeline button in the bar, `hideBelow` / `enabled`, Moment HUD, phases in ms or `vh`
 - Shared custom widgets: chips, skip cells, shuffle replay, stroke join, axis curve editor (`AxisCurveEditor` — **Точки** stepper 2–12 under the plot)
 - Russian and English UI
 - Dark and light themes

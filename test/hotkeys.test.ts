@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isHideDockKey,
   isPhysicalKey,
+  isTextFieldTarget,
   SCENE_PANEL_CODES,
   UNDO_CODES,
 } from "../src/lib/hotkeys";
@@ -23,5 +24,14 @@ describe("isHideDockKey", () => {
   it("accepts the key that types a backslash on this layout", () => {
     expect(isHideDockKey({ code: "Digit7", key: "\\" })).toBe(true);
     expect(isHideDockKey({ code: "Slash", key: "/" })).toBe(false);
+  });
+});
+
+describe("isTextFieldTarget", () => {
+  it("is a field, or a node inside one, and nothing else", () => {
+    const field = { closest: () => field };
+    expect(isTextFieldTarget(field as unknown as EventTarget)).toBe(true);
+    expect(isTextFieldTarget({ closest: () => null } as unknown as EventTarget)).toBe(false);
+    expect(isTextFieldTarget(null)).toBe(false);
   });
 });

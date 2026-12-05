@@ -3,9 +3,12 @@
 import { useEffect } from "react";
 import { NewScene } from "./new-scene";
 import { lintSettingsSchema, reportSettingsSchemaLint } from "./schema-lint";
-import type { SettingsGroup, SettingsPanelProps, SpringTarget } from "./types";
+import type { EasingTarget, PlayerSetting, SettingsGroup, SettingsPanelProps, SpringTarget } from "./types";
 import { useChromeVisible } from "./use-chrome-visible";
 
+const NO_PLAYERS: readonly PlayerSetting<never>[] = [];
+const NO_EASING_TARGETS: readonly EasingTarget[] = [];
+const DEFAULT_OPEN_SECTIONS = ["timings"];
 const NO_SPRING_TARGETS: readonly SpringTarget[] = [];
 
 export function SettingsPanel<TSettings>(props: SettingsPanelProps<TSettings>) {
@@ -25,9 +28,9 @@ function SettingsPanelImpl<TSettings>({
   onSettingsChange,
   onReset,
   groups,
-  players = [],
-  defaultOpenSections = ["timings"],
-  easingTargets = [],
+  players = NO_PLAYERS as readonly PlayerSetting<TSettings>[],
+  defaultOpenSections = DEFAULT_OPEN_SECTIONS,
+  easingTargets = NO_EASING_TARGETS,
   springTargets = NO_SPRING_TARGETS,
   curveSection,
   curveSectionTitle,

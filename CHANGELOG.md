@@ -1,6 +1,12 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.8"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.4.9"`. Without `#tag` npm takes `main`.
+
+## 0.4.9
+
+### Changed
+
+- The timeline window is one black plate: a ruler, clips, speed at 100% / 50% / 25%, and a rows toggle. Clip duration is a field. The old inspector dock is gone. The same window is a frame on `/kit`.
 
 ## 0.4.8
 

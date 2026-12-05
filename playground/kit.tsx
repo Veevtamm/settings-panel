@@ -8,6 +8,9 @@ import { TextField } from "../src/settings-panel/text-field";
 import { dangerTextClass, rowLabel } from "../src/settings-panel/kit-chrome";
 import { SectionCollapse } from "../src/settings-panel/row";
 import { usePrefersReducedMotion } from "../src/lib/prefers-reduced-motion";
+import { TransitionPlayer } from "../src/lib/transition-player";
+import { ForkTimeline } from "../src/settings-panel/fork-timeline";
+import type { PlayerSegment } from "../src/settings-panel/player";
 import { ProjectMenu, projectMenuItems } from "../src/settings-panel/project-menu";
 import { ProjectRow } from "../src/settings-panel/project-row";
 import { PageBar } from "./page-bar";
@@ -815,6 +818,52 @@ function ParametersSpecimen() {
   );
 }
 
+const KIT_CLIPS: PlayerSegment[] = [
+  { id: "card", caption: "Карточка", kind: "phase", max: 4000, value: 600, start: 0 },
+  { id: "bars", caption: "Плашки", kind: "phase", max: 4000, value: 1000, start: 800 },
+  { id: "zoom", caption: "Зум", kind: "phase", max: 4000, value: 500, start: 2200 },
+];
+
+function TimelineSpecimen() {
+  const reduce = usePrefersReducedMotion();
+  const [player] = useState(() => {
+    const next = new TransitionPlayer({
+      id: "kit-timeline",
+      build: () => ({ animations: [], totalMs: 4000 }),
+    });
+    next.rebuild();
+    return next;
+  });
+  useEffect(() => () => player.dispose(), [player]);
+  const [segments, setSegments] = useState(KIT_CLIPS);
+  return (
+    <ForkTimeline
+      frame
+      open
+      reduceMotion={reduce}
+      theme="light"
+      font="sans"
+      locale="ru"
+      segments={segments}
+      total={4000}
+      min={10}
+      step={10}
+      defaults={KIT_CLIPS}
+      controller={player}
+      label="Появление"
+      onChange={(next) => {
+        setSegments((current) =>
+          current.map((segment, index) => ({
+            ...segment,
+            value: next.durations[index] ?? segment.value,
+            start: next.starts[index] ?? segment.start,
+          })),
+        );
+      }}
+    />
+  );
+}
+
 export function KitPage() {
   const [side, setSide] = useState(220);
   const [size, setSize] = useState(28);
@@ -1595,6 +1644,11 @@ export function KitPage() {
         <div className="flex flex-col gap-2">
           <h4 className="px-1 text-[14px] leading-4 text-white/50">Пружина</h4>
           <MotionWindow type={physics} onType={setPhysics} curve={coords} onCurve={setCoords} spring={spring} onSpring={setSpring} />
+        </div>
+
+        <div className="flex w-full flex-col gap-2">
+          <h4 className="px-1 text-[14px] leading-4 text-white/50">Таймлайн</h4>
+          <TimelineSpecimen />
         </div>
 
         <div className="flex flex-col gap-2">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { evalNumberExpression } from "../lib/eval-number-expression";
 import {
   usePanelLocale,
@@ -217,10 +217,10 @@ function orderRows(items: RowItem[]) {
   const unused = new Set(items);
   const out: RowItem[] = [];
   const take = (parent: string[] | null) => {
+    const parentSet = parent == null ? null : new Set(parent);
     for (const item of items) {
       if (!unused.has(item)) continue;
-      const match =
-        parent == null ? item.after == null : parent.includes(item.after ?? "");
+      const match = parentSet == null ? item.after == null : parentSet.has(item.after ?? "");
       if (!match) continue;
       unused.delete(item);
       out.push(item);
@@ -269,6 +269,18 @@ export function NewScene<TSettings extends Record<string, unknown>>({
   const [searchQuery, setSearchQuery] = useState("");
   const [scrubKey, setScrubKey] = useState<string | null>(null);
   const [closed, setClosed] = useState<Set<string>>(new Set());
+  const toggleSection = useCallback((id: string) => {
+    setClosed((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+  const sectionFold = useMemo(
+    () => ({ closed, toggle: toggleSection }),
+    [closed, toggleSection],
+  );
   const [panelW, setPanelW] = useState(NEW_PANEL_W_MIN);
   const [panelH, setPanelH] = useState<number | null>(null);
   const [placeEpoch, setPlaceEpoch] = useState(0);
@@ -1294,18 +1306,7 @@ export function NewScene<TSettings extends Record<string, unknown>>({
                     maxHeight: Math.min(panelH ?? Infinity, panelHeightCap(dockAnchor)) - 36,
                   }}
                 >
-                  <SectionFoldContext.Provider
-                    value={{
-                      closed,
-                      toggle: (id) =>
-                        setClosed((current) => {
-                          const next = new Set(current);
-                          if (next.has(id)) next.delete(id);
-                          else next.add(id);
-                          return next;
-                        }),
-                    }}
-                  >
+                  <SectionFoldContext.Provider value={sectionFold}>
                     <Sortable className="flex flex-col gap-2">
                       {visibleSections.map(({ group, section, rows }) => {
                         const id = `${group.id}:${labelOf(section.title)}`;

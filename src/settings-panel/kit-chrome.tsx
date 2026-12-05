@@ -30,7 +30,7 @@ import { tx, isAppleKeyboard } from "./locale";
 import { panelPopClassName, panelPopStyle } from "./motion-ui";
 import { useDeferredMount } from "./row";
 import { useRowOrderDrag } from "./row-order-drag";
-import { isHideDockKey } from "../lib/hotkeys";
+import { isHideDockKey, isTextFieldTarget } from "../lib/hotkeys";
 
 export function trimNum(value: number) {
   return String(Math.round(value * 1000) / 1000);
@@ -289,7 +289,8 @@ export function Sortable({
   const ids = items.map(itemId);
   const [order, setOrder] = useState(ids);
   const byId = new Map(items.map((item, index) => [ids[index], item]));
-  const ordered = [...order.filter((id) => byId.has(id)), ...ids.filter((id) => !order.includes(id))];
+  const orderSet = new Set(order);
+  const ordered = [...order.filter((id) => byId.has(id)), ...ids.filter((id) => !orderSet.has(id))];
   const drag = useRowOrderDrag(ordered, setOrder, { lift: capsule ? "black" : "white" });
 
   return (
@@ -1157,10 +1158,10 @@ export function TargetPick({
   onChange: (next: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const anchor = useRef<HTMLDivElement>(null);
+  const anchor = useRef<HTMLButtonElement>(null);
   if (options.length === 0) return null;
   return (
-    <div ref={anchor} onClick={() => setOpen((current) => !current)} className="cursor-pointer overflow-hidden rounded-lg bg-black text-[14px] leading-none text-white">
+    <button ref={anchor} type="button" onClick={() => setOpen((current) => !current)} className="block w-full cursor-pointer overflow-hidden rounded-lg bg-black text-left text-[14px] leading-none text-white">
       <div className="flex h-8 items-center justify-between px-1">
         <span>{label}</span>
         <span className="flex items-center gap-1">
@@ -1178,7 +1179,7 @@ export function TargetPick({
           }}
         />
       </FloatingMenu>
-    </div>
+    </button>
   );
 }
 
@@ -1214,7 +1215,7 @@ export function useHideDockShortcut(onToggle: () => void, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.repeat || event.altKey || event.shiftKey) return;
+      if (event.repeat || event.altKey || event.shiftKey || isTextFieldTarget(event.target)) return;
       const apple = isAppleKeyboard();
       const chord = apple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
       if (!chord || !isHideDockKey(event)) return;
@@ -1602,11 +1603,17 @@ export function Segment<T extends string>({
   options,
   onChange,
   equal = false,
+  surface = "ink",
+  size = "md",
 }: {
   value: T;
   options: { id: T; label: string; icon?: LucideIconName; glyph?: ReactNode }[];
   onChange: (id: T) => void;
   equal?: boolean;
+  /** `ink` sits on a black row. `paper` flips the same segment onto a white ground. */
+  surface?: "ink" | "paper";
+  /** `md` is 24px. `lg` matches a 32px row. */
+  size?: "md" | "lg";
 }) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const root = useRef<HTMLSpanElement>(null);
@@ -1655,13 +1662,15 @@ export function Segment<T extends string>({
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  const onPaper = surface === "paper";
+  const large = size === "lg";
   return (
-    <span ref={root} data-segment="" className="relative flex h-6 shrink-0 overflow-hidden rounded inset-ring inset-ring-white text-[14px] whitespace-nowrap">
+    <span ref={root} data-segment="" className={`relative flex shrink-0 overflow-hidden whitespace-nowrap inset-ring text-[14px] ${large ? "h-8 rounded-lg" : "h-6 rounded"} ${onPaper ? "inset-ring-black" : "inset-ring-white"}`}>
       {thumb ? (
         <span
           ref={thumbEl}
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 left-0 bg-white motion-reduce:transition-none"
+          className={`pointer-events-none absolute inset-y-0 left-0 motion-reduce:transition-none ${onPaper ? "bg-black" : "bg-white"}`}
           style={{
             width: thumb.width,
             transformOrigin: "left center",
@@ -1681,7 +1690,7 @@ export function Segment<T extends string>({
             type="button"
             aria-pressed={selected}
             onClick={() => onChange(option.id)}
-            className={`relative z-10 flex items-center justify-center transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${drawn ? "group/pick size-6" : "px-1.5"} ${equal ? "flex-1" : ""} ${selected ? "text-black" : drawn ? "text-white" : "text-white/50 fine-hover:hover:text-white"}`}
+            className={`relative z-10 flex items-center justify-center transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${drawn ? `group/pick ${large ? "size-8" : "size-6"}` : large ? "px-2.5" : "px-1.5"} ${equal ? "flex-1" : ""} ${selected ? (onPaper ? "text-white" : "text-black") : drawn ? (onPaper ? "text-black" : "text-white") : onPaper ? "text-black/50 fine-hover:hover:text-black" : "text-white/50 fine-hover:hover:text-white"}`}
           >
             {drawn ? (
               <span className={selected ? "opacity-100" : "opacity-50 transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:group-hover/pick:opacity-100 motion-reduce:transition-none"}>
@@ -1836,43 +1845,42 @@ export function Menu({
       {sections.map((section, index) => (
         <div key={section[0] ?? index} className="flex flex-col">
           {section.map((option) => (
-            <button
+            <div
               key={option}
-              type="button"
-              onClick={() => onChange(option)}
               className="group/item flex h-6 items-center gap-1 rounded px-0.5 fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"
             >
-              {mark ? (
-                <span className="flex size-5 items-center justify-center">
-                  {mark(option)}
-                </span>
-              ) : (
-                <PanelIcon name="check" className={`size-5 ${(selected ? selected.includes(option) : option === value) ? "" : "opacity-0"}`} />
-              )}
-              <span className="min-w-0 flex-1 text-left">{option}</span>
-              {mark ? (
-                <PanelIcon name="check" className={`size-5 ${option === value ? "" : "opacity-0"}`} />
-              ) : onRemove ? (
-                <span
-                  role="button"
+              <button
+                type="button"
+                onClick={() => onChange(option)}
+                className="flex min-w-0 flex-1 items-center gap-1 bg-transparent p-0 text-left text-inherit"
+              >
+                {mark ? (
+                  <span className="flex size-5 items-center justify-center">
+                    {mark(option)}
+                  </span>
+                ) : (
+                  <PanelIcon name="check" className={`size-5 ${(selected ? selected.includes(option) : option === value) ? "" : "opacity-0"}`} />
+                )}
+                <span className="min-w-0 flex-1 text-left">{option}</span>
+                {mark ? (
+                  <PanelIcon name="check" className={`size-5 ${option === value ? "" : "opacity-0"}`} />
+                ) : null}
+              </button>
+              {onRemove ? (
+                <button
+                  type="button"
                   aria-label={`Удалить ${option}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onRemove(option);
-                  }}
-                  className="pointer-events-none flex size-4 shrink-0 items-center justify-center opacity-0 group-hover/item:pointer-events-auto group-hover/item:opacity-100"
+                  onClick={() => onRemove(option)}
+                  className="pointer-events-none flex size-4 shrink-0 items-center justify-center bg-transparent p-0 text-inherit opacity-0 group-hover/item:pointer-events-auto group-hover/item:opacity-100"
                 >
                   <PanelIcon name="x" className="size-4" strokeWidth={1.75} />
-                </span>
+                </button>
               ) : onItemAction ? (
-                <span
-                  role="button"
+                <button
+                  type="button"
                   aria-label={`Действие · ${option}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onItemAction(option);
-                  }}
-                  className="flex size-5 shrink-0 items-center justify-center opacity-0 group-hover/item:opacity-50"
+                  onClick={() => onItemAction(option)}
+                  className="flex size-5 shrink-0 items-center justify-center bg-transparent p-0 text-inherit opacity-0 group-hover/item:opacity-50"
                 >
                   <svg viewBox="0 0 20 20" className="size-5" aria-hidden>
                     <g fill="currentColor" transform="translate(2 2) scale(0.666667)">
@@ -1881,9 +1889,9 @@ export function Menu({
                       <circle cx="19" cy="12" r="1" />
                     </g>
                   </svg>
-                </span>
+                </button>
               ) : null}
-            </button>
+            </div>
           ))}
         </div>
       ))}
@@ -1891,6 +1899,7 @@ export function Menu({
       {creating ? (
         <input
           autoFocus
+          aria-label="Название"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={(event) => {
@@ -2010,7 +2019,7 @@ export function FloatingMenu({
     const spaceAbove = box.top - 2 - pad;
     const nextAbove = height > spaceBelow && spaceAbove >= height;
     const placed = nextAbove === above && height === span && Math.abs(left - box.left) <= 0.5;
-    if (Math.abs(left - box.left) > 0.5) setBox({ ...box, left });
+    if (Math.abs(left - box.left) > 0.5) setBox((current) => (current == null ? current : { ...current, left }));
     if (nextAbove !== above) setAbove(nextAbove);
     if (height !== span) setSpan(height);
     if (placed) setPhase("hold");

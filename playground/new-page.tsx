@@ -660,13 +660,11 @@ export function NewPage() {
               type="button"
               aria-label={tt("Панель", "Panel")}
               aria-pressed={open}
-              onClick={() =>
-                setOpen((value) => {
-                  const next = !value;
-                  if (next && player.getState().open) player.setOpen(false);
-                  return next;
-                })
-              }
+              onClick={() => {
+                const next = !open;
+                if (next && player.getState().open) player.setOpen(false);
+                setOpen(next);
+              }}
               className={`group/dock flex size-7 shrink-0 items-center justify-center rounded ${open ? "bg-black text-white" : "text-black"}`}
             >
               <DockGlyph name="sliders-horizontal" close={open} />

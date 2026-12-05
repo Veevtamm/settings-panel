@@ -346,15 +346,12 @@ export type PlayerSetting<TSettings> = {
   controller: PlayerController;
 } & ParamPlacement;
 
-/** Settings bag for a dock that lists players from more than one scene. */
-type MixedSceneSettings = Record<string, unknown>;
-
 /**
  * One animation on the shared dock: the player plus the store it writes.
- * The default is that mixed-store list (`targets` from several scenes);
- * a typed scene still writes `TimelineTarget<TSettings>`.
+ * Leave the argument off for a dock that mixes scenes. A typed scene writes
+ * `TimelineTarget<TSettings>`, and that value still fits the mixed list.
  */
-export type TimelineTarget<TSettings = MixedSceneSettings> = {
+export type TimelineTarget<TSettings = any> = {
   player: PlayerSetting<TSettings>;
   settings: TSettings;
   defaultSettings?: TSettings;

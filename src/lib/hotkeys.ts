@@ -27,3 +27,10 @@ export function isHideDockKey(
 ) {
   return isPhysicalKey(event, HIDE_DOCK_CODES) || event.key === "\\";
 }
+
+const TEXT_FIELD = "input, textarea, select, [contenteditable='true']";
+
+export function isTextFieldTarget(target: EventTarget | null) {
+  const node = target as { closest?: (selector: string) => unknown } | null;
+  return typeof node?.closest === "function" && node.closest(TEXT_FIELD) != null;
+}

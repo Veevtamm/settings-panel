@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CodeField } from "./code-field";
 import {
@@ -301,6 +301,8 @@ export function AdminProjectList({
 }) {
   const locale = useContext(PanelLocale);
   const byId = new Map(projects.map((project) => [project.id, project]));
+  const hiddenSet = new Set(hidden);
+  const removedSet = new Set(removed);
   const ids = order.filter((id) => byId.has(id));
   const drag = useRowOrderDrag(ids, onOrder, { lift: "black" });
 
@@ -311,8 +313,8 @@ export function AdminProjectList({
           const project = byId.get(id);
           if (!project) return null;
           const cover = project.photos[0];
-          const gone = removed.includes(id);
-          const concealed = hidden.includes(id);
+          const gone = removedSet.has(id);
+          const concealed = hiddenSet.has(id);
           return (
             <div
               key={id}
@@ -1074,6 +1076,15 @@ export function AdminShell({
   const [listOpen, setListOpen] = useState(true);
   const [pagesOpen, setPagesOpen] = useState(false);
   const [pageClosed, setPageClosed] = useState<ReadonlySet<string>>(() => new Set(["page"]));
+  const togglePage = useCallback((id: string) => {
+    setPageClosed((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+  const pageFold = useMemo(() => ({ closed: pageClosed, toggle: togglePage }), [pageClosed, togglePage]);
   const [placeEpoch, setPlaceEpoch] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState(false);
@@ -1248,18 +1259,7 @@ export function AdminShell({
                         onMenu={(id, x, y) => openMenu(id, { left: x, right: x, top: y, bottom: y }, "cursor")}
                       />
                     </Section>
-                    <SectionFoldContext.Provider
-                      value={{
-                        closed: pageClosed,
-                        toggle: (id) =>
-                          setPageClosed((current) => {
-                            const next = new Set(current);
-                            if (next.has(id)) next.delete(id);
-                            else next.add(id);
-                            return next;
-                          }),
-                      }}
-                    >
+                    <SectionFoldContext.Provider value={pageFold}>
                       <Section foldId="page" title={tt("Страница", "Page")}>{null}</Section>
                     </SectionFoldContext.Provider>
                   </div>

@@ -1,0 +1,622 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { evalNumberExpression } from "../lib/eval-number-expression";
+import { isTotalAuto, resolveTotal, TOTAL_AUTO } from "../lib/player-clips";
+import { clampNumber, cn } from "../lib/utils";
+import { bindPointerDrag } from "./chrome";
+import { FloatingMenu, PanelIcon, Segment } from "./kit-chrome";
+import { panelPopClassName, panelPopStyle } from "./motion-ui";
+import { snapStep } from "./number";
+import { emitClips, layoutOf, usePlayerState, type PlayerSegment } from "./player";
+import type { PanelLocale } from "./locale";
+import type { PlayerController } from "./types";
+
+const SPEEDS = [
+  { id: "1", label: "100%", speed: 1 },
+  { id: "2", label: "50%", speed: 2 },
+  { id: "4", label: "25%", speed: 4 },
+] as const;
+
+const STEPS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+
+function tickStep(total: number) {
+  const target = total / 40;
+  return STEPS.find((step) => step >= target) ?? STEPS[STEPS.length - 1];
+}
+
+function clock(ms: number) {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  return `00:${String(seconds).padStart(2, "0")}`;
+}
+
+function IconButton({
+  label,
+  pressed,
+  filled,
+  onClick,
+  children,
+}: {
+  label: string;
+  pressed?: boolean;
+  filled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={cn(
+        "flex size-8 items-center justify-center rounded-lg transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
+        filled ? "border border-black bg-black text-white" : "border border-black text-black fine-hover:hover:bg-black fine-hover:hover:text-white",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function ForkTimeline({
+  open,
+  reduceMotion,
+  theme,
+  font,
+  locale,
+  segments,
+  total,
+  totalAuto = false,
+  min = 10,
+  step = 10,
+  onChange,
+  defaults,
+  controller,
+  label,
+  targets,
+  onTarget,
+  frame = false,
+}: {
+  open: boolean;
+  reduceMotion: boolean;
+  theme: string;
+  font: string;
+  locale: PanelLocale;
+  segments: readonly PlayerSegment[];
+  total: number;
+  totalAuto?: boolean;
+  min?: number;
+  step?: number;
+  onChange?: (next: ReturnType<typeof emitClips>) => void;
+  defaults?: readonly { value: number; start?: number; stagger?: { count: number; step: number } }[];
+  controller: PlayerController;
+  label: string;
+  targets?: readonly { id: string; label: string }[];
+  onTarget?: (id: string) => void;
+  /** Sits in a kit frame instead of the viewport. */
+  frame?: boolean;
+}) {
+  const state = usePlayerState(controller);
+  const layout = layoutOf(segments);
+  const scale = Math.max(resolveTotal(total, layout, min, totalAuto), 1);
+  const laneRows = new Map<number, number>();
+  for (let index = 0; index < layout.length; index += 1) {
+    const segment = segments[index];
+    const clip = layout[index];
+    if (!segment || !clip || segment.kind === "pause" || clip.duration <= 0) continue;
+    laneRows.set(index, laneRows.size);
+  }
+  const rowTop = (index: number) => (lanes ? 26 + (laneRows.get(index) ?? 0) * 24 : 26);
+  const loop = useRef(false);
+  const playing = useRef(state.playing);
+  const plate = useRef<HTMLDivElement>(null);
+  const [lanes, setLanes] = useState(false);
+  const [durationDraft, setDurationDraft] = useState<{ index: number; text: string } | null>(null);
+  const skipDurationCommit = useRef(false);
+  const copy =
+    locale === "en"
+      ? { play: "Play", pause: "Pause", replay: "Replay", loop: "Loop", speed: "Speed", track: "Timeline", lanes: "Rows" }
+      : { play: "Пуск", pause: "Пауза", replay: "Сначала", loop: "Петля", speed: "Скорость", track: "Таймлайн", lanes: "Ряды" };
+
+  useEffect(() => {
+    const was = playing.current;
+    playing.current = state.playing;
+    if (loop.current && was && !state.playing && state.q >= 0.999) {
+      controller.seek(0);
+      controller.play(1);
+    }
+  }, [controller, state.playing, state.q]);
+
+  const mark = tickStep(scale);
+  const tickCount = Math.round(scale / mark);
+  const now = Math.round(state.q * scale);
+  const head = useRef<HTMLButtonElement>(null);
+  const [headW, setHeadW] = useState(28);
+  const dragKind = useRef<{ kind: "body" | "in" | "out" | "head"; index: number; grab: number } | null>(null);
+  const dragStop = useRef<(() => void) | null>(null);
+  const moveDrag = useRef<(event: PointerEvent) => void>(() => {});
+  const baseLayout = defaults ? layoutOf(defaults) : undefined;
+  const storedTotal = totalAuto && isTotalAuto(total) ? TOTAL_AUTO : total;
+
+  useLayoutEffect(() => {
+    const width = head.current?.offsetWidth ?? 0;
+    if (width > 0 && width !== headW) setHeadW(width);
+  }, [headW, now]);
+
+  function msAt(clientX: number) {
+    const rect = plate.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return 0;
+    return clampNumber((clientX - rect.left) / rect.width, 0, 1) * scale;
+  }
+
+  function seekAt(event: ReactPointerEvent<HTMLDivElement>) {
+    controller.seek(msAt(event.clientX) / scale);
+  }
+
+  function commitDuration(index: number, start: number, current: number, raw: string) {
+    setDurationDraft(null);
+    const result = evalNumberExpression(raw, current);
+    if (result === null) return;
+    const floor = Math.max(min, 1);
+    const next = clampNumber(snapStep(result, step), floor, Math.max(floor, scale - start));
+    if (Math.abs(next - current) < 0.5) return;
+    writeClip(index, start, next);
+  }
+
+  function writeClip(index: number, start: number, duration: number) {
+    if (!onChange) return;
+    const floor = Math.max(min, 1);
+    const nextStart = clampNumber(snapStep(start, step), 0, Math.max(0, scale - floor));
+    const nextDur = clampNumber(
+      snapStep(duration, step),
+      floor,
+      Math.max(floor, scale - nextStart),
+    );
+    onChange(
+      emitClips(
+        layout.map((clip, at) =>
+          at === index
+            ? { ...clip, packed: false, start: nextStart, duration: nextDur, end: nextStart + nextDur }
+            : clip,
+        ),
+        storedTotal,
+        segments,
+      ),
+    );
+  }
+
+  function snapEdge(time: number, index: number, snapping: boolean) {
+    const plain = snapStep(time, step);
+    if (!snapping) return plain;
+    const rect = plate.current?.getBoundingClientRect();
+    const threshold = rect && rect.width > 0 ? (8 / rect.width) * scale : step;
+    const edges = [0, scale, controller.getState().q * scale];
+    layout.forEach((clip, at) => {
+      if (at !== index) edges.push(clip.start, clip.end);
+    });
+    let best = plain;
+    let dist = threshold + 1;
+    for (const edge of edges) {
+      const gap = Math.abs(edge - plain);
+      if (gap < dist) {
+        dist = gap;
+        best = edge;
+      }
+    }
+    return dist <= threshold ? best : plain;
+  }
+
+  moveDrag.current = (event) => {
+    const current = dragKind.current;
+    if (!current) return;
+    const clip = layout[current.index];
+    const time = msAt(event.clientX);
+    const snapping = event.metaKey || event.ctrlKey;
+    if (current.kind === "head" || !clip) {
+      controller.seek(time / scale);
+      return;
+    }
+    if (current.kind === "body") {
+      const raw = time - current.grab;
+      const byStart = snapEdge(raw, current.index, snapping);
+      const byEnd = snapEdge(raw + clip.duration, current.index, snapping) - clip.duration;
+      const start =
+        !snapping || Math.abs(byStart - raw) <= Math.abs(byEnd - raw) ? byStart : byEnd;
+      writeClip(current.index, start, clip.duration);
+      return;
+    }
+    if (current.kind === "in") {
+      const start = snapEdge(time, current.index, snapping);
+      writeClip(current.index, start, clip.end - start);
+      return;
+    }
+    const end = snapEdge(time, current.index, snapping);
+    writeClip(current.index, clip.start, end - clip.start);
+  };
+
+  function beginDrag(
+    kind: "body" | "in" | "out" | "head",
+    index: number,
+    event: ReactPointerEvent<HTMLElement>,
+    grab = 0,
+  ) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dragKind.current = { kind, index, grab };
+    dragStop.current?.();
+    dragStop.current = bindPointerDrag(event.pointerId, {
+      onMove: (pointer) => moveDrag.current(pointer),
+      onEnd: () => {
+        dragKind.current = null;
+        dragStop.current = null;
+      },
+    });
+  }
+
+  return (
+    <div
+      data-settings-panel=""
+      data-settings-timeline=""
+      data-panel-theme={theme}
+      data-panel-font={font}
+      role="region"
+      aria-label={copy.track}
+      aria-hidden={frame ? undefined : !open}
+      inert={frame || open ? undefined : true}
+      className={cn(
+        "rounded-2xl bg-white p-2 font-sans text-black",
+        frame
+          ? "relative w-[min(992px,calc(100vw-64px))]"
+          : cn(
+              "fixed bottom-4 left-1/2 z-[100] w-[min(992px,calc(100vw-32px))] -translate-x-1/2",
+              panelPopClassName({ open, fromBottom: true, skip: reduceMotion }),
+            ),
+      )}
+      style={frame ? undefined : panelPopStyle({ open, skip: reduceMotion })}
+    >
+      <div className="flex h-8 items-center justify-between">
+        <div className="flex min-w-0 items-center gap-2">
+          <TimelinePick
+            label={copy.track}
+            value={controller.id}
+            options={targets?.length ? targets : [{ id: controller.id, label }]}
+            onChange={(id) => onTarget?.(id)}
+          />
+        </div>
+        <div className="flex items-center gap-1">
+          <IconButton
+            label={state.playing ? copy.pause : copy.play}
+            onClick={() => (state.playing ? controller.pause() : controller.play(1))}
+          >
+            <PanelIcon name={state.playing ? "pause" : "play"} className="size-5" />
+          </IconButton>
+          <IconButton
+            label={copy.replay}
+            onClick={() => {
+              controller.seek(0);
+              controller.play(1);
+            }}
+          >
+            <PanelIcon name="rotate-ccw" className="size-5" />
+          </IconButton>
+          <span className="inline-flex font-mono">
+            <Segment
+              surface="paper"
+              size="lg"
+              value={state.speed === 2 ? "2" : state.speed === 4 ? "4" : "1"}
+              options={SPEEDS.map((item) => ({ id: item.id, label: item.label }))}
+              onChange={(id) => controller.setSpeed(Number(id))}
+            />
+          </span>
+          <LoopButton
+            label={copy.loop}
+            onToggle={(on) => {
+              loop.current = on;
+            }}
+          />
+          <IconButton label={copy.lanes} pressed={lanes} filled={lanes} onClick={() => setLanes((value) => !value)}>
+            <PanelIcon name={lanes ? "rows-3" : "gallery-horizontal"} className="size-5" />
+          </IconButton>
+        </div>
+      </div>
+      <div className="mt-1 rounded-lg bg-black p-1 pt-1.5">
+      <div className="contents">
+      <div
+        ref={plate}
+        className="relative"
+        style={{ height: lanes ? 22 + Math.max(laneRows.size, 1) * 24 : 46 }}
+        onPointerDown={seekAt}
+      >
+        {Array.from({ length: tickCount + 1 }, (_, index) => {
+          const ms = index * mark;
+          const major = ms % 1000 === 0;
+          const mid = !major && ms % 500 === 0;
+          return (
+            <span
+              key={ms}
+              aria-hidden
+              className={cn(
+                "absolute w-px",
+                major ? "bg-white" : mid ? "bg-white/75" : "bg-white/50",
+              )}
+              style={{
+                left: `${(ms / scale) * 100}%`,
+                top: major ? 14 : mid ? 16 : 17,
+                height: major ? 8 : mid ? 6 : 5,
+              }}
+            />
+          );
+        })}
+        {Array.from({ length: Math.floor(scale / 1000) + 1 }, (_, second) => {
+          const ms = second * 1000;
+          if (ms > scale) return null;
+          const atStart = second === 0;
+          const atEnd = Math.abs(ms - scale) < 1;
+          return (
+            <span
+              key={second}
+              className={cn(
+                "absolute top-0 font-mono text-[11px] leading-3 text-white/75",
+                atStart ? "left-0" : atEnd ? "right-0" : "-translate-x-1/2",
+              )}
+              style={atStart || atEnd ? undefined : { left: `${(ms / scale) * 100}%` }}
+            >
+              {clock(ms)}
+            </span>
+          );
+        })}
+        {layout.map((clip, index) => {
+          const segment = segments[index];
+          const base = baseLayout?.[index];
+          if (!segment || !base || segment.kind === "pause") return null;
+          const moved =
+            Math.abs(base.start - clip.start) > 0.5 || Math.abs(base.duration - clip.duration) > 0.5;
+          if (!moved || base.duration <= 0) return null;
+          const uncovered = [
+            { start: base.start, end: Math.min(base.end, clip.start) },
+            { start: Math.max(base.start, clip.end), end: base.end },
+          ].filter((part) => part.end - part.start > 0.5);
+          return uncovered.map((part) => (
+            <button
+              key={`ghost-${segment.id ?? index}-${part.start}`}
+              type="button"
+              aria-label={locale === "en" ? "Move the clip back" : "Вернуть клип"}
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (!onChange) return;
+                onChange(
+                  emitClips(
+                    layout.map((item, at) => (at === index ? base : item)),
+                    storedTotal,
+                    segments,
+                  ),
+                );
+              }}
+              className="absolute h-5 appearance-none border border-dashed border-white bg-transparent p-0"
+              style={{
+                top: rowTop(index),
+                left: `${(part.start / scale) * 100}%`,
+                width: `${((part.end - part.start) / scale) * 100}%`,
+              }}
+            />
+          ));
+        })}
+        {layout.map((clip, index) => {
+          const segment = segments[index];
+          if (!segment || segment.kind === "pause" || clip.duration <= 0) return null;
+          const played = Math.min(clip.duration, Math.max(0, state.q * scale - clip.start));
+          const base = baseLayout?.[index];
+          const moved =
+            base != null &&
+            (Math.abs(base.start - clip.start) > 0.5 || Math.abs(base.duration - clip.duration) > 0.5);
+          return (
+            <div
+              key={segment.id ?? index}
+              className="group/clip absolute flex h-5 cursor-grab touch-none items-center justify-between gap-1 overflow-hidden rounded bg-white/30 px-2 active:cursor-grabbing"
+              style={{
+                top: rowTop(index),
+                left: `${(clip.start / scale) * 100}%`,
+                width: `${(clip.duration / scale) * 100}%`,
+              }}
+              onPointerDown={(event) => beginDrag("body", index, event, msAt(event.clientX) - clip.start)}
+            >
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-0 bg-white"
+                style={{ width: `${(played / clip.duration) * 100}%` }}
+              />
+              {(["in", "out"] as const).map((edge) => (
+                <button
+                  key={edge}
+                  type="button"
+                  aria-label={edge === "in" ? `${segment.caption} start` : `${segment.caption} end`}
+                  className={cn(
+                    "absolute inset-y-0 z-10 w-2.5 cursor-ew-resize touch-none border-0 bg-transparent p-0",
+                    edge === "in" ? "left-0" : "right-0",
+                  )}
+                  onPointerDown={(event) => beginDrag(edge, index, event)}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute top-1/2 block h-[14px] w-0.5 -translate-y-1/2 rounded-[1px] bg-[color:var(--sp-knob-off)] opacity-0 group-hover/clip:opacity-100",
+                      edge === "in" ? "left-0.5" : "right-0.5",
+                    )}
+                  />
+                </button>
+              ))}
+              <span className="relative z-10 flex min-w-0 items-center">
+                {moved ? (
+                  <button
+                    type="button"
+                    aria-label={locale === "en" ? `Reset ${segment.caption}` : `Вернуть ${segment.caption}`}
+                    className="flex size-4 shrink-0 items-center justify-center"
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (!onChange || !base) return;
+                      onChange(
+                        emitClips(
+                          layout.map((item, at) => (at === index ? base : item)),
+                          storedTotal,
+                          segments,
+                        ),
+                      );
+                    }}
+                  >
+                    <i className={`size-1 rounded-full ${played > 0 ? "bg-black" : "bg-white"}`} />
+                  </button>
+                ) : null}
+                <span className={`truncate text-[11px] leading-3 ${played > 0 ? "text-black" : "text-white"}`}>
+                  {segment.caption}
+                </span>
+              </span>
+              <input
+                type="text"
+                inputMode="decimal"
+                spellCheck={false}
+                autoComplete="off"
+                aria-label={locale === "en" ? `${segment.caption} duration` : `Длительность ${segment.caption}`}
+                value={durationDraft?.index === index ? durationDraft.text : String(Math.round(clip.duration))}
+                onPointerDown={(event) => event.stopPropagation()}
+                onChange={(event) => setDurationDraft({ index, text: event.target.value })}
+                onFocus={(event) => event.currentTarget.select()}
+                onBlur={(event) => {
+                  if (skipDurationCommit.current) {
+                    skipDurationCommit.current = false;
+                    setDurationDraft(null);
+                    return;
+                  }
+                  commitDuration(index, clip.start, clip.duration, event.currentTarget.value);
+                }}
+                onKeyDown={(event) => {
+                  event.stopPropagation();
+                  if (event.key === "Enter") event.currentTarget.blur();
+                  else if (event.key === "Escape") {
+                    skipDurationCommit.current = true;
+                    setDurationDraft(null);
+                    event.currentTarget.blur();
+                  } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                    event.preventDefault();
+                    const times = event.shiftKey ? 10 : 1;
+                    const delta = (event.key === "ArrowUp" ? step : -step) * times;
+                    setDurationDraft(null);
+                    writeClip(index, clip.start, clip.duration + delta);
+                  }
+                }}
+                style={{
+                  width: `${Math.max(3, (durationDraft?.index === index ? durationDraft.text : String(Math.round(clip.duration))).length)}ch`,
+                }}
+                className={cn(
+                  "relative z-10 shrink-0 cursor-text bg-transparent text-right font-mono text-[11px] leading-3 outline-none",
+                  played >= clip.duration ? "text-black/50 caret-black" : "text-white caret-white",
+                )}
+              />
+            </div>
+          );
+        })}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-[14px] w-px bg-white"
+          style={{ left: `${state.q * 100}%`, height: lanes ? 8 + Math.max(laneRows.size, 1) * 24 : 32 }}
+        />
+        <button
+          ref={head}
+          type="button"
+          aria-label={locale === "en" ? "Drag the playhead" : "Тянуть плейхед"}
+          className="absolute -top-0.5 z-10 flex h-4 cursor-grab touch-none items-center rounded bg-white px-1 font-mono text-[11px] leading-3 text-black active:cursor-grabbing"
+          style={{ left: `clamp(0px, calc(${state.q * 100}% - ${headW / 2}px), calc(100% - ${headW}px))` }}
+          onPointerDown={(event) => beginDrag("head", 0, event)}
+        >
+          {now}
+        </button>
+      </div>
+      </div>
+      </div>
+    </div>
+  );
+}
+
+function TimelinePick({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: readonly { id: string; label: string }[];
+  onChange: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const anchor = useRef<HTMLButtonElement>(null);
+  const current = options.find((option) => option.id === value)?.label ?? label;
+
+  return (
+    <div className="relative min-w-0">
+      <button
+        ref={anchor}
+        type="button"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex h-8 w-[296px] items-center justify-between gap-2 rounded-lg bg-black px-1 text-[14px] leading-none text-white"
+      >
+        <span className="truncate">{label}</span>
+        <span className="flex min-w-0 items-center gap-1">
+          <span className="truncate">{current}</span>
+          <PanelIcon name="chevrons-up-down" className="size-5 shrink-0" />
+        </span>
+      </button>
+      <FloatingMenu open={open} anchor={anchor} onClose={() => setOpen(false)}>
+        <div
+          role="listbox"
+          className="flex flex-col bg-black p-1 text-[14px] leading-none text-white"
+        >
+          {options.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              role="option"
+              aria-selected={option.id === value}
+              onClick={() => {
+                onChange(option.id);
+                setOpen(false);
+              }}
+              className="flex h-6 items-center gap-1 rounded px-0.5 text-left fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"
+            >
+              <PanelIcon name="check" className={`size-4 ${option.id === value ? "" : "opacity-0"}`} />
+              <span className="truncate">{option.label}</span>
+            </button>
+          ))}
+        </div>
+      </FloatingMenu>
+    </div>
+  );
+}
+
+function LoopButton({ label, onToggle }: { label: string; onToggle: (on: boolean) => void }) {
+  const [on, setOn] = useState(false);
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={on}
+      onClick={() => {
+        const next = !on;
+        setOn(next);
+        onToggle(next);
+      }}
+      className={cn(
+        "flex size-8 items-center justify-center rounded-lg border border-black transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
+        on ? "bg-black text-white" : "text-black fine-hover:hover:bg-black fine-hover:hover:text-white",
+      )}
+    >
+      <PanelIcon name="repeat" className="size-5" />
+    </button>
+  );
+}

@@ -101,9 +101,13 @@ export function applyTreeDrop(
   movingIds: readonly string[],
   slot: TreeDropSlot,
 ): { order: string[]; groups: TimelineGroup[] } {
-  const moving = movingIds.filter(
-    (id, index) => order.includes(id) && movingIds.indexOf(id) === index,
-  );
+  const orderSet = new Set(order);
+  const seen = new Set<string>();
+  const moving = movingIds.filter((id) => {
+    if (!orderSet.has(id) || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
   if (moving.length === 0) {
     return { order: [...order], groups: cloneGroups(groups) };
   }
@@ -135,7 +139,8 @@ export function applyTreeDrop(
   if (slot.parentGroupId != null) {
     const host = nextGroups.find((group) => group.id === slot.parentGroupId);
     if (host) {
-      const current = order.filter((id) => host.keys.includes(id));
+      const hostKeys = new Set(host.keys);
+      const current = order.filter((id) => hostKeys.has(id));
       current.splice(clampIndex(slot.index, current.length), 0, ...moving);
       host.keys = current;
       placedInGroup = true;

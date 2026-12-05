@@ -169,11 +169,13 @@ function layoutPlot(size: number, viewportAspect: number): PlotLayout {
   };
 }
 
+const NO_GHOSTS: AxisGhost[] = [];
+
 export function AxisCurveEditor({
   points,
   handles,
   sharp = 0,
-  ghosts = [],
+  ghosts = NO_GHOSTS,
   onChange,
   selectedIndex,
   onSelectedIndexChange,

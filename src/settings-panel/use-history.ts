@@ -50,8 +50,8 @@ export function recordPanelChange(
 
 function sameKeys(a: object, b: object) {
   const ak = Object.keys(a);
-  const bk = Object.keys(b);
-  return ak.length === bk.length && ak.every((key) => bk.includes(key));
+  const bk = new Set(Object.keys(b));
+  return ak.length === bk.size && ak.every((key) => bk.has(key));
 }
 
 /**

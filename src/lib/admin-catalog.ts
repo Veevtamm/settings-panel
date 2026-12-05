@@ -55,9 +55,10 @@ export function adminSlug(name: string) {
 }
 
 export function uniqueAdminSlug(base: string, taken: readonly string[]) {
-  if (!taken.includes(base)) return base;
+  const used = new Set(taken);
+  if (!used.has(base)) return base;
   let n = 2;
-  while (taken.includes(`${base}-${n}`)) n += 1;
+  while (used.has(`${base}-${n}`)) n += 1;
   return `${base}-${n}`;
 }
 
