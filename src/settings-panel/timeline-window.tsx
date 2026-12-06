@@ -25,9 +25,57 @@ function tickStep(total: number) {
   return STEPS.find((step) => step >= target) ?? STEPS[STEPS.length - 1];
 }
 
-function clock(ms: number) {
-  const seconds = Math.max(0, Math.round(ms / 1000));
-  return `00:${String(seconds).padStart(2, "0")}`;
+function fadeStops(edge: "left" | "right") {
+  const width = 10;
+  const steps = 8;
+  return Array.from({ length: steps + 1 }, (_, index) => {
+    const t = index / steps;
+    const rise = 1 - (1 - t) ** 3;
+    const alpha = edge === "left" ? rise : 1 - rise;
+    const at = edge === "left" ? `${t * width}px` : `calc(100% - ${(1 - t) * width}px)`;
+    return `rgb(0 0 0 / ${alpha.toFixed(3)}) ${at}`;
+  }).join(", ");
+}
+
+function edgeFade(left: boolean, right: boolean): { maskImage: string; WebkitMaskImage: string } | undefined {
+  if (!left && !right) return undefined;
+  const mask = left && right
+    ? `linear-gradient(to right, ${fadeStops("left")}, #000 10px, #000 calc(100% - 10px), ${fadeStops("right")})`
+    : left
+      ? `linear-gradient(to right, ${fadeStops("left")}, #000)`
+      : `linear-gradient(to right, #000 0, #000 calc(100% - 10px), ${fadeStops("right")})`;
+  return { maskImage: mask, WebkitMaskImage: mask };
+}
+
+function stackRows(layout: readonly { start: number; end: number }[]) {
+  const ends: number[] = [];
+  const row = new Map<number, number>();
+  const order = layout
+    .map((_, index) => index)
+    .sort((a, b) => layout[a].start - layout[b].start || layout[a].end - layout[b].end);
+  for (const index of order) {
+    const clip = layout[index];
+    let lane = ends.findIndex((end) => end <= clip.start + 0.5);
+    if (lane < 0) {
+      lane = ends.length;
+      ends.push(clip.end);
+    } else ends[lane] = clip.end;
+    row.set(index, lane);
+  }
+  return { row, count: Math.max(ends.length, 1) };
+}
+
+const LABEL_STEPS = [100, 200, 500, 1000, 2000, 5000];
+
+function labelStep(span: number) {
+  const target = span / 6;
+  return LABEL_STEPS.find((step) => step >= target) ?? LABEL_STEPS[LABEL_STEPS.length - 1];
+}
+
+function labelText(ms: number, step: number) {
+  if (step >= 1000) return `00:${String(Math.round(ms / 1000)).padStart(2, "0")}`;
+  const places = step < 100 ? 2 : 1;
+  return (ms / 1000).toFixed(places);
 }
 
 function IconButton({
@@ -107,7 +155,14 @@ export function TimelineWindow({
     if (!segment || !clip || segment.kind === "pause" || clip.duration <= 0) continue;
     laneRows.set(index, laneRows.size);
   }
-  const rowTop = (index: number) => (lanes ? 26 + (laneRows.get(index) ?? 0) * 24 : 26);
+  const stacked = stackRows(
+    layout.map((clip, index) => {
+      const segment = segments[index];
+      if (!segment || segment.kind === "pause" || clip.duration <= 0) return { start: clip.start, end: clip.start };
+      return clip;
+    }),
+  );
+  const rowTop = (index: number) => 26 + ((lanes ? laneRows.get(index) : stacked.row.get(index)) ?? 0) * 24;
   const settle = reduceMotion
     ? undefined
     : "transition-[height] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none";
@@ -115,7 +170,12 @@ export function TimelineWindow({
   const playing = useRef(state.playing);
   const plate = useRef<HTMLDivElement>(null);
   const [lanes, setLanes] = useState(false);
-  const plateHeight = lanes ? 22 + Math.max(laneRows.size, 1) * 24 : 46;
+  const rowCount = lanes ? Math.max(laneRows.size, 1) : stacked.count;
+  const plateHeight = rowCount <= 1 ? 46 : 22 + rowCount * 24;
+  const [view, setView] = useState<{ start: number; end: number } | null>(null);
+  const viewStart = view?.start ?? 0;
+  const viewEnd = view?.end ?? scale;
+  const span = Math.max(viewEnd - viewStart, 1);
   const [dragging, setDragging] = useState<number | null>(null);
   const [durationDraft, setDurationDraft] = useState<{ index: number; text: string } | null>(null);
   const skipDurationCommit = useRef(false);
@@ -133,8 +193,8 @@ export function TimelineWindow({
     }
   }, [controller, state.playing, state.q]);
 
-  const mark = tickStep(scale);
-  const tickCount = Math.round(scale / mark);
+  const mark = tickStep(span);
+  const tickCount = Math.ceil(span / mark);
   const now = Math.round(state.q * scale);
   const head = useRef<HTMLButtonElement>(null);
   const [headW, setHeadW] = useState(28);
@@ -149,14 +209,65 @@ export function TimelineWindow({
     if (width > 0 && width !== headW) setHeadW(width);
   }, [headW, now]);
 
-  function msAt(clientX: number) {
+  const wheel = useRef<(event: WheelEvent) => void>(() => {});
+  wheel.current = (event) => {
+    event.preventDefault();
+    const rect = plate.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return;
+    const pointer = msAt(event.clientX);
+    const unit = event.deltaMode === 1 ? 16 : 1;
+    const deltaX = event.deltaX * unit;
+    const deltaY = event.deltaY * unit;
+    if (event.shiftKey || Math.abs(deltaX) > Math.abs(deltaY)) {
+      const amount = ((event.shiftKey ? deltaY || deltaX : deltaX) / rect.width) * span;
+      const maxStart = Math.max(0, scale - span);
+      const start = clampNumber(viewStart + amount, 0, maxStart);
+      const end = start + span;
+      setView(start <= 0.5 && end >= scale - 0.5 ? null : { start, end });
+      return;
+    }
+    const delta = deltaY;
+    const nextSpan = clampNumber(span * Math.exp(delta * 0.0015), Math.min(200, scale), scale);
+    let start = pointer - (pointer - viewStart) * (nextSpan / span);
+    let end = start + nextSpan;
+    if (end > scale) {
+      start -= end - scale;
+      end = scale;
+    }
+    if (start < 0) {
+      end = Math.min(scale, end - start);
+      start = 0;
+    }
+    setView(start <= 0.5 && end >= scale - 0.5 ? null : { start, end });
+  };
+  useEffect(() => {
+    const node = plate.current;
+    if (!node) return;
+    const handle = (event: WheelEvent) => wheel.current(event);
+    node.addEventListener("wheel", handle, { passive: false });
+    return () => node.removeEventListener("wheel", handle);
+  }, []);
+
+  function ratioAt(clientX: number) {
     const rect = plate.current?.getBoundingClientRect();
     if (!rect || rect.width <= 0) return 0;
-    return clampNumber((clientX - rect.left) / rect.width, 0, 1) * scale;
+    return clampNumber((clientX - rect.left) / rect.width, 0, 1);
+  }
+
+  function msAt(clientX: number, start = viewStart, end = viewEnd) {
+    return start + ratioAt(clientX) * Math.max(end - start, 1);
   }
 
   function seekAt(event: ReactPointerEvent<HTMLDivElement>) {
-    controller.seek(msAt(event.clientX) / scale);
+    const rect = plate.current?.getBoundingClientRect();
+    if (!rect || event.clientY - rect.top < 22) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("button, input, .group\\/clip")) return;
+    controller.seek(clampNumber(msAt(event.clientX) / scale, 0, 1));
+  }
+
+  function place(ms: number, start = viewStart, end = viewEnd) {
+    return `${((ms - start) / Math.max(end - start, 1)) * 100}%`;
   }
 
   function commitDuration(index: number, start: number, current: number, raw: string) {
@@ -164,28 +275,27 @@ export function TimelineWindow({
     const result = evalNumberExpression(raw, current);
     if (result === null) return;
     const floor = Math.max(min, 1);
-    const next = clampNumber(snapStep(result, step), floor, Math.max(floor, scale - start));
+    const next = Math.max(floor, snapStep(result, step));
     if (Math.abs(next - current) < 0.5) return;
-    writeClip(index, start, next);
+    writeClip(index, start, next, start + next);
   }
 
-  function writeClip(index: number, start: number, duration: number) {
+  function writeClip(index: number, start: number, duration: number, ceiling = scale) {
     if (!onChange) return;
     const floor = Math.max(min, 1);
-    const nextStart = clampNumber(snapStep(start, step), 0, Math.max(0, scale - floor));
-    const nextDur = clampNumber(
-      snapStep(duration, step),
-      floor,
-      Math.max(floor, scale - nextStart),
-    );
+    const limit = Math.max(scale, ceiling, start + duration, 1);
+    const nextStart = clampNumber(snapStep(start, step), 0, Math.max(0, limit - floor));
+    const nextDur = clampNumber(snapStep(duration, step), floor, Math.max(floor, limit - nextStart));
+    const end = nextStart + nextDur;
+    const nextTotal = Math.max(end, ceiling) > scale + 0.5 ? snapStep(Math.max(end, ceiling), step) : storedTotal;
     onChange(
       emitClips(
         layout.map((clip, at) =>
           at === index
-            ? { ...clip, packed: false, start: nextStart, duration: nextDur, end: nextStart + nextDur }
+            ? { ...clip, packed: false, start: nextStart, duration: nextDur, end }
             : clip,
         ),
-        storedTotal,
+        nextTotal,
         segments,
       ),
     );
@@ -195,7 +305,7 @@ export function TimelineWindow({
     const plain = snapStep(time, step);
     if (!snapping) return plain;
     const rect = plate.current?.getBoundingClientRect();
-    const threshold = rect && rect.width > 0 ? (8 / rect.width) * scale : step;
+    const threshold = rect && rect.width > 0 ? (8 / rect.width) * span : step;
     const edges = [0, scale, controller.getState().q * scale];
     layout.forEach((clip, at) => {
       if (at !== index) edges.push(clip.start, clip.end);
@@ -212,32 +322,54 @@ export function TimelineWindow({
     return dist <= threshold ? best : plain;
   }
 
+  function slide(clientX: number, grow: boolean) {
+    const rect = plate.current?.getBoundingClientRect();
+    let start = viewStart;
+    let end = viewEnd;
+    const windowSpan = Math.max(end - start, 1);
+    if (rect && grow) {
+      const edge = 32;
+      const right = clientX - (rect.right - edge);
+      const left = rect.left + edge - clientX;
+      const push = right > 0 ? right / edge : left > 0 ? -(left / edge) : 0;
+      if (push !== 0) {
+        const delta = push * windowSpan * 0.04;
+        start = Math.max(0, start + delta);
+        end = start + windowSpan;
+        if (end > scale) end = snapStep(Math.max(end, scale + step), step);
+        start = Math.max(0, end - windowSpan);
+        setView({ start, end });
+      }
+    }
+    return { start, end, time: msAt(clientX, start, end) };
+  }
+
   moveDrag.current = (event) => {
     const current = dragKind.current;
     if (!current) return;
     const clip = layout[current.index];
-    const time = msAt(event.clientX);
     const snapping = event.metaKey || event.ctrlKey;
     if (current.kind === "head" || !clip) {
-      controller.seek(time / scale);
+      controller.seek(clampNumber(msAt(event.clientX) / scale, 0, 1));
       return;
     }
+    const { end: ceiling, time } = slide(event.clientX, true);
     if (current.kind === "body") {
       const raw = time - current.grab;
       const byStart = snapEdge(raw, current.index, snapping);
       const byEnd = snapEdge(raw + clip.duration, current.index, snapping) - clip.duration;
       const start =
         !snapping || Math.abs(byStart - raw) <= Math.abs(byEnd - raw) ? byStart : byEnd;
-      writeClip(current.index, start, clip.duration);
+      writeClip(current.index, start, clip.duration, ceiling);
       return;
     }
     if (current.kind === "in") {
       const start = snapEdge(time, current.index, snapping);
-      writeClip(current.index, start, clip.end - start);
+      writeClip(current.index, start, clip.end - start, ceiling);
       return;
     }
     const end = snapEdge(time, current.index, snapping);
-    writeClip(current.index, clip.start, end - clip.start);
+    writeClip(current.index, clip.start, end - clip.start, ceiling);
   };
 
   function beginDrag(
@@ -261,6 +393,11 @@ export function TimelineWindow({
       },
     });
   }
+
+  const playX = (state.q * scale - viewStart) / span;
+  const headHalf = headW / 2 / Math.max(plate.current?.offsetWidth ?? 0, 1);
+  const atHeadStart = playX <= headHalf;
+  const atHeadEnd = playX >= 1 - headHalf;
 
   return (
     <div
@@ -335,9 +472,21 @@ export function TimelineWindow({
         className={cn("relative", settle)}
         style={{ height: plateHeight }}
         onPointerDown={seekAt}
+        onDoubleClick={(event) => {
+          const rect = plate.current?.getBoundingClientRect();
+          if (!rect || event.clientY - rect.top >= 22) return;
+          const target = event.target as HTMLElement;
+          if (target.closest("button, input")) return;
+          setView(null);
+        }}
       >
-        {Array.from({ length: tickCount + 1 }, (_, index) => {
-          const ms = index * mark;
+        <div
+          className="absolute inset-0 overflow-hidden"
+          style={edgeFade(viewStart > 1, viewEnd < scale - 1)}
+        >
+        {Array.from({ length: tickCount + 2 }, (_, index) => {
+          const ms = Math.floor(viewStart / mark) * mark + index * mark;
+          if (ms < viewStart - mark || ms > viewEnd + mark) return null;
           const major = ms % 1000 === 0;
           const mid = !major && ms % 500 === 0;
           return (
@@ -349,28 +498,30 @@ export function TimelineWindow({
                 major ? "bg-white" : mid ? "bg-white/75" : "bg-white/50",
               )}
               style={{
-                left: `${(ms / scale) * 100}%`,
+                left: place(ms),
                 top: major ? 14 : mid ? 16 : 17,
                 height: major ? 8 : mid ? 6 : 5,
               }}
             />
           );
         })}
-        {Array.from({ length: Math.floor(scale / 1000) + 1 }, (_, second) => {
-          const ms = second * 1000;
-          if (ms > scale) return null;
-          const atStart = second === 0;
-          const atEnd = Math.abs(ms - scale) < 1;
+        {Array.from({ length: Math.ceil(viewEnd / labelStep(span)) - Math.floor(viewStart / labelStep(span)) + 1 }, (_, index) => {
+          const step = labelStep(span);
+          const ms = (Math.floor(viewStart / step) + index) * step;
+          const x = (ms - viewStart) / span;
+          if (x < -0.02 || x > 1.02) return null;
+          const atStart = x < 0.03;
+          const atEnd = x > 0.97;
           return (
             <span
-              key={second}
+              key={ms}
               className={cn(
                 "absolute top-0 font-mono text-[11px] leading-3 text-white/75",
                 atStart ? "left-0" : atEnd ? "right-0" : "-translate-x-1/2",
               )}
-              style={atStart || atEnd ? undefined : { left: `${(ms / scale) * 100}%` }}
+              style={atStart || atEnd ? undefined : { left: place(ms) }}
             >
-              {clock(ms)}
+              {labelText(ms, step)}
             </span>
           );
         })}
@@ -381,13 +532,9 @@ export function TimelineWindow({
           const moved =
             Math.abs(base.start - clip.start) > 0.5 || Math.abs(base.duration - clip.duration) > 0.5;
           if (!moved || base.duration <= 0) return null;
-          const uncovered = [
-            { start: base.start, end: Math.min(base.end, clip.start) },
-            { start: Math.max(base.start, clip.end), end: base.end },
-          ].filter((part) => part.end - part.start > 0.5);
-          return uncovered.map((part) => (
+          return (
             <button
-              key={`ghost-${segment.id ?? index}-${part.start}`}
+              key={`ghost-${segment.id ?? index}`}
               type="button"
               aria-label={locale === "en" ? "Move the clip back" : "Вернуть клип"}
               onPointerDown={(event) => event.stopPropagation()}
@@ -403,16 +550,16 @@ export function TimelineWindow({
                 );
               }}
               className={cn(
-                "absolute h-5 appearance-none border border-dashed border-white bg-transparent p-0",
+                "absolute z-0 h-5 appearance-none rounded border border-dashed border-white bg-transparent p-0",
                 reduceMotion ? undefined : "transition-[top,left,width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
               )}
               style={{
                 top: rowTop(index),
-                left: `${(part.start / scale) * 100}%`,
-                width: `${((part.end - part.start) / scale) * 100}%`,
+                left: place(base.start),
+                width: `${(base.duration / span) * 100}%`,
               }}
             />
-          ));
+          );
         })}
         {layout.map((clip, index) => {
           const segment = segments[index];
@@ -426,18 +573,21 @@ export function TimelineWindow({
             <div
               key={segment.id ?? index}
               className={cn(
-                "group/clip absolute flex h-5 cursor-grab touch-none items-center justify-between gap-1 overflow-hidden rounded bg-white/30 px-2 active:cursor-grabbing",
+                "group/clip absolute z-10 flex h-5 cursor-grab touch-none items-center justify-between gap-1 overflow-hidden rounded bg-black pr-2 active:cursor-grabbing",
+                moved ? "pl-1.5" : "pl-2",
+                dragging === index ? "z-20" : undefined,
                 reduceMotion || dragging === index
                   ? undefined
                   : "transition-[top,left,width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
               )}
               style={{
                 top: rowTop(index),
-                left: `${(clip.start / scale) * 100}%`,
-                width: `${(clip.duration / scale) * 100}%`,
+                left: place(clip.start),
+                width: `${(clip.duration / span) * 100}%`,
               }}
               onPointerDown={(event) => beginDrag("body", index, event, msAt(event.clientX) - clip.start)}
             >
+              <span aria-hidden className="pointer-events-none absolute inset-0 bg-white/30" />
               <span
                 aria-hidden
                 className="pointer-events-none absolute inset-y-0 left-0 bg-white"
@@ -449,7 +599,7 @@ export function TimelineWindow({
                   type="button"
                   aria-label={edge === "in" ? `${segment.caption} start` : `${segment.caption} end`}
                   className={cn(
-                    "absolute inset-y-0 z-10 w-2.5 cursor-ew-resize touch-none border-0 bg-transparent p-0",
+                    "absolute inset-y-0 z-10 w-2.5 !cursor-col-resize touch-none border-0 bg-transparent p-0",
                     edge === "in" ? "left-0" : "right-0",
                   )}
                   onPointerDown={(event) => beginDrag(edge, index, event)}
@@ -468,7 +618,7 @@ export function TimelineWindow({
                   <button
                     type="button"
                     aria-label={locale === "en" ? `Reset ${segment.caption}` : `Вернуть ${segment.caption}`}
-                    className="flex size-4 shrink-0 items-center justify-center"
+                    className="mr-1 flex size-1 shrink-0 items-center justify-center"
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={(event) => {
                       event.stopPropagation();
@@ -482,7 +632,7 @@ export function TimelineWindow({
                       );
                     }}
                   >
-                    <i className={`size-1 rounded-full ${played > 0 ? "bg-black" : "bg-white"}`} />
+                    <i className={`block size-1 rounded-full ${played > 0 ? "bg-black" : "bg-white"}`} />
                   </button>
                 ) : null}
                 <span className={`truncate text-[11px] leading-3 ${played > 0 ? "text-black" : "text-white"}`}>
@@ -535,15 +685,23 @@ export function TimelineWindow({
         })}
         <span
           aria-hidden
-          className={cn("pointer-events-none absolute top-[14px] w-px bg-white", settle)}
-          style={{ left: `${state.q * 100}%`, height: plateHeight - 14 }}
+          className={cn("pointer-events-none absolute top-0 w-px bg-white", settle)}
+          style={{
+            left: atHeadEnd ? "calc(100% - 1px)" : `${playX * 100}%`,
+            height: plateHeight,
+          }}
         />
+        </div>
         <button
           ref={head}
           type="button"
           aria-label={locale === "en" ? "Drag the playhead" : "Тянуть плейхед"}
           className="absolute -top-0.5 z-10 flex h-4 cursor-grab touch-none items-center rounded bg-white px-1 font-mono text-[11px] leading-3 text-black active:cursor-grabbing"
-          style={{ left: `clamp(0px, calc(${state.q * 100}% - ${headW / 2}px), calc(100% - ${headW}px))` }}
+          style={
+            atHeadEnd
+              ? { right: 0 }
+              : { left: atHeadStart ? 0 : `calc(${playX * 100}% - ${headW / 2}px)` }
+          }
           onPointerDown={(event) => beginDrag("head", 0, event)}
         >
           {now}

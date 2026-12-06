@@ -1,6 +1,13 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.0"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.1"`. Without `#tag` npm takes `main`.
+
+## 0.5.1
+
+### Changed
+
+- The timeline window zooms with the wheel and pans with Shift+wheel. Double-click the ruler to show the whole duration. A clip dragged past the right edge lengthens the scene. Cropped edges fade.
+- Overlapping clips stack on extra rows. A moved clip leaves a rounded dashed shape underneath. The playhead is dragged only by its time badge. Trim edges use a horizontal resize cursor. Ruler labels use tenths of a second on short timelines.
 
 ## 0.5.0
 
