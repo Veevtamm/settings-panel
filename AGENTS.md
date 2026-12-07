@@ -42,7 +42,7 @@
 
 ## Infrastructure
 
-- **Install:** `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel"` (public GitHub); фиксированная версия — `#v0.5.2` (теги = `version` в `package.json`, что изменилось — `CHANGELOG.md`). Новая версия: bump `version` + `PANEL_VERSION` в `src/version.ts` (тест сверяет) + запись в `CHANGELOG.md` в той же задаче; тег ставится только вместе с коммитом по запросу.
+- **Install:** `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel"` (public GitHub); фиксированная версия — `#v0.5.3` (теги = `version` в `package.json`, что изменилось — `CHANGELOG.md`). Новая версия: bump `version` + `PANEL_VERSION` в `src/version.ts` (тест сверяет) + запись в `CHANGELOG.md` в той же задаче; тег ставится только вместе с коммитом по запросу.
 - **Install (local, while editing the panel):** `"file:../settings-panel"` — same folder on disk; do not edit `node_modules`
 - **New chrome:** `@veevtamm/settings-panel/kit`. `/` and `/kit` are built from these elements, and a project composes the same ones. `SettingsTimeline` stays the timeline window.
 - **Admin:** `@veevtamm/settings-panel/admin` (`AdminShell`) — стенд `/admin` в памяти, в сайт не копировать. Живая админка — `agent/admin.md`.
