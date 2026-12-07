@@ -14,7 +14,7 @@ Scene settings panel for Next.js. The **sliders** button in the Dock Bar opens s
 - Click the changes badge to see only changed rows; ⌘Z / ⇧⌘Z undo and redo panel edits
 - Share settings as a link (`?settings=`) or save / open them as a `.json` file with presets
 - Bottom animation timeline (`SettingsTimeline`): one black plate with a ruler and clips, speed at 100% / 50% / 25%, a rows toggle, duration as a field, a dashed ghost of a moved clip, several players on one window, its own timeline button in the bar, `hideBelow` / `enabled`, Moment HUD, phases in ms or `vh`
-- Shared custom widgets: chips, skip cells, shuffle replay, stroke join, axis curve editor (`AxisCurveEditor` — **Точки** stepper 2–12 under the plot)
+- Shared custom widgets: chips, skip cells, shuffle replay, stroke join, axis curve editor (`AxisCurveEditor` — **Точки** stepper 2–12 under the plot). Kit fields, not scene rows: radio, checkboxes, combobox, date and month (`RadioGroup`, `CheckboxList`, `Combobox`, `DateField`, `MonthField`)
 - Russian and English UI
 - Dark and light themes
 - Presets, per-row reset, and copy-as-defaults

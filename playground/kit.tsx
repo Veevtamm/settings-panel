@@ -4,6 +4,8 @@ import { PairGlyph } from "../src/settings-panel/number";
 import { PanelIcon } from "../src/panel-icon";
 import { LUCIDE_ICON_NAMES } from "../src/lucide-glyphs";
 import { CodeField } from "../src/settings-panel/code-field";
+import { CheckboxList, Combobox, RadioGroup, type FieldOption } from "../src/settings-panel/entry-controls";
+import { DateField, MonthField, type CalendarDate, type CalendarMonth } from "../src/settings-panel/date-field";
 import { TextField } from "../src/settings-panel/text-field";
 import { dangerTextClass, rowLabel } from "../src/settings-panel/kit-chrome";
 import { SectionCollapse } from "../src/settings-panel/row";
@@ -384,6 +386,48 @@ function TextSpecimen() {
       </span>
     </span>
   );
+}
+
+const FONT_OPTIONS = ["Areal", "Areal Mono", "Areal Superfamily"];
+
+const SOURCE_OPTIONS: readonly FieldOption[] = [
+  { id: "scene", label: "Сцена" },
+  { id: "camera", label: "Камера" },
+  { id: "light", label: "Свет" },
+  { id: "ground", label: "Фон" },
+];
+
+const EFFECT_OPTIONS: readonly FieldOption[] = [
+  { id: "shadow", label: "Тень" },
+  { id: "grain", label: "Зерно" },
+  { id: "vignette", label: "Виньетка" },
+];
+
+function RadioSpecimen() {
+  const [value, setValue] = useState("scene");
+  return <RadioGroup label="Источник" value={value} options={SOURCE_OPTIONS} onChange={setValue} />;
+}
+
+function CheckboxSpecimen() {
+  const [value, setValue] = useState<string[]>(["shadow", "vignette"]);
+  return <CheckboxList label="Эффекты" value={value} options={EFFECT_OPTIONS} onChange={setValue} />;
+}
+
+function ComboboxSpecimen() {
+  const [query, setQuery] = useState("Are");
+  return <Combobox label="Шрифт" query={query} onQuery={setQuery} options={FONT_OPTIONS} onPick={setQuery} />;
+}
+
+function DateSpecimen() {
+  const [value, setValue] = useState<CalendarDate>({ year: 2026, month: 12, day: 7 });
+  const [open, setOpen] = useState(true);
+  return <DateField label="Дата" value={value} onChange={setValue} open={open} onOpenChange={setOpen} />;
+}
+
+function MonthSpecimen() {
+  const [value, setValue] = useState<CalendarMonth>({ year: 2026, month: 12 });
+  const [open, setOpen] = useState(true);
+  return <MonthField label="Месяц" value={value} onChange={setValue} open={open} onOpenChange={setOpen} />;
 }
 
 function PasswordField({ error = false }: { error?: boolean }) {
@@ -1548,6 +1592,34 @@ export function KitPage() {
           <Plate hug>
             <CodeField error />
             <p className={`px-1 text-[14px] leading-4 ${dangerTextClass}`}>Неверный код</p>
+          </Plate>
+        </Card>
+      </Band>
+
+      <Band name="Поле">
+        <Card name="Радио">
+          <Plate hug>
+            <RadioSpecimen />
+          </Plate>
+        </Card>
+        <Card name="Флажки">
+          <Plate hug>
+            <CheckboxSpecimen />
+          </Plate>
+        </Card>
+        <Card name="Комбобокс">
+          <Plate hug>
+            <ComboboxSpecimen />
+          </Plate>
+        </Card>
+        <Card name="Дата">
+          <Plate hug>
+            <DateSpecimen />
+          </Plate>
+        </Card>
+        <Card name="Месяц">
+          <Plate hug>
+            <MonthSpecimen />
           </Plate>
         </Card>
       </Band>

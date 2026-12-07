@@ -1,6 +1,12 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.1"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.2"`. Without `#tag` npm takes `main`.
+
+## 0.5.2
+
+### Changed
+
+- Kit fields, not scene rows: radio, checkboxes, combobox, date and month.
 
 ## 0.5.1
 
