@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { menuHoverClass } from "./kit-chrome";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { FloatingMenu, menuHoverClass } from "./kit-chrome";
 
 export type CalendarDate = { year: number; month: number; day: number };
 export type CalendarMonth = { year: number; month: number };
@@ -12,9 +12,9 @@ const WEEKDAYS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"] as con
 const YEAR_MIN = 1900;
 const YEAR_MAX = 2100;
 
-const field = "flex w-[284px] flex-col gap-1";
+const field = "block w-[284px]";
 const row = "flex h-8 items-center justify-between gap-2 rounded-lg bg-black px-1 text-[14px] leading-4 text-white";
-const plate = "flex flex-col rounded-lg bg-black p-1 inset-ring inset-ring-white";
+const plate = "flex flex-col bg-black p-1";
 const mark = "decoration-1 underline-offset-[3px]";
 const calendarButton = "flex size-6 shrink-0 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]";
 const cell = "h-6 flex-1 rounded text-[14px] leading-4";
@@ -303,14 +303,19 @@ export function DateField({
     setView({ year: value.year, month: value.month });
   }, [formatted, value.day, value.month, value.year]);
 
+  const anchor = useRef<HTMLSpanElement>(null);
+  const setOpenRef = useRef<(next: boolean) => void>(() => {});
+
   function setOpen(next: boolean) {
     onOpenChange?.(next);
     if (open === undefined) setHeld(next);
   }
+  setOpenRef.current = setOpen;
+  const close = useCallback(() => setOpenRef.current(false), []);
 
   return (
     <span className={field}>
-      <span className={row}>
+      <span ref={anchor} className={row}>
         <label htmlFor={fieldId} className="shrink-0">{label}</label>
         <span className="flex items-center gap-1">
           <DigitInput
@@ -337,14 +342,17 @@ export function DateField({
           </button>
         </span>
       </span>
-      {shown ? (
+      <FloatingMenu open={shown} anchor={anchor} onClose={close}>
         <DayGrid
           view={view}
           selected={value}
           onView={setView}
-          onPick={(day) => onChange({ year: view.year, month: view.month, day })}
+          onPick={(day) => {
+            onChange({ year: view.year, month: view.month, day });
+            close();
+          }}
         />
-      ) : null}
+      </FloatingMenu>
     </span>
   );
 }
@@ -374,15 +382,20 @@ export function MonthField({
   }, [formatted, value]);
   const [face, setFace] = useState<"months" | "years">("months");
 
+  const anchor = useRef<HTMLSpanElement>(null);
+  const setOpenRef = useRef<(next: boolean) => void>(() => {});
+
   function setOpen(next: boolean) {
     if (!next) setFace("months");
     onOpenChange?.(next);
     if (open === undefined) setHeld(next);
   }
+  setOpenRef.current = setOpen;
+  const close = useCallback(() => setOpenRef.current(false), []);
 
   return (
     <span className={field}>
-      <span className={row}>
+      <span ref={anchor} className={row}>
         <label htmlFor={fieldId} className="shrink-0">{label}</label>
         <span className="flex items-center gap-1">
           <DigitInput
@@ -409,18 +422,20 @@ export function MonthField({
           </button>
         </span>
       </span>
-      {shown ? <span className={plate} role="group" aria-label={`${value.year}`}>
-        <span className="flex h-6 items-center justify-center text-[14px] leading-4">
-          <HeadButton label="Выбор года" mono on={face === "years"} onClick={() => setFace(face === "years" ? "months" : "years")}>
-            {value.year}
-          </HeadButton>
+      <FloatingMenu open={shown} anchor={anchor} onClose={close}>
+        <span className={plate} role="group" aria-label={`${value.year}`}>
+          <span className="flex h-6 items-center justify-center text-[14px] leading-4">
+            <HeadButton label="Выбор года" mono on={face === "years"} onClick={() => setFace(face === "years" ? "months" : "years")}>
+              {value.year}
+            </HeadButton>
+          </span>
+          {face === "years" ? (
+            <YearChoices year={value.year} onPick={(year) => { onChange({ year, month: value.month }); setFace("months"); }} />
+          ) : (
+            <MonthChoices month={value.month} onPick={(month) => { onChange({ year: value.year, month }); close(); }} />
+          )}
         </span>
-        {face === "years" ? (
-          <YearChoices year={value.year} onPick={(year) => { onChange({ year, month: value.month }); setFace("months"); }} />
-        ) : (
-          <MonthChoices month={value.month} onPick={(month) => onChange({ year: value.year, month })} />
-        )}
-      </span> : null}
+      </FloatingMenu>
     </span>
   );
 }

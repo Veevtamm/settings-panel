@@ -1,6 +1,12 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.2"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.3"`. Without `#tag` npm takes `main`.
+
+## 0.5.3
+
+### Changed
+
+- The date and month calendars open as a floating menu. The field stays one row.
 
 ## 0.5.2
 
