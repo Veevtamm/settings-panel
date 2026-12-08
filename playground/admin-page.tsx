@@ -13,6 +13,7 @@ import {
   hideAdminProject,
   markAdminRemoved,
   previewAdminProjects,
+  publicAdminProjects,
   publishAdminLists,
   publishAdminProject,
   reorderAdminCatalog,
@@ -93,7 +94,8 @@ export function AdminPage() {
   const held = editing ? book.hidden.includes(editing) || book.removed.includes(editing) : false;
   const onSite = preview === "site" && publishedCopy?.published && !held ? publishedCopy : null;
   const face = editing ? (preview === "site" ? onSite : draft) : null;
-  const homeFaces = previewAdminProjects(book, "home");
+  const draftOn = signedIn && preview === "draft";
+  const homeFaces = (draftOn ? previewAdminProjects : publicAdminProjects)(book, "home");
 
   function addProject() {
     const taken = book.drafts.flatMap((project) => [project.id, project.slug]);
@@ -130,6 +132,9 @@ export function AdminPage() {
           <p className="text-[18px] leading-6 text-black/50">{held ? tr(locale, "Проект скрыт", "Project is hidden") : tr(locale, "На сайте этого проекта ещё нет", "Not on the site yet")}</p>
         ) : (
           <>
+            {signedIn ? (
+              <p className="text-[14px] leading-4 text-black/50">{draftOn ? tr(locale, "Черновик", "Draft") : tr(locale, "На сайте", "On site")}</p>
+            ) : null}
             <h1 className="text-[64px] leading-none">{tr(locale, "Сайт", "Site")}</h1>
             <p className="text-[18px] leading-6 text-black/50">{homeFaces.map((project) => project.name).join("  ·  ") || tr(locale, "Пусто", "Empty")}</p>
             {signedIn ? null : <p className="text-[14px] leading-4 text-black/50">{tr(locale, "Код входа", "Sign-in code")} {CODE}</p>}

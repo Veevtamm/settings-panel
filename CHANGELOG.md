@@ -1,6 +1,13 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.3"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.4"`. Without `#tag` npm takes `main`.
+
+## 0.5.4
+
+### Changed
+
+- Admin dock **Просмотр** / Preview sits on the right, behind its own divider. On shows the draft behind the dock, off shows the published site. The eye opens and closes with the mode and on hover. The label follows the panel language.
+- The project editor pencil appears in the dock only while that window is open. The other buttons ease apart. Hover turns the pencil into a close mark.
 
 ## 0.5.3
 

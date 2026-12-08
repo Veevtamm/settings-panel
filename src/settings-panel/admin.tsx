@@ -626,7 +626,6 @@ function ProjectEditor({
   project,
   saved,
   taken,
-  preview,
   busy,
   height,
   maxHeight,
@@ -643,7 +642,6 @@ function ProjectEditor({
   project: AdminProject;
   saved: AdminProject | undefined;
   taken: readonly string[];
-  preview: AdminPreview;
   busy: boolean;
   height?: number;
   maxHeight: number;
@@ -743,19 +741,6 @@ function ProjectEditor({
         />
       </div>
       <div style={{ maxHeight: bodyMax }} className={`mt-1.5 flex flex-col gap-1.5 overflow-y-auto overscroll-y-contain px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 ${dirty ? "" : "pb-2"}`}>
-        {project.published ? (
-          <Row>
-            <span className={rowLabel}>{tr(locale, "Просмотр", "Preview")}</span>
-            <Segment<AdminPreview>
-              value={preview}
-              onChange={onPreview}
-              options={[
-                { id: "site", label: tr(locale, "На сайте", "On site") },
-                { id: "draft", label: tr(locale, "Черновик", "Draft") },
-              ]}
-            />
-          </Row>
-        ) : null}
         <EditorBlock title={tr(locale, "Инфо", "Info")} icon="file-text" note={status}>
           <Sortable capsule className="[&_[data-row]]:rounded-none [&_[data-row]]:bg-transparent">
             <Row key="display">
@@ -955,6 +940,60 @@ function ProjectEditor({
       </div>
       {confirming ? <DeleteProjectDialog onCancel={onCancelDelete} onConfirm={onConfirmDelete} /> : null}
     </section>
+  );
+}
+
+function EditorDockSlot({ open, label, onClose }: { open: boolean; label: string; onClose: () => void }) {
+  const reduce = usePrefersReducedMotion();
+  return (
+    <span
+      inert={open ? undefined : true}
+      aria-hidden={open ? undefined : true}
+      className={`block min-w-0 shrink-0 overflow-hidden ${reduce ? "" : "transition-[width,margin,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"} ${open ? "" : "pointer-events-none"}`}
+      style={{
+        width: open ? "1.75rem" : 0,
+        marginLeft: open ? 0 : "-0.25rem",
+        opacity: open ? 1 : 0,
+      }}
+    >
+      <span className="block w-7">
+        <DockButton
+          name="square-pen"
+          mark={<ProjectMark className="size-5" />}
+          label={label}
+          active
+          onClick={onClose}
+        />
+      </span>
+    </span>
+  );
+}
+
+function PreviewDockButton({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
+  const reduce = usePrefersReducedMotion();
+  const swap = reduce ? "" : "transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]";
+  const layer = { transform: "translateZ(0)" } as const;
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`group/dock flex h-7 items-center gap-1 rounded px-1.5 text-[14px] leading-none ${on ? "bg-black text-white" : "text-black fine-hover:hover:inset-ring fine-hover:hover:inset-ring-black"}`}
+    >
+      <span className="relative size-5 shrink-0">
+        <PanelIcon
+          name={on ? "eye" : "eye-off"}
+          style={layer}
+          className={`absolute inset-0 size-5 ${swap} fine-hover:group-hover/dock:opacity-0 ${reduce ? "" : "fine-hover:group-hover/dock:scale-90"}`}
+        />
+        <PanelIcon
+          name={on ? "eye-off" : "eye"}
+          style={layer}
+          className={`absolute inset-0 size-5 opacity-0 ${swap} fine-hover:group-hover/dock:opacity-100 ${reduce ? "" : "scale-90 fine-hover:group-hover/dock:scale-100"}`}
+        />
+      </span>
+      {label}
+    </button>
   );
 }
 
@@ -1164,6 +1203,13 @@ export function AdminShell({
                   onClick={() => setPagesOpen((open) => !open)}
                 />
                 <DockButton name="folder" label={tt("Проекты", "Projects")} active={listOpen} onClick={() => setListOpen((open) => !open)} />
+                <EditorDockSlot open={project != null} label={tt("Редактор проекта", "Project editor")} onClose={() => onEditing(null)} />
+                <span className="h-4 w-0.5 rounded-full bg-black/50" />
+                <PreviewDockButton
+                  on={preview === "draft"}
+                  label={tt("Просмотр", "Preview")}
+                  onClick={() => onPreview(preview === "draft" ? "site" : "draft")}
+                />
               </>
             ) : (
               <DockButton name="lock" label={tt("Вход", "Sign in")} active={gateOpen} onClick={() => setGateOpen((open) => !open)} />
@@ -1219,7 +1265,6 @@ export function AdminShell({
                     project={project}
                     saved={saved}
                     taken={taken}
-                    preview={preview}
                     busy={busy}
                     height={editorBox.height == null ? undefined : Math.min(editorBox.height, room)}
                     maxHeight={room}

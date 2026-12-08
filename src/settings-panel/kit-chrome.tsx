@@ -1238,17 +1238,20 @@ export function StepMark({ kind }: { kind: "plus" | "minus" }) {
 
 /** Open dock glyph. Hover crossfades it to `x` on the same ease as a row.
  *  Each glyph is its own layer: a scale on the hovered icon must not resample the rest of the bar. */
-export function DockGlyph({ name, close }: { name: LucideIconName; close: boolean }) {
+export function DockGlyph({ name, close, mark }: { name: LucideIconName; close: boolean; mark?: ReactNode }) {
   const reduce = usePrefersReducedMotion();
   const swap = reduce ? "" : "transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]";
   const layer = { transform: "translateZ(0)" } as const;
+  const resting = `absolute inset-0 size-5 ${swap} ${close ? `fine-hover:group-hover/dock:opacity-0 ${reduce ? "" : "fine-hover:group-hover/dock:scale-90"}` : ""}`;
   return (
     <span className="relative size-5">
-      <PanelIcon
-        name={name}
-        style={layer}
-        className={`absolute inset-0 size-5 ${swap} ${close ? `fine-hover:group-hover/dock:opacity-0 ${reduce ? "" : "fine-hover:group-hover/dock:scale-90"}` : ""}`}
-      />
+      {mark ? (
+        <span style={layer} className={resting}>
+          {mark}
+        </span>
+      ) : (
+        <PanelIcon name={name} style={layer} className={resting} />
+      )}
       {close ? (
         <PanelIcon
           name="x"
@@ -1262,6 +1265,7 @@ export function DockGlyph({ name, close }: { name: LucideIconName; close: boolea
 
 export function DockButton({
   name,
+  mark,
   active,
   disabled = false,
   onClick,
@@ -1269,6 +1273,7 @@ export function DockButton({
   badge,
 }: {
   name: LucideIconName;
+  mark?: ReactNode;
   active?: boolean;
   disabled?: boolean;
   onClick?: () => void;
@@ -1286,7 +1291,7 @@ export function DockButton({
         onClick={onClick}
         className={`group/dock flex size-7 items-center justify-center rounded ${disabled ? "text-black/50" : active ? "bg-black text-white" : "text-black fine-hover:hover:inset-ring fine-hover:hover:inset-ring-black"}`}
       >
-        <DockGlyph name={name} close={close} />
+        <DockGlyph name={name} close={close} mark={mark} />
       </button>
       {badge != null ? (
         <span className="pointer-events-none absolute top-[-7px] left-[21px] flex size-3.5 items-center justify-center rounded-full bg-black text-[10px] leading-none tabular-nums text-white">
