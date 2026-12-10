@@ -1,5 +1,5 @@
 import { L, type Copy, type LocaleText } from "./locale";
-import { playerKeySet, visitSectionKeys } from "./model";
+import { playerKeySet, SECTION_ROW_BAGS, visitSectionKeys } from "./model";
 import type { ParamEntry } from "./params";
 import type {
   EasingTarget,
@@ -129,25 +129,12 @@ function collectAfter<TSettings>(
   section: SettingsSection<TSettings>,
   add: (after: keyof TSettings, via: string) => void,
 ) {
-  const bags = [
-    section.settings,
-    section.toggles,
-    section.colors,
-    section.enums,
-    section.texts,
-    section.anchors,
-    section.xAnchors,
-    section.textAligns,
-    section.orients,
-    section.ranges,
-    section.custom,
-    section.refs,
-    section.derived,
-  ];
-  for (const bag of bags) {
-    for (const row of bag ?? []) {
+  for (const bagKey of SECTION_ROW_BAGS) {
+    const bag = section[bagKey];
+    if (!Array.isArray(bag)) continue;
+    for (const row of bag) {
       if ("after" in row && row.after != null) {
-        add(row.after, String(row.after));
+        add(row.after as keyof TSettings, String(row.after));
       }
     }
   }

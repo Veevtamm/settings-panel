@@ -5,7 +5,7 @@ import { evalNumberExpression } from "../lib/eval-number-expression";
 import { isTotalAuto, resolveTotal, TOTAL_AUTO } from "../lib/player-clips";
 import { clampNumber, cn } from "../lib/utils";
 import { bindPointerDrag } from "./chrome";
-import { FloatingMenu, PanelIcon, Segment } from "./kit-chrome";
+import { FloatingMenu, KitTheme, PanelIcon, Segment } from "./kit-chrome";
 import { panelPopClassName, panelPopStyle } from "./motion-ui";
 import { snapStep } from "./number";
 import { emitClips, layoutOf, usePlayerState, type PlayerSegment } from "./player";
@@ -399,10 +399,11 @@ export function TimelineWindow({
   const atHeadStart = playX <= headHalf;
   const atHeadEnd = playX >= 1 - headHalf;
 
-  return (
+  const surface = (
     <div
       data-settings-panel=""
       data-settings-timeline=""
+      data-new-ui=""
       data-panel-theme={theme}
       data-panel-font={font}
       role="region"
@@ -410,16 +411,22 @@ export function TimelineWindow({
       aria-hidden={frame ? undefined : !open}
       inert={frame || open ? undefined : true}
       className={cn(
-        "rounded-2xl bg-white p-2 font-sans text-black",
         frame
           ? "relative w-[min(992px,calc(100vw-64px))]"
           : cn(
               "fixed bottom-4 left-1/2 z-[100] w-[min(992px,calc(100vw-32px))] -translate-x-1/2",
-              panelPopClassName({ open, fromBottom: true, skip: reduceMotion }),
+              !open && "pointer-events-none",
             ),
       )}
-      style={frame ? undefined : panelPopStyle({ open, skip: reduceMotion })}
     >
+      <div
+        data-chrome=""
+        className={cn(
+          "rounded-2xl bg-white p-2 font-sans text-black",
+          frame ? undefined : panelPopClassName({ open, fromBottom: true, skip: reduceMotion }),
+        )}
+        style={frame ? undefined : panelPopStyle({ open, skip: reduceMotion })}
+      >
       <div className="flex h-8 items-center justify-between">
         <div className="flex min-w-0 items-center gap-2">
           <TimelinePick
@@ -709,8 +716,11 @@ export function TimelineWindow({
       </div>
       </div>
       </div>
+      </div>
     </div>
   );
+
+  return frame ? surface : <KitTheme theme={theme === "dark" ? "dark" : "light"}>{surface}</KitTheme>;
 }
 
 function TimelinePick({
@@ -737,9 +747,9 @@ function TimelinePick({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex h-8 w-[296px] items-center justify-between gap-2 rounded-lg bg-black px-1 text-[14px] leading-none text-white"
+        className="group/pick flex h-8 w-[296px] items-center justify-between gap-2 rounded-lg bg-black px-1 text-[14px] leading-none text-white"
       >
-        <span className="truncate">{label}</span>
+        <span className="truncate py-0.5 leading-4 decoration-1 underline-offset-[3px] fine-hover:group-hover/pick:underline">{label}</span>
         <span className="flex min-w-0 items-center gap-1">
           <span className="truncate">{current}</span>
           <PanelIcon name="chevrons-up-down" className="size-5 shrink-0" />

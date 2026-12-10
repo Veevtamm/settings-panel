@@ -29,13 +29,17 @@ export function panelPopClassName({
   if (skip) {
     return open ? "opacity-100" : "pointer-events-none opacity-0";
   }
+  const from = fromBottom ? "translate-y-1.5" : "-translate-y-1.5";
   return cn(
-    "transition-[opacity,transform]",
+    "transition-[opacity,translate,scale]",
     open
-      ? "opacity-100"
-      : fromBottom
-        ? "pointer-events-none translate-y-1.5 scale-[0.98] opacity-0"
-        : "pointer-events-none -translate-y-1.5 scale-[0.98] opacity-0",
+      ? cn(
+          "opacity-100",
+          fromBottom
+            ? "starting:translate-y-1.5 starting:scale-[0.98] starting:opacity-0"
+            : "starting:-translate-y-1.5 starting:scale-[0.98] starting:opacity-0",
+        )
+      : `pointer-events-none ${from} scale-[0.98] opacity-0`,
   );
 }
 

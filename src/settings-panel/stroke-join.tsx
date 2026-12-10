@@ -1,10 +1,7 @@
 "use client";
 
-import { cn } from "../lib/utils";
-import { pickerChrome } from "./chrome";
+import { ChangedName, PickGlyph, Row, RowHint, Segment } from "./kit-chrome";
 import { L, tx, type Copy, type PanelLocale } from "./locale";
-import { PickRadioGroup } from "./pick";
-import { SettingRow } from "./row";
 import type { ResetDotProps } from "./types";
 
 export const STROKE_JOINS = ["miter", "bevel", "round"] as const;
@@ -32,51 +29,39 @@ export function miterAngleToLimit(deg: number): number {
   return Math.min(100, 1 / sine);
 }
 
-const JOIN_PATH: Record<StrokeJoin, string> = {
-  miter: "M3 17V3h14v5H8v9H3Z",
-  bevel: "M3 17V8.5L8.5 3H17v5H8.5V17H3Z",
-  round: "M3 17V8.5A5.5 5.5 0 0 1 8.5 3H17v5H8.5V17H3Z",
-};
-
-function JoinGlyph({ join }: { join: StrokeJoin }) {
-  return (
-    <svg
-      aria-hidden
-      className="pointer-events-none block size-5"
-      fill="currentColor"
-      viewBox="0 0 20 20"
-    >
-      <path d={JOIN_PATH[join]} />
-    </svg>
-  );
-}
-
 export function SettingStrokeJoin({
   label,
   value,
   onChange,
   locale = "ru",
-  ...dots
+  modified = false,
+  onResetValue,
+  info,
 }: {
   label: string;
   value: StrokeJoin;
   onChange: (value: StrokeJoin) => void;
   locale?: PanelLocale;
 } & ResetDotProps) {
+  const name = (
+    <ChangedName
+      changed={modified}
+      label={label}
+      onReset={() => onResetValue?.()}
+    />
+  );
   return (
-    <SettingRow label={label} {...dots} locale={locale}>
-      <PickRadioGroup
-        label={label}
-        className={cn(
-          "grid h-[28px] w-[86px] shrink-0 grid-cols-[28px_1px_28px_1px_28px]",
-          pickerChrome,
-        )}
-        options={STROKE_JOINS}
-        selected={value}
+    <Row>
+      {info ? <RowHint text={info}>{name}</RowHint> : name}
+      <Segment
+        value={value}
         onChange={onChange}
-        optionLabel={(join) => tx(STROKE_JOIN_LABELS[join], locale)}
-        optionGlyph={(join) => <JoinGlyph join={join} />}
+        options={(["miter", "round", "bevel"] as const).map((id) => ({
+          id,
+          label: tx(STROKE_JOIN_LABELS[id], locale),
+          glyph: <PickGlyph name={`join-${id}`} />,
+        }))}
       />
-    </SettingRow>
+    </Row>
   );
 }

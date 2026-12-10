@@ -45,10 +45,18 @@ export type AdminCatalog = {
 
 export type AdminWrite = { catalog: AdminCatalog; ok: boolean };
 
-/** Address from a name: lower case, words joined by a hyphen. */
+const CYRILLIC_MAP: Record<string, string> = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z",
+  и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r",
+  с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch",
+  ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya",
+};
+
+/** Address from a name: lower case, transliterated Cyrillic, words joined by a hyphen. */
 export function adminSlug(name: string) {
   const slug = name
     .toLowerCase()
+    .replace(/[а-яё]/g, (ch) => CYRILLIC_MAP[ch] ?? ch)
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return slug || "project";
@@ -181,6 +189,31 @@ export function publishAdminLists(catalog: AdminCatalog): AdminCatalog {
   };
 }
 
+export function discardAdminDraft(catalog: AdminCatalog, id: string): AdminCatalog {
+  const pub = catalog.published.find((project) => project.id === id);
+  if (pub) {
+    return {
+      ...catalog,
+      drafts: replaceProject(catalog.drafts, pub),
+      stored: replaceProject(catalog.stored, pub),
+    };
+  }
+  const keepId = (item: string) => item !== id;
+  const keepProject = (project: AdminProject) => project.id !== id;
+  return {
+    drafts: catalog.drafts.filter(keepProject),
+    stored: catalog.stored.filter(keepProject),
+    published: catalog.published.filter(keepProject),
+    catalog: catalog.catalog.filter(keepId),
+    storedCatalog: catalog.storedCatalog.filter(keepId),
+    home: catalog.home.filter(keepId),
+    storedHome: catalog.storedHome.filter(keepId),
+    hidden: catalog.hidden.filter(keepId),
+    storedHidden: catalog.storedHidden.filter(keepId),
+    removed: catalog.removed.filter(keepId),
+  };
+}
+
 export function resetAdminCatalog(catalog: AdminCatalog): AdminCatalog {
   return {
     ...catalog,
@@ -194,8 +227,6 @@ export function resetAdminHome(catalog: AdminCatalog): AdminCatalog {
   return {
     ...catalog,
     home: [...catalog.storedHome],
-    hidden: [...catalog.storedHidden],
-    removed: [],
   };
 }
 

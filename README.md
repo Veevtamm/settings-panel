@@ -2,14 +2,14 @@
 
 [Русский](README.ru.md)
 
-Scene settings panel for Next.js. The **sliders** button in the Dock Bar opens scene timings, colors, and layout. **Spline** opens the Bezier editor, **waypoints** the axis plot — separate windows that can stay open with the scene panel. The **gear** opens the panel’s own language, theme, UI font, and a reset for dock position. Pass `shortcut={true}` if you want ⌘M for the scene panel. ⌘\ hides and shows the whole dock by default; `hideShortcut={false}` leaves ⌘\ to the scene.
+Scene settings panel for Next.js. The **sliders** button in the Dock Bar opens scene timings, colors, and layout. **Spline** opens the Bezier editor, **waypoints** the axis plot — separate windows that can stay open with the scene panel. The **gear** opens the panel’s own language, theme, and a reset for dock position. Pass `shortcut={true}` if you want ⌘M for the scene panel. ⌘\ hides and shows the whole dock by default; `hideShortcut={false}` leaves ⌘\ to the scene.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ## Features
 
 - Dock Bar — a horizontal glass bar of buttons (gear opens Panel Settings as its own window; scene panel and timeline close each other; spring, Bezier and axis; search, Reset, Copy), top center by default; drag it to any corner or to bottom center. Hover a button for a short name, like the macOS Dock.
-- Schema-driven rows: numbers, toggles, colors, enums, pairs, ranges, player, easing curves. A row highlights on hover and can be dragged to reorder it inside its subsection; the row follows the pointer.
+- Schema-driven rows: numbers, toggles, colors, enums, pairs, ranges, player, easing curves. A row highlights on hover and can be dragged to reorder it inside its subsection; the row follows the pointer. Drag a number sideways and its whole range fits in about 180px (Shift is ten times faster). The middle of a stepper stays one step per 4px. A click without movement still edits.
 - Spring window (`springTargets`): stiffness, damping and mass with expandable scrub sliders, a response graph and the settle time; drag the window from the top edge; `springLinearEasing` turns a spring into a CSS `linear()` curve
 - Click the changes badge to see only changed rows; ⌘Z / ⇧⌘Z undo and redo panel edits
 - Share settings as a link (`?settings=`) or save / open them as a `.json` file with presets
@@ -20,7 +20,7 @@ Scene settings panel for Next.js. The **sliders** button in the Dock Bar opens s
 - Presets, per-row reset, and copy-as-defaults
 - Lucide icons from Tools **Panel / Icon** (16×16 in a 20×20 slot)
 - Per-scene `localStorage`
-- Admin template (`@veevtamm/settings-panel/admin`): sign-in, project list, pages, and the project editor. The editor’s pencil joins the dock only while that window is open: the other buttons ease apart, and the pencil closes it. Dock **Просмотр** / Preview sits on the right, behind its own divider. The eye is open while the page behind shows the draft, and closed on the published site; hover swaps the glyph. The label follows the panel language. The app keeps the catalog and checks the code
+- Admin template (`@veevtamm/settings-panel/admin`): code or password sign-in (`signInKind`), project list, public page sections with panel rows (`pages`), project editor, draft discard (`discardAdminDraft`), and async publish/save callbacks. The editor’s pencil joins the dock only while that window is open: the other buttons ease apart, and the pencil closes it. Dock **Просмотр** / Preview sits on the right, behind its own divider. The eye is open while the page behind shows the draft, and closed on the published site; hover swaps the glyph. The label follows the panel language. The app keeps the catalog and checks the secret
 
 ## Installation
 
@@ -118,7 +118,7 @@ export function Scene() {
 }
 ```
 
-Open the scene and click the sliders button in the Dock Bar (the gear is language, theme, UI font, and dock position). Keep page schemas (`settings.ts`) in the app. This package is the panel, not the scene.
+Open the scene and click the sliders button in the Dock Bar (the gear is language, theme, and dock position). Keep page schemas (`settings.ts`) in the app. This package is the panel, not the scene.
 
 Phases and a playhead: pass `players={[player]}` to `SettingsPanel`, then mount `SettingsTimeline` with `showDockButton={false}` and `targets={[…]}` plus `SettingsMomentHud`. Canonical wiring is in [`agent/wiring.md`](agent/wiring.md).
 

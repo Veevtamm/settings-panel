@@ -53,6 +53,7 @@ import {
 
 export {
   adminSlug,
+  discardAdminDraft,
   uniqueAdminSlug,
   type AdminCatalog,
   type AdminLength,
@@ -62,6 +63,16 @@ export {
   type AdminRole,
   type AdminWrite,
 } from "../lib/admin-catalog";
+
+export type AdminSignInKind = "code" | "password";
+
+export type AdminPageSection = {
+  id: string;
+  title: string;
+  icon?: LucideIconName;
+  defaultClosed?: boolean;
+  content: ReactNode;
+};
 
 const HOVER = "transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none";
 
@@ -151,12 +162,13 @@ function placeMenu(box: MenuBox, align: "cursor" | "button", count: number) {
   return { top: Math.max(margin, top), left: Math.max(margin, left) };
 }
 
-function adminMenuItems(hidden: boolean, fromRow: boolean, locale: "ru" | "en"): ProjectMenuItem[] {
+function adminMenuItems(hidden: boolean, fromRow: boolean, canDiscard: boolean, locale: "ru" | "en"): ProjectMenuItem[] {
   const items: ProjectMenuItem[] = [
     { id: "open", label: tr(locale, "Открыть страницу", "Open page"), icon: "link" },
     { id: "hide", label: hidden ? tr(locale, "Опубликовать", "Publish") : tr(locale, "Снять с сайта", "Unpublish"), icon: hidden ? "eye" : "eye-off" },
-    { id: "delete", label: tr(locale, "Удалить проект", "Delete project"), icon: "trash-2", danger: true },
   ];
+  if (canDiscard) items.push({ id: "discard", label: tr(locale, "Удалить черновик", "Discard draft"), icon: "rotate-ccw" });
+  items.push({ id: "delete", label: tr(locale, "Удалить проект", "Delete project"), icon: "trash-2", danger: true });
   if (fromRow) items.unshift({ id: "edit", label: tr(locale, "Редактировать", "Edit"), icon: "folder", glyph: <ProjectMark className="size-4" /> });
   return items;
 }
@@ -178,11 +190,13 @@ function ProjectActionMenu({
   hit,
   hidden,
   fromRow,
+  canDiscard,
   theme,
   onClose,
   onOpen,
   onEdit,
   onHidden,
+  onDiscard,
   onDelete,
 }: {
   anchor: { top: number; left: number };
@@ -190,11 +204,13 @@ function ProjectActionMenu({
   hit?: MenuBox;
   hidden: boolean;
   fromRow: boolean;
+  canDiscard: boolean;
   theme: "light" | "dark";
   onClose: () => void;
   onOpen: () => void;
   onEdit: () => void;
   onHidden: () => void;
+  onDiscard?: () => void;
   onDelete: () => void;
 }) {
   const locale = useContext(PanelLocale);
@@ -231,12 +247,13 @@ function ProjectActionMenu({
       onContextMenu={(event) => event.preventDefault()}
     >
       <ProjectMenu
-        items={adminMenuItems(hidden, fromRow, locale)}
+        items={adminMenuItems(hidden, fromRow, canDiscard, locale)}
         onSelect={(id) => {
           onClose();
           if (id === "edit") onEdit();
           else if (id === "open") onOpen();
           else if (id === "hide") onHidden();
+          else if (id === "discard") onDiscard?.();
           else if (id === "delete") onDelete();
         }}
       />
@@ -1000,34 +1017,78 @@ function PreviewDockButton({ on, label, onClick }: { on: boolean; label: string;
 function Gate({
   attempt,
   error,
+  busy,
+  kind,
   locale,
   onSubmit,
 }: {
   attempt: number;
   error: boolean;
+  busy: boolean;
+  kind: AdminSignInKind;
   locale: "ru" | "en";
-  onSubmit: (code: string) => void;
+  onSubmit: (secret: string) => void;
 }) {
   const [value, setValue] = useState("");
+  const [show, setShow] = useState(false);
 
   useEffect(() => {
     setValue("");
     document.querySelector<HTMLInputElement>("[data-admin-gate] input")?.focus();
-  }, [attempt]);
+  }, [attempt, kind]);
 
-  const hint = value.length > 0 ? null : error ? tr(locale, "Неверный код", "Wrong code") : tr(locale, "Введите код", "Enter the code");
+  const hint =
+    value.length > 0
+      ? null
+      : error
+        ? kind === "password"
+          ? tr(locale, "Неверный пароль", "Wrong password")
+          : tr(locale, "Неверный код", "Wrong code")
+        : kind === "password"
+          ? tr(locale, "Введите пароль", "Enter the password")
+          : tr(locale, "Введите код", "Enter the code");
 
   return (
     <section data-chrome="" data-admin-gate="" className="flex w-[300px] flex-col gap-1.5 rounded-2xl bg-white p-2 text-black">
       <WindowTitle icon={<PanelIcon name="lock" className="size-5 shrink-0" />} title={tr(locale, "Вход", "Sign in")} />
-      <CodeField
-        key={attempt}
-        error={error && value.length === 0}
-        onChange={(code) => {
-          setValue(code);
-          onSubmit(code);
-        }}
-      />
+      {kind === "password" ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!busy && value.length > 0) onSubmit(value);
+          }}
+          className={`flex h-8 w-[284px] items-center gap-1 rounded-lg bg-black px-2 text-white ${error && value.length === 0 ? "inset-ring inset-ring-[color:var(--sp-danger)]" : "focus-within:inset-ring focus-within:inset-ring-white"}`}
+        >
+          <input
+            type={show ? "text" : "password"}
+            autoComplete="current-password"
+            aria-label={tr(locale, "Пароль", "Password")}
+            aria-invalid={(error && value.length === 0) || undefined}
+            placeholder={tr(locale, "Пароль", "Password")}
+            disabled={busy}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            className="h-full min-w-0 flex-1 bg-transparent text-[14px] leading-4 text-white outline-none placeholder:text-white/50"
+          />
+          <button
+            type="button"
+            aria-label={show ? tr(locale, "Скрыть пароль", "Hide password") : tr(locale, "Показать пароль", "Show password")}
+            onClick={() => setShow((current) => !current)}
+            className="flex size-5 shrink-0 items-center justify-center text-white/50 hover:text-white"
+          >
+            <PanelIcon name={show ? "eye-off" : "eye"} className="size-4" />
+          </button>
+        </form>
+      ) : (
+        <CodeField
+          key={attempt}
+          error={error && value.length === 0}
+          onChange={(code) => {
+            setValue(code);
+            if (!busy) onSubmit(code);
+          }}
+        />
+      )}
       {hint ? (
         <p className={`px-1 text-[14px] leading-4 ${error ? dangerTextClass : "text-black/50"}`}>{hint}</p>
       ) : null}
@@ -1041,10 +1102,12 @@ function Gate({
  */
 export function AdminShell({
   signedIn,
+  signInKind = "code",
   theme,
   locale,
   projects,
   savedProjects,
+  publishedProjects,
   catalog,
   home,
   savedCatalog,
@@ -1054,6 +1117,7 @@ export function AdminShell({
   preview,
   hidden,
   removed,
+  pages,
   onTheme,
   onLocale,
   onLeave,
@@ -1066,6 +1130,7 @@ export function AdminShell({
   onPublishOrder,
   onPublishProject,
   onSaveProject,
+  onDiscardDraft,
   onPreview,
   onHide,
   onRemove,
@@ -1074,10 +1139,13 @@ export function AdminShell({
   onResetHome,
 }: {
   signedIn: boolean;
+  signInKind?: AdminSignInKind;
   theme: "light" | "dark";
   locale: "ru" | "en";
   projects: readonly AdminProject[];
   savedProjects: readonly AdminProject[];
+  /** Published copies for deciding when «Discard draft» is offered. Falls back to `savedProjects`. */
+  publishedProjects?: readonly AdminProject[];
   catalog: readonly string[];
   home: readonly string[];
   savedCatalog: readonly string[];
@@ -1089,19 +1157,22 @@ export function AdminShell({
   hidden: readonly string[];
   /** Ids marked for deletion until the list is published. */
   removed: readonly string[];
+  /** Extra public-page sections rendered inside «Pages» below «Home». */
+  pages?: readonly AdminPageSection[];
   onTheme: (next: "light" | "dark") => void;
   onLocale: (next: "ru" | "en") => void;
   onLeave: () => void;
   /** `false` keeps the gate and shows the error. */
-  onSignIn: (code: string) => boolean;
+  onSignIn: (secret: string) => boolean | Promise<boolean>;
   onCatalog: (next: string[]) => void;
   onHome: (next: string[]) => void;
   onEditing: (id: string | null) => void;
   onProject: (next: AdminProject) => void;
   onAdd: () => void;
-  onPublishOrder: () => void;
-  onPublishProject: (next: AdminProject) => void;
-  onSaveProject: (next: AdminProject) => void;
+  onPublishOrder: () => void | Promise<void>;
+  onPublishProject: (next: AdminProject) => void | Promise<void>;
+  onSaveProject: (next: AdminProject) => void | Promise<void>;
+  onDiscardDraft?: (id: string) => void | Promise<void>;
   onPreview: (mode: AdminPreview) => void;
   onHide: (id: string, hidden: boolean) => void;
   onRemove: (id: string) => void;
@@ -1114,7 +1185,9 @@ export function AdminShell({
   const [gateOpen, setGateOpen] = useState(true);
   const [listOpen, setListOpen] = useState(true);
   const [pagesOpen, setPagesOpen] = useState(false);
-  const [pageClosed, setPageClosed] = useState<ReadonlySet<string>>(() => new Set(["page"]));
+  const [pageClosed, setPageClosed] = useState<ReadonlySet<string>>(
+    () => new Set((pages ?? []).filter((item) => item.defaultClosed).map((item) => item.id)),
+  );
   const togglePage = useCallback((id: string) => {
     setPageClosed((current) => {
       const next = new Set(current);
@@ -1136,10 +1209,31 @@ export function AdminShell({
   const tt = (ru: string, en: string) => (locale === "en" ? en : ru);
   const listDirty = !samePanelRowOrder(hidden, savedHidden) || removed.length > 0;
   const catalogDirty = !samePanelRowOrder(catalog, savedCatalog) || listDirty;
-  const homeDirty = !samePanelRowOrder(home, savedHome) || listDirty;
+  const homeDirty = !samePanelRowOrder(home, savedHome);
+
+  async function runBusy(task: () => void | Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await task();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function hasDraftToDiscard(id: string) {
+    if (!onDiscardDraft) return false;
+    const item = projects.find((entry) => entry.id === id);
+    if (!item) return false;
+    if (!item.published) return true;
+    const baseline = (publishedProjects ?? savedProjects).find((entry) => entry.id === id);
+    return !sameProject(item, baseline);
+  }
 
   function openMenu(id: string, box: MenuBox, align: "cursor" | "button") {
-    const next = { id, hit: box, fromRow: align === "cursor", ...placeMenu(box, align, align === "cursor" ? 4 : 3) };
+    const fromRow = align === "cursor";
+    const count = adminMenuItems(hidden.includes(id), fromRow, hasDraftToDiscard(id), locale).length;
+    const next = { id, hit: box, fromRow, ...placeMenu(box, align, count) };
     setMenu((current) => (align === "button" && current?.id === id ? null : next));
   }
 
@@ -1167,18 +1261,25 @@ export function AdminShell({
   }
   useHideDockShortcut(toggleDock);
 
-  function submit(code: string) {
-    if (code.length < 6) {
+  async function submit(secret: string) {
+    if (signInKind === "code" && secret.length < 6) {
       setError(false);
       return;
     }
-    if (!onSignIn(code)) {
-      setError(true);
-      setAttempt((current) => current + 1);
-      return;
+    if (signInKind === "password" && secret.length === 0) return;
+    setBusy(true);
+    try {
+      const ok = await onSignIn(secret);
+      if (!ok) {
+        setError(true);
+        setAttempt((current) => current + 1);
+        return;
+      }
+      setError(false);
+      setListOpen(true);
+    } finally {
+      setBusy(false);
     }
-    setError(false);
-    setListOpen(true);
   }
 
   return (
@@ -1239,10 +1340,10 @@ export function AdminShell({
                     onOpen={onEditing}
                     onMenu={(id, x, y) => openMenu(id, { left: x, right: x, top: y, bottom: y }, "cursor")}
                   />
-                  {catalogDirty ? <AdminPublish busy={busy} onReset={onResetCatalog} onPublish={() => { setBusy(true); onPublishOrder(); setBusy(false); }} /> : null}
+                  {catalogDirty ? <AdminPublish busy={busy} onReset={onResetCatalog} onPublish={() => void runBusy(onPublishOrder)} /> : null}
                 </section>
               ) : (
-                <Gate attempt={attempt} error={error} locale={locale} onSubmit={submit} />
+                <Gate attempt={attempt} error={error} busy={busy} kind={signInKind} locale={locale} onSubmit={(secret) => void submit(secret)} />
               )}
             </FloatWindow>
             <FloatWindow
@@ -1276,14 +1377,10 @@ export function AdminShell({
                     onClose={() => onEditing(null)}
                     onMenu={(box) => openMenu(project.id, box, "button")}
                     onPreview={onPreview}
-                    onSave={onSaveProject}
+                    onSave={(next) => void runBusy(() => onSaveProject(next))}
                     onCancelDelete={() => setConfirmId(null)}
                     onConfirmDelete={confirmDelete}
-                    onPublish={(next) => {
-                      setBusy(true);
-                      onPublishProject(next);
-                      setBusy(false);
-                    }}
+                    onPublish={(next) => void runBusy(() => onPublishProject(next))}
                   />
                 ) : null}
               </Pop>
@@ -1304,13 +1401,19 @@ export function AdminShell({
                         onMenu={(id, x, y) => openMenu(id, { left: x, right: x, top: y, bottom: y }, "cursor")}
                       />
                     </Section>
-                    <SectionFoldContext.Provider value={pageFold}>
-                      <Section foldId="page" title={tt("Страница", "Page")}>{null}</Section>
-                    </SectionFoldContext.Provider>
+                    {pages && pages.length > 0 ? (
+                      <SectionFoldContext.Provider value={pageFold}>
+                        {pages.map((page) => (
+                          <Section key={page.id} foldId={page.id} title={page.title} icon={page.icon}>
+                            {page.content}
+                          </Section>
+                        ))}
+                      </SectionFoldContext.Provider>
+                    ) : null}
                   </div>
                   {homeDirty ? (
                     <div className="shrink-0">
-                      <AdminPublish busy={busy} onReset={onResetHome} onPublish={() => { setBusy(true); onPublishOrder(); setBusy(false); }} />
+                      <AdminPublish busy={busy} onReset={onResetHome} onPublish={() => void runBusy(onPublishOrder)} />
                     </div>
                   ) : null}
                 </section>
@@ -1368,11 +1471,24 @@ export function AdminShell({
               hit={menu.hit}
               hidden={hidden.includes(menu.id)}
               fromRow={menu.fromRow}
+              canDiscard={hasDraftToDiscard(menu.id)}
               theme={theme}
               onClose={() => setMenu(null)}
               onEdit={() => onEditing(menu.id)}
               onOpen={() => onOpenPage(menu.id)}
               onHidden={() => onHide(menu.id, !hidden.includes(menu.id))}
+              onDiscard={
+                onDiscardDraft
+                  ? () => {
+                      const target = menu.id;
+                      const isPublished = projects.find((item) => item.id === target)?.published ?? false;
+                      void runBusy(async () => {
+                        await onDiscardDraft(target);
+                        if (!isPublished && editing === target) onEditing(null);
+                      });
+                    }
+                  : undefined
+              }
               onDelete={() => setConfirmId(menu.id)}
             />
           ) : null}

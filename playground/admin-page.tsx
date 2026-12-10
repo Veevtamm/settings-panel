@@ -9,6 +9,7 @@ import {
 import {
   addAdminProject,
   createAdminCatalog,
+  discardAdminDraft,
   editAdminProject,
   hideAdminProject,
   markAdminRemoved,
@@ -23,7 +24,8 @@ import {
   saveAdminProject,
   type AdminCatalog,
 } from "../src/lib/admin-catalog";
-import { IconPick, tr } from "../src/settings-panel/kit-chrome";
+import { IconPick, Row, Segment, rowLabel, tr } from "../src/settings-panel/kit-chrome";
+import { TextField } from "../src/settings-panel/text-field";
 import { PageBar } from "./page-bar";
 
 const CODE = "000000";
@@ -78,6 +80,8 @@ export function AdminPage() {
   const [book, setBook] = useState<AdminCatalog>(() => createAdminCatalog(SEED, ["one", "two"]));
   const [editing, setEditing] = useState<string | null>(null);
   const [preview, setPreview] = useState<AdminPreview>("draft");
+  const [siteTitle, setSiteTitle] = useState("Сайт");
+  const [showYear, setShowYear] = useState(true);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -125,7 +129,7 @@ export function AdminPage() {
           <>
             <p className="text-[14px] leading-4 text-black/50">{preview === "site" ? tr(locale, "На сайте", "On site") : tr(locale, "Черновик", "Draft")}</p>
             <h1 className="max-w-3xl text-[64px] leading-none">{face.name.trim() || tr(locale, "Новый проект", "New project")}</h1>
-            <p className="text-[14px] leading-4 text-black/50">{face.year}</p>
+            {showYear ? <p className="text-[14px] leading-4 text-black/50">{face.year}</p> : null}
             {face.length === "full" && face.text ? <p className="max-w-md text-[18px] leading-6 text-pretty">{face.text}</p> : null}
           </>
         ) : editing && preview === "site" ? (
@@ -135,7 +139,7 @@ export function AdminPage() {
             {signedIn ? (
               <p className="text-[14px] leading-4 text-black/50">{draftOn ? tr(locale, "Черновик", "Draft") : tr(locale, "На сайте", "On site")}</p>
             ) : null}
-            <h1 className="text-[64px] leading-none">{tr(locale, "Сайт", "Site")}</h1>
+            <h1 className="text-[64px] leading-none">{siteTitle.trim() || tr(locale, "Сайт", "Site")}</h1>
             <p className="text-[18px] leading-6 text-black/50">{homeFaces.map((project) => project.name).join("  ·  ") || tr(locale, "Пусто", "Empty")}</p>
             {signedIn ? null : <p className="text-[14px] leading-4 text-black/50">{tr(locale, "Код входа", "Sign-in code")} {CODE}</p>}
           </>
@@ -147,6 +151,7 @@ export function AdminPage() {
         locale={locale}
         projects={book.drafts}
         savedProjects={book.stored}
+        publishedProjects={book.published}
         catalog={book.catalog}
         home={book.home}
         savedCatalog={book.storedCatalog}
@@ -156,6 +161,34 @@ export function AdminPage() {
         preview={preview}
         hidden={book.hidden}
         removed={book.removed}
+        pages={[
+          {
+            id: "page",
+            title: tr(locale, "Страница", "Page"),
+            defaultClosed: true,
+            content: (
+              <>
+                <TextField
+                  label={tr(locale, "Заголовок", "Title")}
+                  value={siteTitle}
+                  onChange={setSiteTitle}
+                  placeholder={tr(locale, "Сайт", "Site")}
+                />
+                <Row>
+                  <span className={rowLabel}>{tr(locale, "Год проекта", "Project year")}</span>
+                  <Segment<"yes" | "no">
+                    value={showYear ? "yes" : "no"}
+                    onChange={(next) => setShowYear(next === "yes")}
+                    options={[
+                      { id: "yes", label: tr(locale, "Да", "Yes") },
+                      { id: "no", label: tr(locale, "Нет", "No") },
+                    ]}
+                  />
+                </Row>
+              </>
+            ),
+          },
+        ]}
         onTheme={(next) => setTheme(next === "dark" ? "moon" : "sun")}
         onLocale={setLocale}
         onLeave={() => {
@@ -185,6 +218,9 @@ export function AdminPage() {
         }}
         onSaveProject={(next) => {
           setBook((current) => saveAdminProject(editAdminProject(current, next), next.id).catalog);
+        }}
+        onDiscardDraft={(id) => {
+          setBook((current) => discardAdminDraft(current, id));
         }}
         onPreview={setPreview}
         onHide={(id, next) => setBook((current) => hideAdminProject(current, id, next))}

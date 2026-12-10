@@ -27,7 +27,9 @@ import {
   pickIdle,
   pickerChrome,
   pointerHeld,
+  startNumberScrub,
 } from "./chrome";
+import { NumberStepper } from "./kit-chrome";
 import { copyKey } from "./locale";
 import type { PairFieldIcon, PairSetting, ResetDotProps } from "./types";
 import { FieldButton, NumberField, NumberInput, ReadOnlyField } from "./fields";
@@ -672,27 +674,16 @@ export function SettingNumber({
         locale={locale}
       >
         {fresh ? (
-          <span className="flex h-6 w-24 items-center justify-between rounded text-white inset-ring inset-ring-white">
-            <button
-              type="button"
-              aria-label={`Decrease ${label}`}
-              disabled={atMin}
-              onClick={() => stepBy(-1)}
-              className="flex size-6 items-center justify-center rounded bg-white text-black disabled:opacity-30"
-            >
-              <StepperMark kind="minus" />
-            </button>
-            <span className="tabular-nums">{value}</span>
-            <button
-              type="button"
-              aria-label={`Increase ${label}`}
-              disabled={atMax}
-              onClick={() => stepBy(1)}
-              className="flex size-6 items-center justify-center rounded bg-white text-black disabled:opacity-30"
-            >
-              <StepperMark kind="plus" />
-            </button>
-          </span>
+          <NumberStepper
+            value={value}
+            min={min}
+            max={max}
+            step={step}
+            label={label}
+            lessLabel={`Decrease ${label}`}
+            moreLabel={`Increase ${label}`}
+            onChange={commit}
+          />
         ) : withCurveButton(
           <div
             className={cn(
@@ -714,7 +705,22 @@ export function SettingNumber({
             <StepperMark kind="minus" />
           </button>
           <div aria-hidden className="bg-[color:var(--sp-fill-strong)]" />
-          <div className="flex size-[28px] items-center justify-center text-[14px] leading-[18px] text-[color:var(--sp-fg)]">
+          <div
+            className="flex size-[28px] cursor-ew-resize touch-none items-center justify-center text-[14px] leading-[18px] text-[color:var(--sp-fg)] focus-within:cursor-text"
+            onPointerDown={(event) => {
+              const el = event.currentTarget;
+              startNumberScrub(event, {
+                value,
+                step,
+                min,
+                max,
+                onChange: commit,
+                onTap() {
+                  el.querySelector("input")?.focus();
+                },
+              });
+            }}
+          >
             <NumberInput
               ariaLabel={aria}
               className="w-full flex-none px-0.5 text-center"

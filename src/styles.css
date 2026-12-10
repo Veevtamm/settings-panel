@@ -247,6 +247,12 @@ html[data-phase-drag="ew"] * {
   cursor: ew-resize !important;
 }
 
+html[data-number-scrub],
+html[data-number-scrub] * {
+  cursor: ew-resize !important;
+  user-select: none !important;
+}
+
 html[data-phase-drag="grab"],
 html[data-phase-drag="grab"] * {
   cursor: grabbing !important;
@@ -295,6 +301,7 @@ html[data-panel-reorder] [data-settings-panel-window] * {
 
   /* Press on the new UI. `scale` composes with a child's transform. */
   [data-new-ui] button:not([data-no-press]) {
+    user-select: none;
     transition-property: scale, color, background-color, border-color, box-shadow, opacity, transform;
     transition-duration: 160ms;
     transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);

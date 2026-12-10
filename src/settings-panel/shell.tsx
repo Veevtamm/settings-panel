@@ -23,6 +23,7 @@ export function SettingsPanel<TSettings>(props: SettingsPanelProps<TSettings>) {
 function SettingsPanelImpl<TSettings>({
   panelId,
   layoutPanelId,
+  storageLabel,
   settings,
   defaultSettings,
   onSettingsChange,
@@ -32,14 +33,24 @@ function SettingsPanelImpl<TSettings>({
   defaultOpenSections = DEFAULT_OPEN_SECTIONS,
   easingTargets = NO_EASING_TARGETS,
   springTargets = NO_SPRING_TARGETS,
+  easingPresetExtras,
   curveSection,
   curveSectionTitle,
   curveSectionIcon,
   dockExtra,
   sceneIcon,
+  sceneLabel,
+  defaultDockCorner,
+  valueReset = true,
+  chromeLayoutRow = true,
+  versionRow = true,
+  dockSearch = true,
+  hideDock = false,
+  shortcut = false,
+  hideShortcut = true,
+  undoShortcut = true,
   enabled = true,
   hideBelow,
-  hideShortcut = true,
 }: SettingsPanelProps<TSettings>) {
   useEffect(() => {
     reportSettingsSchemaLint(
@@ -69,19 +80,32 @@ function SettingsPanelImpl<TSettings>({
     <NewScene
       panelId={panelId}
       layoutPanelId={layoutPanelId ?? panelId}
+      storageLabel={storageLabel}
       settings={settings as Record<string, unknown>}
       defaultSettings={defaultSettings as Record<string, unknown> | undefined}
       onSettingsChange={(patch) => onSettingsChange(patch as Partial<TSettings>)}
       onReset={onReset}
       groups={groups as readonly SettingsGroup<Record<string, unknown>>[]}
+      players={players as readonly PlayerSetting<Record<string, unknown>>[]}
+      defaultOpenSections={defaultOpenSections}
       easingTargets={easingTargets}
       springTargets={springTargets}
+      easingPresetExtras={easingPresetExtras}
       curveSection={curveSection}
       curveSectionTitle={curveSectionTitle}
       curveSectionIcon={curveSectionIcon}
       dockExtra={dockExtra}
       sceneIcon={sceneIcon}
+      sceneLabel={sceneLabel}
+      defaultDockCorner={defaultDockCorner}
+      valueReset={valueReset}
+      chromeLayoutRow={chromeLayoutRow}
+      versionRow={versionRow}
+      dockSearch={dockSearch}
+      hideDock={hideDock}
+      shortcut={shortcut}
       hideShortcut={hideShortcut}
+      undoShortcut={undoShortcut}
     />
   );
 }

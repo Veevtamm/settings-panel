@@ -100,7 +100,7 @@ export type PlayerParam<K extends string = string> = Omit<
 > &
   Multi<"player", K> & {
     totalKey: K;
-    phases: readonly (PlayerPhase<Bag> & { key: K })[];
+    phases: readonly PlayerPhase<Record<K, number>>[];
   };
 
 export type ParamEntry =
@@ -257,7 +257,7 @@ export function player<K extends string>({
       key,
       ...(start ? { startKey: start.key } : {}),
       ...(stagger && step ? { stagger: { ...staggerRest, stepKey: step.key } } : {}),
-    } as PlayerPhase<Bag> & { key: K };
+    } as PlayerPhase<Record<K, number>>;
   });
   return { ...rest, kind: "player", totalKey: total.key, phases: rows, defaults };
 }

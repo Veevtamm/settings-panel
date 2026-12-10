@@ -189,7 +189,7 @@ export const P = defineParams({
     label: L("Вид", "Kind"),
     info: L("Тонкие линии или высокие блоки", "Thin lines or tall blocks"),
     default: false,
-    control: "action",
+    control: "segment",
     offLabel: L("Линии", "Lines"),
     onLabel: L("Блоки", "Blocks"),
     layer: "layout",

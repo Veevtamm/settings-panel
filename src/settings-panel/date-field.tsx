@@ -16,8 +16,8 @@ const field = "block w-[284px]";
 const row = "flex h-8 items-center justify-between gap-2 rounded-lg bg-black px-1 text-[14px] leading-4 text-white";
 const plate = "flex flex-col bg-black p-1";
 const mark = "decoration-1 underline-offset-[3px]";
-const calendarButton = "flex size-6 shrink-0 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]";
-const cell = "h-6 flex-1 rounded text-[14px] leading-4";
+const calendarButton = "flex size-6 shrink-0 items-center justify-center rounded transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]";
+const cell = "h-6 flex-1 rounded text-[14px] leading-4 transition-shadow duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none";
 const idle = `text-white ${menuHoverClass}`;
 const picked = "bg-white text-black";
 
@@ -124,7 +124,7 @@ function HeadButton({
       aria-pressed={on}
       aria-label={label}
       onClick={onClick}
-      className={`flex h-6 w-1/4 items-center justify-center rounded ${mono ? "font-mono" : ""} ${on ? picked : `text-white/50 fine-hover:hover:text-white ${menuHoverClass}`}`}
+      className={`flex h-6 w-1/4 items-center justify-center rounded transition-shadow duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${mono ? "font-mono" : ""} ${on ? picked : `text-white/50 fine-hover:hover:text-white ${menuHoverClass}`}`}
     >
       {children}
     </button>
@@ -262,7 +262,7 @@ function DayGrid({
                 return (
                   <span key={day ?? `empty-${index}`} className="flex h-6 flex-1">
                     {day == null ? null : (
-                      <button type="button" onClick={() => onPick(day)} className={`h-full w-full rounded text-[14px] leading-4 ${on ? picked : idle}`}>
+                      <button type="button" onClick={() => onPick(day)} className={`h-full w-full rounded text-[14px] leading-4 transition-shadow duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${on ? picked : idle}`}>
                         {day}
                       </button>
                     )}

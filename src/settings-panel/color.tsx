@@ -191,13 +191,18 @@ export function ColorPickerFlyout({
       data-panel-font={font}
       className={cn(
         "fixed z-[110] flex flex-col gap-2 rounded-lg border border-[color:var(--sp-line)] p-2 backdrop-blur-[8px]",
-        !reduceMotion && "transition-[opacity,transform]",
+        !reduceMotion && "transition-[opacity,translate,scale]",
         reduceMotion
           ? open
             ? "opacity-100"
             : "pointer-events-none opacity-0"
           : open
-            ? "opacity-100"
+            ? cn(
+                "opacity-100",
+                side === "below"
+                  ? "starting:-translate-y-1.5 starting:scale-[0.98] starting:opacity-0"
+                  : "starting:translate-y-1.5 starting:scale-[0.98] starting:opacity-0",
+              )
             : cn(
                 "pointer-events-none scale-[0.98] opacity-0",
                 side === "below" ? "-translate-y-1.5" : "translate-y-1.5",

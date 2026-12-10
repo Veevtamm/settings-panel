@@ -105,6 +105,7 @@ export type {
 } from "./settings-panel/timeline";
 export { SettingsMomentHud } from "./settings-panel/moment-hud";
 export { SettingsPanel } from "./settings-panel/shell";
+export { SECTION_ROW_BAGS, type SectionRowBag } from "./settings-panel/model";
 export { DockBarDivider } from "./settings-panel/dock";
 export { FieldButton, SettingToggle } from "./settings-panel/fields";
 export { CodeField } from "./settings-panel/code-field";

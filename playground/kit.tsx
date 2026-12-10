@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { KIT_LAYERS, type KitLayerId } from "./kit-catalog";
 import { useRowOrderDrag } from "../src/settings-panel/row-order-drag";
 import { PairGlyph } from "../src/settings-panel/number";
 import { PanelIcon } from "../src/panel-icon";
@@ -36,8 +37,10 @@ import {
   RowHint,
   Section,
   SectionFoldContext,
+  NumberStepper,
   Segment,
-  StepMark,
+  skipCellClass,
+  switchTrackClass,
   Toast,
   Track,
   ValueField,
@@ -176,9 +179,13 @@ function TypeScale() {
   );
 }
 
+const KitQueryContext = createContext("");
+
 function Card({ name, children }: { name: string; children: ReactNode }) {
+  const query = useContext(KitQueryContext);
+  if (query && !name.toLowerCase().includes(query)) return null;
   return (
-    <div className="flex w-max max-w-full flex-col gap-2">
+    <div data-kit-card={name} className="flex w-max max-w-full flex-col gap-2">
       <h4 className="px-1 text-[14px] leading-4 text-white/50">{name}</h4>
       {children}
     </div>
@@ -187,16 +194,27 @@ function Card({ name, children }: { name: string; children: ReactNode }) {
 
 function Band({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4">
+    <section data-kit-band={name} className="flex flex-col gap-4">
       <h3 className="px-1 text-[15px] leading-5">{name}</h3>
       <div className="flex flex-wrap items-start gap-8">{children}</div>
     </section>
   );
 }
 
-function Layer({ name, children }: { name: string; children: ReactNode }) {
+function Layer({
+  id,
+  active,
+  name,
+  children,
+}: {
+  id: Exclude<KitLayerId, "all">;
+  active: KitLayerId;
+  name: string;
+  children: ReactNode;
+}) {
+  if (active !== "all" && active !== id) return null;
   return (
-    <section className="flex flex-col gap-8">
+    <section data-kit-layer={id} className="flex flex-col gap-8">
       <h2 className="px-1 text-[20px] leading-6">{name}</h2>
       {children}
     </section>
@@ -352,7 +370,7 @@ function AddPhoto({ empty = false, progress, index, total }: { empty?: boolean; 
 
 const ROLE_LIST = ["Photography", "Styling", "Makeup", "Hair", "Casting"];
 
-const CHIP_HOVER = "transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none";
+const CHIP_HOVER = "transition-[color,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none";
 
 function chipClass(pressed: boolean) {
   const face = pressed
@@ -420,13 +438,13 @@ function ComboboxSpecimen() {
 
 function DateSpecimen() {
   const [value, setValue] = useState<CalendarDate>({ year: 2026, month: 12, day: 7 });
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   return <DateField label="Дата" value={value} onChange={setValue} open={open} onOpenChange={setOpen} />;
 }
 
 function MonthSpecimen() {
   const [value, setValue] = useState<CalendarMonth>({ year: 2026, month: 12 });
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   return <MonthField label="Месяц" value={value} onChange={setValue} open={open} onOpenChange={setOpen} />;
 }
 
@@ -844,8 +862,8 @@ function ParametersSpecimen() {
             <Row>
               <Name label="Фон" />
               <span className="flex items-center gap-2">
-                <ValueField value="101014" unit="HEX" onCommit={() => {}} />
                 <ValueField value="55" unit="%" current={55} min={0} max={100} onCommit={() => {}} />
+                <ValueField value="101014" unit="HEX" onCommit={() => {}} />
                 <span aria-hidden data-color-sample="" className="size-6 rounded" style={{ background: "#101014" }} />
               </span>
             </Row>
@@ -952,6 +970,9 @@ export function KitPage() {
   const [format, setFormat] = useState<ColorFormat>("hex");
   const [target, setTarget] = useState("Карточка");
   const [dates, setDates] = useState("Day");
+  const [layerFilter, setLayerFilter] = useState<KitLayerId>("all");
+  const [kitQuery, setKitQuery] = useState("");
+  const [stateChanged, setStateChanged] = useState(true);
   const [theme, setTheme] = useState<"sun" | "moon">("sun");
 
   useEffect(() => {
@@ -965,11 +986,43 @@ export function KitPage() {
     };
   }, [theme]);
 
+  const normalizedQuery = kitQuery.trim().toLowerCase();
+
   return (
-    <main data-new-ui="" className="h-dvh overflow-y-auto bg-[var(--sp-stage)] px-8 pt-8 pb-24 text-[color:var(--sp-on-stage)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ fontFamily: "var(--sp-font-areal)" }}>
+    <KitQueryContext.Provider value={normalizedQuery}>
+    <main data-new-ui="" className="min-h-dvh bg-[var(--sp-stage)] px-8 pt-8 pb-24 text-[color:var(--sp-on-stage)]" style={{ fontFamily: "var(--sp-font-areal)" }}>
       <PageBar trailing={<IconPick value={theme} onChange={setTheme} options={[{ id: "sun", icon: "sun" }, { id: "moon", icon: "moon" }]} />} />
+      <div className="pointer-events-none sticky top-4 z-20 mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="pointer-events-auto flex items-center gap-1 rounded-lg bg-white p-1 text-black shadow-[0_4px_16px_rgba(0,0,0,0.12)]">
+          {KIT_LAYERS.map((layer) => {
+            const on = layerFilter === layer.id;
+            return (
+              <button
+                key={layer.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setLayerFilter(layer.id)}
+                className={`h-7 rounded px-2.5 text-[14px] leading-4 transition-colors duration-150 ${on ? "bg-black text-white" : "text-black/50 fine-hover:hover:text-black"}`}
+              >
+                {layer.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="pointer-events-auto flex h-9 w-[240px] items-center gap-1.5 rounded-lg bg-white px-2 text-black shadow-[0_4px_16px_rgba(0,0,0,0.12)]">
+          <PanelIcon name="search" className="size-4 shrink-0 text-black/50" />
+          <input
+            type="search"
+            value={kitQuery}
+            onChange={(event) => setKitQuery(event.target.value)}
+            placeholder="Поиск по киту"
+            aria-label="Поиск по киту"
+            className="h-full min-w-0 flex-1 bg-transparent text-[14px] leading-4 text-black outline-none placeholder:text-black/50 [&::-webkit-search-cancel-button]:hidden"
+          />
+        </div>
+      </div>
       <div className={`flex flex-col gap-10 ${theme === "moon" ? "photo-theme-dark" : ""}`}>
-      <Layer name="Основа">
+      <Layer id="foundation" active={layerFilter} name="Основа">
         <Band name="Цвета">
           <ColorFoundations />
         </Band>
@@ -986,7 +1039,7 @@ export function KitPage() {
           </Card>
         </Band>
       </Layer>
-      <Layer name="Атомы">
+      <Layer id="atoms" active={layerFilter} name="Атомы">
       <Band name="Иконки">
         <div className="flex max-w-full flex-wrap gap-1 rounded-2xl bg-white p-2 text-black">
           {LUCIDE_ICON_NAMES.map((name) => (
@@ -1038,6 +1091,31 @@ export function KitPage() {
                 }}
               />
             </Row>
+          </Plate>
+        </Card>
+
+        <Card name="Состояния">
+          <Plate>
+            <Section title="Состояния ряда">
+              <Row>
+                <Name label="Покой" />
+                <span className="text-[14px] leading-4 text-white">220 px</span>
+              </Row>
+              <Row>
+                <Name label="Изменён" changed={stateChanged} onReset={() => setStateChanged((v) => !v)} />
+                <span className="text-[14px] leading-4 text-white">{stateChanged ? "280 px" : "220 px"}</span>
+              </Row>
+              <Row>
+                <RowHint text="Пояснение эффекта параметра при наведении на название">
+                  <Name label="Подсказка" />
+                </RowHint>
+                <span className="text-[14px] leading-4 text-white">16 px</span>
+              </Row>
+              <Row>
+                <Name label="Только чтение" />
+                <span className="text-[14px] leading-4 text-white/50">172 px</span>
+              </Row>
+            </Section>
           </Plate>
         </Card>
       </Band>
@@ -1121,7 +1199,7 @@ export function KitPage() {
                   }}
                 />
               </span>
-              <Track min={80} max={480} start={scrub} home={220} handle="square" onChange={setScrub} />
+              <Track min={80} max={480} start={scrub} home={220} onChange={setScrub} />
             </Row>
           </Plate>
         </Card>
@@ -1165,7 +1243,7 @@ export function KitPage() {
                     aria-pressed={rangeOpen}
                     aria-label="Линейка"
                     onClick={() => setRangeOpen((value) => !value)}
-                    className={`group/dock flex size-6 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${rangeOpen ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
+                    className={`group/dock flex size-6 items-center justify-center rounded transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${rangeOpen ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
                   >
                     <DockGlyph name="settings-2" close={rangeOpen} />
                   </button>
@@ -1194,15 +1272,15 @@ export function KitPage() {
           <Plate>
             <Row>
               <Name label="Колонки" changed={columns !== 4} onReset={() => setColumns(4)} />
-              <span className="flex h-6 w-24 items-center justify-between rounded text-white inset-ring inset-ring-white">
-                <button type="button" aria-label="Меньше" onClick={() => setColumns((value) => Math.max(1, value - 1))} className="flex size-6 items-center justify-center rounded bg-white text-black">
-                  <StepMark kind="minus" />
-                </button>
-                <span>{columns}</span>
-                <button type="button" aria-label="Больше" onClick={() => setColumns((value) => Math.min(6, value + 1))} className="flex size-6 items-center justify-center rounded bg-white text-black">
-                  <StepMark kind="plus" />
-                </button>
-              </span>
+              <NumberStepper
+                value={columns}
+                min={1}
+                max={6}
+                label="Колонки"
+                lessLabel="Меньше"
+                moreLabel="Больше"
+                onChange={setColumns}
+              />
             </Row>
           </Plate>
         </Card>
@@ -1254,7 +1332,7 @@ export function KitPage() {
                   aria-label="Кривая"
                   aria-pressed={curveOn}
                   onClick={() => setCurveOn((value) => !value)}
-                  className={`group/dock flex size-6 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${curveOn ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
+                  className={`group/dock flex size-6 items-center justify-center rounded transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${curveOn ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
                 >
                   <DockGlyph name="spline" close={curveOn} />
                 </button>
@@ -1271,7 +1349,7 @@ export function KitPage() {
                 type="button"
                 aria-pressed={shadow}
                 onClick={() => setShadow((value) => !value)}
-                className={`relative h-6 w-12 rounded inset-ring inset-ring-white transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${shadow ? "bg-white" : "bg-transparent"}`}
+                className={switchTrackClass(shadow)}
               >
                 <span className={`absolute top-0 left-0 size-6 rounded bg-black inset-ring inset-ring-white transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${shadow ? "translate-x-6" : "translate-x-0"}`} />
               </button>
@@ -1466,7 +1544,7 @@ export function KitPage() {
                           type="button"
                           aria-pressed={off}
                           onClick={() => setSkips((current) => current.map((item, at) => (at === index ? !item : item)))}
-                          className={`size-6 rounded ${off ? "border border-dashed border-white/50 bg-transparent" : "bg-white"}`}
+                          className={skipCellClass(off)}
                         />
                       );
                     })}
@@ -1496,11 +1574,6 @@ export function KitPage() {
               <Name label="Карточка" />
               <span className="flex items-center gap-2">
                 <ValueField
-                  value={hex}
-                  unit="HEX"
-                  onCommit={(next) => setHex(next.replace("#", "").toUpperCase())}
-                />
-                <ValueField
                   value={String(opacity)}
                   unit="%"
                   current={opacity}
@@ -1510,6 +1583,11 @@ export function KitPage() {
                     const parsed = Number(next);
                     if (Number.isFinite(parsed)) setOpacity(parsed);
                   }}
+                />
+                <ValueField
+                  value={hex}
+                  unit="HEX"
+                  onCommit={(next) => setHex(next.replace("#", "").toUpperCase())}
                 />
                 <span aria-hidden className="size-6 rounded" style={{ background: `#${hex}` }} />
               </span>
@@ -1625,7 +1703,7 @@ export function KitPage() {
       </Band>
       </Layer>
 
-      <Layer name="Организмы">
+      <Layer id="organisms" active={layerFilter} name="Организмы">
       <Band name="Панель">
         <Card name="Параметры">
           <ParametersSpecimen />
@@ -1743,5 +1821,6 @@ export function KitPage() {
       </Layer>
       </div>
     </main>
+    </KitQueryContext.Provider>
   );
 }

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   addAdminProject,
+  adminSlug,
   createAdminCatalog,
+  discardAdminDraft,
   editAdminProject,
   hideAdminProject,
   markAdminRemoved,
@@ -11,6 +13,7 @@ import {
   publishAdminLists,
   publishAdminProject,
   reorderAdminHome,
+  resetAdminCatalog,
   resetAdminHome,
   saveAdminProject,
   type AdminProject,
@@ -76,11 +79,37 @@ describe("admin catalog", () => {
     expect(publicAdminProject(publishAdminLists(marked), "one")).toBeNull();
   });
 
-  it("restores list visibility without touching the published copy", () => {
+  it("restores list visibility in catalog without touching the published copy", () => {
     const hidden = hideAdminProject(book(), "one", true);
-    const restored = resetAdminHome(hidden);
+    const restored = resetAdminCatalog(hidden);
     expect(previewAdminProjects(restored, "home").map((item) => item.id)).toEqual(["one"]);
     expect(publicAdminProject(restored, "one")?.name).toBe("one");
+  });
+
+  it("resets home order without clearing catalog hidden/removed marks", () => {
+    const changed = hideAdminProject(reorderAdminHome(book(), ["draft", "one"]), "one", true);
+    const restored = resetAdminHome(changed);
+    expect(restored.home).toEqual(["one"]);
+    expect(restored.hidden).toEqual(["one"]);
+  });
+
+  it("discards draft edits of a published project back to its published copy", () => {
+    const edited = saveAdminProject(editAdminProject(book(), { ...project("one", true), name: "Черновик" }), "one").catalog;
+    expect(edited.drafts.find((item) => item.id === "one")?.name).toBe("Черновик");
+    const discarded = discardAdminDraft(edited, "one");
+    expect(discarded.drafts.find((item) => item.id === "one")?.name).toBe("one");
+    expect(discarded.stored.find((item) => item.id === "one")?.name).toBe("one");
+  });
+
+  it("deletes an unpublished project immediately when its draft is discarded", () => {
+    const discarded = discardAdminDraft(book(), "draft");
+    expect(discarded.drafts.map((item) => item.id)).not.toContain("draft");
+    expect(discarded.catalog).not.toContain("draft");
+  });
+
+  it("transliterates Cyrillic titles into readable slugs", () => {
+    expect(adminSlug("Новый проект 2026")).toBe("novyy-proekt-2026");
+    expect(adminSlug("   ")).toBe("project");
   });
 
   it("adds a project as a draft, not as a public page", () => {

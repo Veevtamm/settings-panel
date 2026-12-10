@@ -41,15 +41,16 @@ import {
   PanelIcon,
   PanelLocale,
   Row,
+  NumberStepper,
   Segment,
-  StepMark,
   TargetPick,
+  rowMenuClass,
   ValueField,
   trimNum,
   rowLabel,
   tr,
 } from "./kit-chrome";
-export { PANEL_INK, PANEL_PAPER } from "./kit-chrome";
+export { PANEL_INK, PANEL_PAPER, StepMark } from "./kit-chrome";
 export {
   rowLabel,
   rowLayout,
@@ -57,6 +58,11 @@ export {
   dangerFillClass,
   dangerTextClass,
   menuHoverClass,
+  rowMenuClass,
+  paperHoverClass,
+  swatchButtonClass,
+  switchTrackClass,
+  skipCellClass,
   menuSurfaceClass,
   NEW_PANEL_W_MIN,
   NEW_PANEL_W_MAX,
@@ -89,7 +95,7 @@ export {
   KeyCap,
   HideDockKeys,
   useHideDockShortcut,
-  StepMark,
+  NumberStepper,
   DockButton,
   DockGlyph,
   Track,
@@ -484,7 +490,7 @@ export function ColorPicker({
                 .catch(() => undefined)
                 .finally(() => setPicking(false));
             }}
-            className={`flex size-6 items-center justify-center rounded transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${picking ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
+            className={`flex size-6 items-center justify-center rounded transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${picking ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
           >
             <PanelIcon name="pipette" className="size-5" />
           </button>
@@ -514,7 +520,7 @@ function previewChip(on: boolean) {
   const face = on
     ? "bg-white text-black"
     : "text-white fine-hover:hover:bg-white fine-hover:hover:text-black";
-  return `flex h-6 items-center rounded border border-white px-1.5 text-[14px] leading-4 transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${face}`;
+  return `flex h-6 items-center rounded border border-white px-1.5 text-[14px] leading-4 transition-[color,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${face}`;
 }
 
 export function CoordChip({ value, onCommit }: { value: number; onCommit: (next: number) => void }) {
@@ -1001,7 +1007,7 @@ export function MotionWindow({
               <span className={rowLabel}>{tr(locale, "Длительность", "Duration")}</span>
               <span className="text-white/50">{series.settleMs} ms</span>
             </Row>
-            <div ref={springAnchor} onClick={() => setSpringMenu((open) => !open)} className="cursor-pointer">
+            <div ref={springAnchor} tabIndex={-1} onClick={() => setSpringMenu((open) => !open)} className={rowMenuClass}>
               <Row bind="card">
                 <span className={rowLabel}>{tr(locale, "Пресет", "Preset")}</span>
                 <span className="flex items-center gap-1">
@@ -1016,7 +1022,7 @@ export function MotionWindow({
           </>
         ) : null}
         {type !== "physics" ? (
-          <div ref={easeAnchor} onClick={() => setMenu((open) => !open)} className="cursor-pointer">
+          <div ref={easeAnchor} tabIndex={-1} onClick={() => setMenu((open) => !open)} className={rowMenuClass}>
             <Row bind="card">
               <span className={rowLabel}>{tr(locale, "Кривая", "Ease")}</span>
               <span className="flex items-center gap-1">
@@ -1076,32 +1082,39 @@ export function AxisWindow({
   const locale = useContext(PanelLocale);
   const aspect = useViewportAspect();
   const frame = turned ? layoutScreen(240, aspect) : undefined;
+  const pointsRef = useRef(points);
+  const selectedRef = useRef(selected);
+  pointsRef.current = points;
+  selectedRef.current = selected;
 
-  function addPoint() {
-    if (points.length >= 12) return;
-    let gap = 0;
-    let index = 0;
-    for (let i = 0; i < points.length - 1; i += 1) {
-      const size = points[i + 1].x - points[i].x;
-      if (size > gap) {
-        gap = size;
-        index = i;
+  function setPointCount(next: number) {
+    let list = pointsRef.current.map((point) => ({ ...point }));
+    let selectedIndex = selectedRef.current;
+    while (list.length < next && list.length < 12) {
+      let gap = 0;
+      let index = 0;
+      for (let i = 0; i < list.length - 1; i += 1) {
+        const size = list[i + 1].x - list[i].x;
+        if (size > gap) {
+          gap = size;
+          index = i;
+        }
       }
+      list.splice(index + 1, 0, {
+        x: (list[index].x + list[index + 1].x) / 2,
+        y: (list[index].y + list[index + 1].y) / 2,
+      });
+      selectedIndex = index + 1;
     }
-    const next = [...points];
-    next.splice(index + 1, 0, {
-      x: (points[index].x + points[index + 1].x) / 2,
-      y: (points[index].y + points[index + 1].y) / 2,
-    });
-    onPoints(next);
-    onSelect(index + 1);
-  }
-
-  function removePoint() {
-    if (points.length <= 2) return;
-    const index = selected > 0 && selected < points.length - 1 ? selected : 1;
-    onPoints(points.filter((_, i) => i !== index));
-    onSelect(Math.max(0, index - 1));
+    while (list.length > next && list.length > 2) {
+      const index = selectedIndex > 0 && selectedIndex < list.length - 1 ? selectedIndex : 1;
+      list = list.filter((_, i) => i !== index);
+      selectedIndex = Math.max(0, index - 1);
+    }
+    pointsRef.current = list;
+    selectedRef.current = selectedIndex;
+    onPoints(list);
+    onSelect(selectedIndex);
   }
 
   return (
@@ -1280,15 +1293,15 @@ export function AxisWindow({
         </svg>
         <Row bind="bars">
           <span className={rowLabel}>{tr(locale, "Точки", "Points")}</span>
-          <span className="flex h-6 w-24 items-center justify-between rounded inset-ring inset-ring-white text-white">
-            <button type="button" aria-label="Меньше" onClick={removePoint} className="flex size-6 items-center justify-center rounded bg-white text-black">
-              <StepMark kind="minus" />
-            </button>
-            {points.length}
-            <button type="button" aria-label="Больше" onClick={addPoint} className="flex size-6 items-center justify-center rounded bg-white text-black">
-              <StepMark kind="plus" />
-            </button>
-          </span>
+          <NumberStepper
+            value={points.length}
+            min={2}
+            max={12}
+            label={tr(locale, "Точки", "Points")}
+            lessLabel="Меньше"
+            moreLabel="Больше"
+            onChange={setPointCount}
+          />
         </Row>
         <Row bind="bars">
           <span className={rowLabel}>{tr(locale, "Линия", "Line")}</span>
@@ -1356,7 +1369,7 @@ export function GapChips({ value, onChange }: { value: string; onChange: (next: 
             if (shown.length < 2) return;
             onChange(shown.filter((_, itemIndex) => itemIndex !== index).join(", "));
           }}
-          className={`flex size-6 shrink-0 items-center justify-center rounded font-mono text-[14px] text-white inset-ring inset-ring-white${pulseAt === index ? " sp-chip-flash" : ""}`}
+          className={`flex size-6 shrink-0 items-center justify-center rounded font-mono text-[14px] text-white inset-ring inset-ring-white transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:hover:bg-white fine-hover:hover:text-black motion-reduce:transition-none${pulseAt === index ? " sp-chip-flash" : ""}`}
         >
           {item}
         </button>

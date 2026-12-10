@@ -467,18 +467,10 @@ export type SettingsPanelProps<TSettings> = {
   sceneIcon?: PanelIconName;
   /** Dock Bar hover chip + aria for the scene trigger (default «Панель сцены»). */
   sceneLabel?: Copy;
-  /** Panel Settings **Шрифт** row. Default `true`. */
-  panelFontRow?: boolean;
   /** Panel Settings **Положение** reset row. Default `true`. */
   chromeLayoutRow?: boolean;
   /** Panel Settings **Версия** row. Default `true`. */
   versionRow?: boolean;
-  /** Title for the Bezier view when a plot is also present. */
-  easingSectionTitle?: Copy;
-  /** Replay the animation tied to the active easing target id */
-  onReplay?: (easingId: string) => void;
-  /** Duration for curve playhead preview when Replay is pressed */
-  getReplayDurationMs?: (easingId: string) => number;
   /** Reset all settings to defaults */
   onReset?: () => void;
   /** Per-row reset dots: rows whose value differs from these defaults get a dot. */
@@ -510,8 +502,6 @@ export type SettingsPanelProps<TSettings> = {
   layoutPanelId?: string;
   onSettingsChange: (next: Partial<TSettings>) => void;
   panelId: string;
-  /** Previous panelId values; used to migrate `${id}:subsection-order` and `${id}:panel-settings`. */
-  legacyPanelIds?: readonly string[];
   settings: TSettings;
   groups: SettingsGroup<TSettings>[];
   storageLabel: string;
@@ -554,11 +544,4 @@ export type SettingsPanelProps<TSettings> = {
    * shares the site bar (`layoutPanelId` + `dockExtra` on the owner).
    */
   hideDock?: boolean;
-  /**
-   * While this scene window is docked, place it one panel width beside the
-   * open window `#id` (8px gap; to the right of a center/left dock, to the
-   * left of a right dock). Its float is stored on `panelId`, so dragging it
-   * does not move the other window.
-   */
-  besidePanelId?: string;
 };

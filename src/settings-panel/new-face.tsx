@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { evalNumberExpression } from "../lib/eval-number-expression";
+import { startNumberScrub } from "./chrome";
 
 /** Number on a black row: underlined digits, unit at 50%. Same commit rules as the old field. */
 export function NewNumberFace({
@@ -22,6 +23,7 @@ export function NewNumberFace({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(String(value));
   const cancel = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const shown = editing ? draft : String(value);
 
   function clamp(next: number) {
@@ -41,8 +43,28 @@ export function NewNumberFace({
     setEditing(false);
   }
 
+  function onScrubPointerDown(event: ReactPointerEvent<HTMLSpanElement>) {
+    startNumberScrub(event, {
+      value,
+      step,
+      min,
+      max,
+      span: min != null && max != null,
+      onChange(next) {
+        setEditing(false);
+        onCommit(next);
+      },
+      onTap() {
+        inputRef.current?.focus();
+      },
+    });
+  }
+
   return (
-    <span className="relative inline-flex h-4 items-center gap-1 text-white">
+    <span
+      className={`relative inline-flex h-4 items-center gap-1 text-white ${editing ? "cursor-text" : "cursor-ew-resize touch-none select-none"}`}
+      onPointerDown={onScrubPointerDown}
+    >
       <span className="group/value relative inline-flex h-4 items-center">
         <span
           className={`text-[14px] leading-4 whitespace-nowrap tabular-nums decoration-1 underline-offset-[3px] group-hover/value:underline ${editing ? "underline" : ""}`}
@@ -50,6 +72,7 @@ export function NewNumberFace({
           {shown || "0"}
         </span>
         <input
+          ref={inputRef}
           value={shown}
           aria-label={unit ? `${value} ${unit}` : String(value)}
           onFocus={(event) => {

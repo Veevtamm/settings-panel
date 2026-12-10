@@ -212,6 +212,90 @@ export function bindPointerDrag(
     finish(new PointerEvent("pointercancel", { pointerId }));
 }
 
+/** Stepper drag: one step per this many pixels. Shorter than this is a click. */
+export const NUMBER_SCRUB_PX = 4;
+
+/** Bounded number drag: min–max fits in this many pixels, like the scrub track. */
+export const NUMBER_RANGE_PX = 180;
+
+export function startNumberScrub(
+  event: {
+    button: number;
+    clientX: number;
+    pointerId: number;
+    target: EventTarget | null;
+    preventDefault: () => void;
+  },
+  options: {
+    value: number;
+    step: number;
+    min?: number;
+    max?: number;
+    /** Fit min–max into `NUMBER_RANGE_PX`. The stepper leaves this off. */
+    span?: boolean;
+    onChange: (next: number) => void;
+    onTap: () => void;
+  },
+) {
+  if (event.button !== 0) return;
+  const target = event.target;
+  if (target instanceof HTMLInputElement && document.activeElement === target) return;
+  if (target instanceof Element && target.closest("button")) return;
+  event.preventDefault();
+  const step = options.step || 1;
+  const low = options.min ?? -Infinity;
+  const high = options.max ?? Infinity;
+  const across =
+    options.span === true && Number.isFinite(low) && Number.isFinite(high) && high > low
+      ? high - low
+      : 0;
+  let originX = event.clientX;
+  let lastX = event.clientX;
+  let pending = 0;
+  let current = options.value;
+  let scrubbing = false;
+  bindPointerDrag(event.pointerId, {
+    onMove(ev) {
+      if (!scrubbing && Math.abs(ev.clientX - originX) < NUMBER_SCRUB_PX) return;
+      if (!scrubbing) {
+        scrubbing = true;
+        document.documentElement.dataset.numberScrub = "";
+      }
+      if (across > 0) {
+        const dx = ev.clientX - lastX;
+        lastX = ev.clientX;
+        const travel = ev.shiftKey ? NUMBER_RANGE_PX / 10 : NUMBER_RANGE_PX;
+        pending += (dx / travel) * across;
+        const quanta = Math.trunc(pending / step);
+        if (quanta === 0) return;
+        pending -= quanta * step;
+        current = Math.min(high, Math.max(low, Number((current + quanta * step).toFixed(6))));
+        options.onChange(current);
+        return;
+      }
+      const quanta = Math.trunc((ev.clientX - lastX) / NUMBER_SCRUB_PX);
+      if (quanta === 0) return;
+      lastX += quanta * NUMBER_SCRUB_PX;
+      const times = quanta * (ev.shiftKey ? 10 : 1);
+      current = Math.min(high, Math.max(low, Number((current + times * step).toFixed(6))));
+      options.onChange(current);
+    },
+    onEnd() {
+      delete document.documentElement.dataset.numberScrub;
+      if (!scrubbing) {
+        options.onTap();
+        return;
+      }
+      const stopClick = (ev: Event) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      window.addEventListener("click", stopClick, true);
+      window.setTimeout(() => window.removeEventListener("click", stopClick, true), 0);
+    },
+  });
+}
+
 export type DockCorner =
   | "top-left"
   | "top-center"

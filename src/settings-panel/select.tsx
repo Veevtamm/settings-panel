@@ -230,7 +230,7 @@ export function PanelSelectList({
         <span className={cn(
           "flex min-w-0 items-center gap-2 transition-colors duration-150",
           plain
-            ? "text-white"
+            ? "text-white decoration-1 underline-offset-[3px] fine-hover:group-hover/preset-trigger:underline"
             : "text-[color:var(--sp-muted)] fine-hover:group-hover/preset-trigger:text-[color:var(--sp-fg)]",
         )}>
           {optionIcon?.(value)}

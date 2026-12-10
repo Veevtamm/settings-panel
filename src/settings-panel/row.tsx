@@ -62,14 +62,16 @@ export function SectionCollapse({
   const grown = open && (reduceMotion || expanded);
 
   useLayoutEffect(() => {
-    if (!open || !mounted) {
+    if (!mounted) {
       setExpanded(false);
       return;
     }
+    if (!open) return;
     if (reduceMotion) {
       setExpanded(true);
       return;
     }
+    if (expanded) return;
     let inner = 0;
     const outer = requestAnimationFrame(() => {
       inner = requestAnimationFrame(() => setExpanded(true));
@@ -78,7 +80,7 @@ export function SectionCollapse({
       cancelAnimationFrame(outer);
       cancelAnimationFrame(inner);
     };
-  }, [mounted, open, reduceMotion]);
+  }, [expanded, mounted, open, reduceMotion]);
 
   return (
     <div

@@ -23,6 +23,7 @@ import {
   SCRUB_MAX_TICK_STOPS,
   SECTION_MS,
   bindPointerDrag,
+  startNumberScrub,
   type DockCorner,
 } from "./chrome";
 import { projectPoint, rubberBand, springTo, trackVelocity } from "./gesture";
@@ -53,6 +54,23 @@ export const dangerFillClass = "bg-[var(--sp-danger)] text-[color:var(--sp-on-da
 /** Project menu plate. Same ink and paper as the rows; the theme swaps them. */
 export const menuSurfaceClass = "border border-white bg-black text-white";
 export const menuHoverClass = "fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white";
+/** Black plate that is the control (enum, preset). The ring sits on `[data-row]`. */
+export const rowMenuClass = "cursor-pointer rounded-lg";
+/** White control on a black row. Hover draws a black ring and leaves the fill. */
+export const paperHoverClass = "";
+/** Colour square. The line sits outside the fill, so it shows on any colour. */
+export const swatchButtonClass =
+  "size-6 rounded outline outline-1 outline-offset-1 outline-transparent transition-[outline-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none fine-hover:hover:outline-white";
+
+export function switchTrackClass(on: boolean) {
+  return `relative h-6 w-12 rounded inset-ring inset-ring-white transition-[background-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${on ? "bg-white" : "bg-transparent fine-hover:hover:bg-white/25"}`;
+}
+
+export function skipCellClass(off: boolean) {
+  return off
+    ? "size-6 rounded border border-dashed border-white/50 bg-transparent transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none fine-hover:hover:border-white fine-hover:hover:bg-white/20"
+    : `size-6 rounded bg-white ${paperHoverClass}`;
+}
 
 const row = "group/row relative flex shrink-0 text-[14px] leading-none text-white";
 export const rowLabel = "decoration-1 underline-offset-[3px] group-hover/row:underline";
@@ -138,19 +156,32 @@ export function ChangedName({ changed, label, onReset }: { changed: boolean; lab
     if (row) row.dataset.changed = changed ? "true" : "false";
   }, [changed]);
   return (
-    <span ref={mark} className="flex min-w-0 items-center">
+    <span
+      ref={mark}
+      onPointerDown={changed ? (event) => event.stopPropagation() : undefined}
+      onClick={
+        changed
+          ? (event) => {
+              event.stopPropagation();
+              onReset();
+            }
+          : undefined
+      }
+      className={`group/reset relative flex min-w-0 items-center ${changed ? "z-20 h-8 cursor-pointer" : ""}`}
+    >
       <span className={`flex shrink-0 overflow-hidden ${motion}`} style={{ width: changed ? 20 : 0, opacity: changed ? 1 : 0 }}>
         <button
           type="button"
           aria-label={locale === "en" ? `Reset ${label}` : `Вернуть ${label}`}
           tabIndex={changed ? 0 : -1}
+          onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();
             onReset();
           }}
-          className="flex size-4 shrink-0 items-center justify-center"
+          className="flex h-8 w-5 shrink-0 items-center justify-center"
         >
-          <i className="size-1 rounded-full bg-white" />
+          <i className="size-1 rounded-full bg-white transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:group-hover/reset:scale-150 motion-reduce:transition-none" />
         </button>
       </span>
       <span className={rowLabel}>{label}</span>
@@ -379,7 +410,7 @@ export function FloatWindow({
     const el = ref.current;
     const target = event.target;
     if (!el || !(target instanceof Element)) return;
-    if (target.closest("button, input, textarea, a, [data-plot], [data-row], [data-sort-id], [data-grip], [data-resize], [role='slider'], [data-color-drag]")) return;
+    if (target.closest("button, input, textarea, a, [data-plot], [data-row], [data-section], [data-sort-id], [data-grip], [data-resize], [role='slider'], [data-color-drag]")) return;
     flight.current?.stop();
     flight.current = null;
     const rect = el.getBoundingClientRect();
@@ -537,7 +568,7 @@ export function FloatWindow({
       ref={ref}
       {...surfaceAttrs(theme)}
       onPointerDown={hidden ? undefined : onPointerDown}
-      className={hidden ? "pointer-events-none relative shrink-0" : "pointer-events-auto relative shrink-0 [&:not(:has(section))]:absolute [&:not(:has(section))]:size-0"}
+      className={hidden ? "pointer-events-none relative shrink-0" : "pointer-events-auto relative shrink-0 has-[[data-pop-closed]]:pointer-events-none [&:not(:has(section))]:absolute [&:not(:has(section))]:size-0"}
       style={{
         ...arealType,
         ...style,
@@ -575,6 +606,7 @@ export function Pop({ open, children }: { open: boolean; children: ReactNode }) 
   if (!mounted) return null;
   return (
     <div
+      data-pop-closed={open ? undefined : ""}
       className={panelPopClassName({ open, fromBottom, skip: reduce })}
       style={{
         ...panelPopStyle({ open, skip: reduce }),
@@ -612,6 +644,7 @@ export function ValueField({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const cancel = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const shown = editing ? draft : value;
   const numeric = current != null;
 
@@ -641,11 +674,35 @@ export function ValueField({
     setEditing(false);
   }
 
+  function onScrubPointerDown(event: ReactPointerEvent<HTMLSpanElement>) {
+    if (!numeric || current == null) return;
+    startNumberScrub(event, {
+      value: current,
+      step,
+      min,
+      max,
+      span: min != null && max != null,
+      onChange(next) {
+        setEditing(false);
+        onCommit(String(next));
+      },
+      onTap() {
+        inputRef.current?.focus();
+      },
+    });
+  }
+
+  const scrubCursor = numeric ? (editing ? "cursor-text" : "cursor-ew-resize touch-none select-none") : "";
+
   return (
-    <span className={block ? "relative flex h-full w-full items-center justify-center" : "relative inline-flex h-4 items-center gap-1"}>
+    <span
+      className={`${block ? "relative flex h-full w-full items-center justify-center" : "relative inline-flex h-4 items-center gap-1"} ${scrubCursor}`}
+      onPointerDown={onScrubPointerDown}
+    >
       <span className={`inline-flex h-4 items-center ${block ? "" : "group/value relative"}`}>
         <span className={`text-[14px] leading-4 whitespace-nowrap tabular-nums ${block ? (editing ? "text-black" : "text-white group-hover/chip:text-black") : "text-white decoration-1 underline-offset-[3px] group-hover/value:underline"} ${!block && editing ? fieldUnderline : ""}`}>{shown || "0"}</span>
         <input
+          ref={inputRef}
           value={shown}
           onFocus={(event) => {
             setDraft(value);
@@ -716,6 +773,7 @@ export function ParametersPanel({
   style,
   bodyRef,
   bodyStyle,
+  popClosed = false,
   children,
 }: {
   title: string;
@@ -727,16 +785,17 @@ export function ParametersPanel({
   style?: CSSProperties;
   bodyRef?: (node: HTMLDivElement | null) => void;
   bodyStyle?: CSSProperties;
+  popClosed?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section data-chrome="" className={`relative flex flex-col overflow-hidden rounded-2xl bg-white text-black ${className}`} style={style}>
+    <section data-chrome="" data-pop-closed={popClosed ? "" : undefined} className={`relative flex flex-col overflow-hidden rounded-2xl bg-white text-black ${className}`} style={style}>
       <header className="flex items-center justify-between px-3 pt-2 pb-0.5">
         <span className="flex h-5 min-w-0 items-center gap-1">
           <PanelIcon name="sliders-horizontal" className="size-5" />
           <span className="text-[14px] leading-4">{title}</span>
         </span>
-        <button type="button" aria-label={canCollapse ? collapseLabel : expandLabel} onClick={onToggleFold} className="flex size-5 items-center justify-center">
+        <button type="button" aria-label={canCollapse ? collapseLabel : expandLabel} onClick={onToggleFold} className="flex size-5 items-center justify-center rounded">
           <PanelIcon name={canCollapse ? "list-chevrons-down-up" : "list-chevrons-up-down"} className="size-5" />
         </button>
       </header>
@@ -782,13 +841,13 @@ export function Section({
     <div className="flex flex-col" data-section={title} data-changed={changed ? "true" : "false"}>
       <div className={`relative -ml-2 flex h-4 w-[calc(100%+8px)] items-center pr-1 text-black ${sort ? "pl-3" : "pl-2"}`}>
         <DragGrip className="left-0" />
-        <button type="button" onClick={toggleOpen} className="flex min-w-0 flex-1 items-center gap-1 text-left">
+        <button type="button" onClick={toggleOpen} className="group/sec flex min-w-0 flex-1 items-center gap-1 rounded text-left">
           {icon ? <PanelIcon name={icon} className="size-5" /> : null}
-          <span className="text-[14px] leading-4">{title}</span>
+          <span className="text-[14px] leading-4 decoration-1 underline-offset-[3px] fine-hover:group-hover/sec:underline">{title}</span>
         </button>
         <span className="flex items-center gap-2">
           {action}
-          <button type="button" aria-expanded={open} aria-label={locale === "en" ? (open ? "Collapse" : "Expand") : (open ? "Свернуть" : "Развернуть")} onClick={toggleOpen}>
+          <button type="button" aria-expanded={open} aria-label={locale === "en" ? (open ? "Collapse" : "Expand") : (open ? "Свернуть" : "Развернуть")} onClick={toggleOpen} className="flex size-5 items-center justify-center rounded">
             <PanelIcon
               name="chevron-up"
               className={`size-5 ${reduce ? "" : "transition-transform"} ${open ? "" : "rotate-180"}`}
@@ -932,20 +991,24 @@ export function ScreenDock({
   toast,
   onAnchor,
   hidden = false,
+  defaultCorner = "top-center",
+  onCornerChange,
 }: {
   children: ReactNode;
   toast?: ReactNode;
   onAnchor: (anchor: DockAnchor) => void;
   hidden?: boolean;
+  defaultCorner?: DockCorner;
+  onCornerChange?: (corner: DockCorner) => void;
 }) {
   const barRef = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const draggingRef = useRef(false);
   const flight = useRef<{ stop: () => void } | null>(null);
   const speed = useRef(trackVelocity());
-  const cornerRef = useRef<DockCorner>("top-center");
+  const cornerRef = useRef<DockCorner>(defaultCorner);
   const posRef = useRef({ x: DOCK_INSET, y: DOCK_INSET, w: 180, h: 36 });
-  const [corner, setCorner] = useState<DockCorner>("top-center");
+  const [corner, setCorner] = useState<DockCorner>(defaultCorner);
   const [pos, setPos] = useState(posRef.current);
   const [placed, setPlaced] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -1046,6 +1109,7 @@ export function ScreenDock({
       draggingRef.current = false;
       flight.current = null;
       commit(snapped.x, snapped.y, w, h, next);
+      onCornerChange?.(next);
     };
     flight.current = springTo(
       live.x,
@@ -1161,9 +1225,9 @@ export function TargetPick({
   const anchor = useRef<HTMLButtonElement>(null);
   if (options.length === 0) return null;
   return (
-    <button ref={anchor} type="button" onClick={() => setOpen((current) => !current)} className="block w-full cursor-pointer overflow-hidden rounded-lg bg-black text-left text-[14px] leading-none text-white">
+    <button ref={anchor} type="button" onClick={() => setOpen((current) => !current)} className="group/pick block w-full cursor-pointer overflow-hidden rounded-lg bg-black text-left text-[14px] leading-none text-white">
       <div className="flex h-8 items-center justify-between px-1">
-        <span>{label}</span>
+        <span className="decoration-1 underline-offset-[3px] fine-hover:group-hover/pick:underline">{label}</span>
         <span className="flex items-center gap-1">
           {value}
           <PanelIcon name="chevrons-up-down" className="size-5" />
@@ -1233,6 +1297,75 @@ export function StepMark({ kind }: { kind: "plus" | "minus" }) {
       <rect x="3.5" y="7.4" width="9" height="1.2" rx="0.6" fill="currentColor" />
       {kind === "plus" ? <rect x="7.4" y="3.5" width="1.2" height="9" rx="0.6" fill="currentColor" /> : null}
     </svg>
+  );
+}
+
+/** − / value / +. Drag the value sideways: 4px is one step, Shift is ten. */
+export function NumberStepper({
+  value,
+  min,
+  max,
+  step = 1,
+  label,
+  lessLabel,
+  moreLabel,
+  onChange,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  label: string;
+  lessLabel?: string;
+  moreLabel?: string;
+  onChange: (next: number) => void;
+}) {
+  const atMin = value <= min;
+  const atMax = value >= max;
+  function commit(next: number) {
+    onChange(Math.min(max, Math.max(min, Number(next.toFixed(6)))));
+  }
+  return (
+    <span className="flex h-6 w-24 items-center justify-between rounded text-white inset-ring inset-ring-white">
+      <button
+        type="button"
+        aria-label={lessLabel ?? label}
+        disabled={atMin}
+        onClick={() => commit(value - step)}
+        className="flex size-6 items-center justify-center rounded text-white inset-ring inset-ring-white transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none fine-hover:hover:bg-white fine-hover:hover:text-black disabled:pointer-events-none disabled:opacity-30"
+      >
+        <StepMark kind="minus" />
+      </button>
+      <span
+        role="spinbutton"
+        aria-label={label}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        className="cursor-ew-resize touch-none px-1 tabular-nums select-none decoration-1 underline-offset-[3px] fine-hover:hover:underline"
+        onPointerDown={(event) =>
+          startNumberScrub(event, {
+            value,
+            step,
+            min,
+            max,
+            onChange: commit,
+            onTap() {},
+          })
+        }
+      >
+        {trimNum(value)}
+      </span>
+      <button
+        type="button"
+        aria-label={moreLabel ?? label}
+        disabled={atMax}
+        onClick={() => commit(value + step)}
+        className="flex size-6 items-center justify-center rounded text-white inset-ring inset-ring-white transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none fine-hover:hover:bg-white fine-hover:hover:text-black disabled:pointer-events-none disabled:opacity-30"
+      >
+        <StepMark kind="plus" />
+      </button>
+    </span>
   );
 }
 
@@ -1346,7 +1479,6 @@ export function Track({
   start,
   end = start,
   dual = false,
-  handle = "bar",
   step,
   home,
   homeEnd,
@@ -1357,7 +1489,6 @@ export function Track({
   start: number;
   end?: number;
   dual?: boolean;
-  handle?: "bar" | "square";
   /** Marks and snap appear only when this step yields 2–14 stops. */
   step?: number;
   /** Default, drawn as the tall mark. Hidden while a handle sits on it. */
@@ -1367,16 +1498,10 @@ export function Track({
 }) {
   const span = max - min || 1;
   const toRatio = (value: number) => (value - min) / span;
-  const bar = handle === "bar";
-  const handleSize = bar ? 4 : 18;
-  const inset = 3;
-  const barHandleInset = 2;
-  const barHandleTravel = barHandleInset * 2 + handleSize;
-  const travel = `100% - ${handleSize + inset * 2}px`;
-  const handleLeft = (ratio: number) =>
-    bar
-      ? `calc(${barHandleInset}px + (100% - ${barHandleTravel}px) * ${ratio})`
-      : `calc(${inset}px + (${travel}) * ${ratio})`;
+  const handleSize = 4;
+  const handleInset = 2;
+  const handleTravel = handleInset * 2 + handleSize;
+  const handleLeft = (ratio: number) => `calc(${handleInset}px + (100% - ${handleTravel}px) * ${ratio})`;
   const startRef = useRef(start);
   const endRef = useRef(end);
   const startHandle = useRef<HTMLSpanElement>(null);
@@ -1393,15 +1518,11 @@ export function Track({
   const showMax = captionRatios.every((ratio) => ratio < 0.82);
 
   function tickLeft(ratio: number) {
-    return bar
-      ? `calc(3px + (100% - 8px) * ${ratio})`
-      : `calc(${inset + handleSize / 2 - 1}px + (${travel}) * ${ratio})`;
+    return `calc(3px + (100% - ${handleTravel}px) * ${ratio})`;
   }
 
   function valueLeft(ratio: number) {
-    return bar
-      ? `calc(4px + (100% - 8px) * ${ratio})`
-      : `calc(${inset + handleSize / 2}px + (${travel}) * ${ratio})`;
+    return `calc(4px + (100% - ${handleTravel}px) * ${ratio})`;
   }
 
   function onFill(ratio: number) {
@@ -1415,8 +1536,8 @@ export function Track({
     const rect = el.getBoundingClientRect();
     const border = (rect.width - el.clientWidth) / 2;
     const inner = el.clientWidth;
-    const travelPx = bar ? Math.max(inner - 8, 1) : Math.max(inner - handleSize - inset * 2, 1);
-    const origin = bar ? 4 : inset + handleSize / 2;
+    const travelPx = Math.max(inner - handleTravel, 1);
+    const origin = handleInset + handleSize / 2;
     const ratio = Math.min(1, Math.max(0, (clientX - rect.left - border - origin) / travelPx));
     const raw = min + ratio * span;
     if (marks.length === 0) return Math.round(raw);
@@ -1430,20 +1551,13 @@ export function Track({
     if (!fill) return;
     if (!dual) {
       fill.style.left = "0px";
-      fill.style.width = bar
-        ? `calc((100% - 8px) * ${toRatio(from)} + 9px)`
-        : `calc((${travel}) * ${toRatio(from)} + ${handleSize + inset * 2}px)`;
+      fill.style.width = `calc((100% - ${handleTravel}px) * ${toRatio(from)} + ${handleTravel}px)`;
       return;
     }
     const a = toRatio(Math.min(from, to));
     const b = toRatio(Math.max(from, to));
-    if (bar) {
-      fill.style.left = `calc((100% - 8px) * ${a} - 1px)`;
-      fill.style.width = `calc((100% - 8px) * ${Math.abs(b - a)} + 10px)`;
-    } else {
-      fill.style.left = `calc((${travel}) * ${a})`;
-      fill.style.width = `calc((${travel}) * ${Math.abs(b - a)} + ${handleSize + inset * 2}px)`;
-    }
+    fill.style.left = `calc((100% - ${handleTravel}px) * ${a})`;
+    fill.style.width = `calc((100% - ${handleTravel}px) * ${Math.abs(b - a)} + ${handleTravel}px)`;
   }
 
   function commit(which: "start" | "end", value: number) {
@@ -1506,20 +1620,13 @@ export function Track({
         className="pointer-events-none absolute inset-y-0 rounded bg-white"
         style={
           dual
-            ? bar
-              ? {
-                  left: `calc((100% - 8px) * ${toRatio(Math.min(start, end))} - 1px)`,
-                  width: `calc((100% - 8px) * ${Math.abs(toRatio(end) - toRatio(start))} + 10px)`,
-                }
-              : {
-                  left: `calc((${travel}) * ${toRatio(Math.min(start, end))})`,
-                  width: `calc((${travel}) * ${Math.abs(toRatio(end) - toRatio(start))} + ${handleSize + inset * 2}px)`,
-                }
+            ? {
+                left: `calc((100% - ${handleTravel}px) * ${toRatio(Math.min(start, end))})`,
+                width: `calc((100% - ${handleTravel}px) * ${Math.abs(toRatio(end) - toRatio(start))} + ${handleTravel}px)`,
+              }
             : {
                 left: 0,
-                width: bar
-                  ? `calc((100% - 8px) * ${toRatio(start)} + 9px)`
-                  : `calc((${travel}) * ${toRatio(start)} + ${handleSize + inset * 2}px)`,
+                width: `calc((100% - ${handleTravel}px) * ${toRatio(start)} + ${handleTravel}px)`,
               }
         }
       />
@@ -1537,7 +1644,7 @@ export function Track({
       {dual ? homeMark(homeEnd) : null}
       <span
         ref={startHandle}
-        className={`pointer-events-none absolute top-[3px] bg-black ${handle === "square" ? "size-[18px] rounded-[1px]" : "h-[18px] w-1 rounded-[1px]"}`}
+        className="pointer-events-none absolute top-[3px] h-[18px] w-1 rounded-[1px] bg-black"
         style={{ left: handleLeft(toRatio(start)) }}
       />
       {dual ? (
@@ -1592,9 +1699,16 @@ const PICK_GLYPH: Record<string, [number, number, string]> = {
   "order-end": [3.4, 2.4, "M 8 10.6 L 8 0.6 C 8 0.27 8.27 0 8.6 0 C 8.93 0 9.2 0.27 9.2 0.6 L 9.2 10.6 C 9.2 10.93 8.93 11.2 8.6 11.2 C 8.27 11.2 8 10.93 8 10.6 Z M 6.6 8 C 6.93 8 7.2 8.27 7.2 8.6 C 7.2 8.93 6.93 9.2 6.6 9.2 L 5.6 9.2 C 5.27 9.2 5 8.93 5 8.6 C 5 8.27 5.27 8 5.6 8 L 6.6 8 Z M 6.6 5 C 6.93 5 7.2 5.27 7.2 5.6 C 7.2 5.93 6.93 6.2 6.6 6.2 L 3.6 6.2 C 3.27 6.2 3 5.93 3 5.6 C 3 5.27 3.27 5 3.6 5 L 6.6 5 Z M 6.6 2 C 6.93 2 7.2 2.27 7.2 2.6 C 7.2 2.93 6.93 3.2 6.6 3.2 L 0.6 3.2 C 0.27 3.2 0 2.93 0 2.6 C 0 2.27 0.27 2 0.6 2 L 6.6 2 Z"],
 };
 
+const PICK_GLYPH_ALIAS: Record<string, string> = {
+  "from-start": "order-start",
+  "from-center": "order-center",
+  "from-end": "order-end",
+};
+
 export function PickGlyph({ name }: { name: string }) {
-  const glyph = PICK_GLYPH[name];
-  if (!glyph) return <PanelIcon name={name as LucideIconName} className="size-5" />;
+  const key = PICK_GLYPH_ALIAS[name] ?? name;
+  const glyph = PICK_GLYPH[key];
+  if (!glyph) return <PanelIcon name={key as LucideIconName} className="size-5" />;
   const [x, y, d] = glyph;
   return (
     <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
@@ -1622,8 +1736,6 @@ export function Segment<T extends string>({
 }) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const root = useRef<HTMLSpanElement>(null);
-  const thumbEl = useRef<HTMLSpanElement>(null);
-  const prevThumb = useRef<{ left: number; width: number } | null>(null);
   const index = Math.max(0, options.findIndex((option) => option.id === value));
   const optionKey = options.map((option) => `${option.id}:${option.label}`).join("\0");
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
@@ -1647,21 +1759,6 @@ export function Segment<T extends string>({
     );
   }, [index, optionKey]);
 
-  useLayoutEffect(() => {
-    const el = thumbEl.current;
-    if (!thumb || !el) return;
-    const prev = prevThumb.current;
-    prevThumb.current = thumb;
-    if (!prev || !animate || reduce) return;
-    if (Math.abs(prev.left - thumb.left) < 0.5 && Math.abs(prev.width - thumb.width) < 0.5) return;
-    const scale = thumb.width > 0 ? prev.width / thumb.width : 1;
-    el.style.transition = "none";
-    el.style.transform = `translate3d(${prev.left}px,0,0) scaleX(${scale})`;
-    el.getBoundingClientRect();
-    el.style.transition = `transform ${SECTION_MS}ms ${EASE_OUT}`;
-    el.style.transform = `translate3d(${thumb.left}px,0,0) scaleX(1)`;
-  }, [thumb, animate, reduce]);
-
   useEffect(() => {
     const frame = requestAnimationFrame(() => setAnimate(true));
     return () => cancelAnimationFrame(frame);
@@ -1673,13 +1770,13 @@ export function Segment<T extends string>({
     <span ref={root} data-segment="" className={`relative flex shrink-0 overflow-hidden whitespace-nowrap inset-ring text-[14px] ${large ? "h-8 rounded-lg" : "h-6 rounded"} ${onPaper ? "inset-ring-black" : "inset-ring-white"}`}>
       {thumb ? (
         <span
-          ref={thumbEl}
           aria-hidden
           className={`pointer-events-none absolute inset-y-0 left-0 motion-reduce:transition-none ${onPaper ? "bg-black" : "bg-white"}`}
           style={{
             width: thumb.width,
             transformOrigin: "left center",
-            transform: `translate3d(${thumb.left}px,0,0) scaleX(1)`,
+            transform: `translate3d(${thumb.left}px,0,0)`,
+            transition: !animate || reduce ? "none" : `transform ${SECTION_MS}ms ${EASE_OUT}, width ${SECTION_MS}ms ${EASE_OUT}`,
           }}
         />
       ) : null}
@@ -1952,6 +2049,8 @@ export function FloatingMenu({
   const reduce = usePrefersReducedMotion();
   const mounted = useDeferredMount(open, reduce, PANEL_EXIT_MS);
   const [shown, setShown] = useState(false);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
 
   useLayoutEffect(() => {
     if (!mounted) {
@@ -1964,6 +2063,10 @@ export function FloatingMenu({
     }
     if (!open) {
       setShown(false);
+      return;
+    }
+    if (phaseRef.current === "play") {
+      setShown(true);
       return;
     }
     setShown(false);
@@ -2004,7 +2107,9 @@ export function FloatingMenu({
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key !== "Escape") return;
+      onClose();
+      anchor.current?.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -2048,10 +2153,14 @@ export function FloatingMenu({
   };
   return createPortal(
     <>
-      <button type="button" aria-label="Закрыть меню" data-no-press="" className="fixed z-[110] cursor-default" style={{ top: 0, left: 0, right: 0, height: box.top }} onClick={close} />
-      <button type="button" aria-label="Закрыть меню" data-no-press="" className="fixed z-[110] cursor-default" style={{ top: box.top + box.height, left: 0, right: 0, bottom: 0 }} onClick={close} />
-      <button type="button" aria-label="Закрыть меню" data-no-press="" className="fixed z-[110] cursor-default" style={{ top: box.top, left: 0, width: box.left, height: box.height }} onClick={close} />
-      <button type="button" aria-label="Закрыть меню" data-no-press="" className="fixed z-[110] cursor-default" style={{ top: box.top, left: box.left + box.width, right: 0, height: box.height }} onClick={close} />
+      {open ? (
+        <>
+          <button type="button" aria-label="Закрыть меню" data-no-press="" className="fixed z-[110] cursor-default" style={{ top: 0, left: 0, right: 0, height: box.top }} onClick={close} />
+          <button type="button" aria-label="Закрыть меню" data-no-press="" className="fixed z-[110] cursor-default" style={{ top: box.top + box.height, left: 0, right: 0, bottom: 0 }} onClick={close} />
+          <button type="button" aria-label="Закрыть меню" data-no-press="" className="fixed z-[110] cursor-default" style={{ top: box.top, left: 0, width: box.left, height: box.height }} onClick={close} />
+          <button type="button" aria-label="Закрыть меню" data-no-press="" className="fixed z-[110] cursor-default" style={{ top: box.top, left: box.left + box.width, right: 0, height: box.height }} onClick={close} />
+        </>
+      ) : null}
       <div
         ref={menuRef}
         data-chrome=""

@@ -15,7 +15,9 @@ import {
   pickEase,
   pickIdle,
   pickerChrome,
+  startNumberScrub,
 } from "./chrome";
+import { paperHoverClass, switchTrackClass } from "./kit-chrome";
 import type { EnumMark, EnumOption, ResetDotProps } from "./types";
 import { useChromeStyle } from "./panel-style";
 import { RowLabel, SettingRow } from "./row";
@@ -181,10 +183,24 @@ export function NumberField({
   return (
     <label
       className={cn(
-        "group/field relative flex h-[28px] w-[86px] shrink-0 items-center justify-between gap-1 rounded px-1.5 text-[14px] leading-[18px]",
+        "group/field relative flex h-[28px] w-[86px] shrink-0 cursor-ew-resize touch-none items-center justify-between gap-1 rounded px-1.5 text-[14px] leading-[18px] focus-within:cursor-text",
         fieldChrome,
       )}
       style={{ background: FIELD, color: MUTED }}
+      onPointerDown={(event) => {
+        const el = event.currentTarget;
+        startNumberScrub(event, {
+          value,
+          step,
+          min,
+          max,
+          span: max != null,
+          onChange: onCommit,
+          onTap() {
+            el.querySelector("input")?.focus();
+          },
+        });
+      }}
     >
       <NumberInput
         ariaLabel={ariaLabel}
@@ -294,7 +310,7 @@ export function StepperZones({
       // Keep focus in the input (or wherever it is) while stepping.
       onMouseDown={(event) => event.preventDefault()}
       onClick={(event) => stepBy(dir, event.shiftKey ? 10 : 1)}
-      className="flex min-h-0 flex-1 items-center justify-center text-[color:var(--sp-muted)] transition-colors duration-150 fine-hover:hover:text-[color:var(--sp-fg)]"
+      className="flex min-h-0 flex-1 cursor-pointer items-center justify-center text-[color:var(--sp-muted)] transition-colors duration-150 fine-hover:hover:text-[color:var(--sp-fg)]"
     >
       <svg
         width="7"
@@ -386,7 +402,7 @@ export function SettingToggle({
                   aria-checked={active}
                   aria-label={`${label}: ${segment.text}`}
                   onClick={() => onChange(segment.on)}
-                  className={`relative z-[1] flex h-6 items-center justify-center px-2 ${active ? "bg-white text-black" : "text-white"}`}
+                  className={`relative z-[1] flex h-6 items-center justify-center px-2 transition-[color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${active ? `bg-white text-black ${paperHoverClass}` : "text-white/50 fine-hover:hover:text-white"}`}
                 >
                   {segment.glyph ? (
                     <PanelIcon name={segment.glyph} className="size-5" />
@@ -500,7 +516,7 @@ export function SettingToggle({
           onClick={() => onChange(!value)}
           className={cn(
             fresh
-              ? "flex h-6 shrink-0 items-center justify-center rounded bg-white px-2 text-[14px] text-black"
+              ? `flex h-6 shrink-0 items-center justify-center rounded bg-white px-2 text-[14px] text-black ${paperHoverClass}`
               : "flex h-[28px] w-[86px] shrink-0 items-center justify-center rounded px-1.5",
             fresh ? "" : fieldValueSans,
             "outline-none",
@@ -531,7 +547,7 @@ export function SettingToggle({
           aria-checked={value}
           aria-label={`${label}: ${current}`}
           onClick={() => onChange(!value)}
-          className={`relative h-6 w-12 shrink-0 rounded inset-ring inset-ring-white ${value ? "bg-white" : "bg-transparent"} ${reduceMotion ? "" : "transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"}`}
+          className={`${switchTrackClass(value)} shrink-0`}
         >
           <span
             aria-hidden

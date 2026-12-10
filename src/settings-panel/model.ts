@@ -206,7 +206,7 @@ function nonempty<T>(list: readonly T[] | undefined): T[] | undefined {
   return list != null && list.length > 0 ? [...list] : undefined;
 }
 
-const SECTION_ROW_BAGS = [
+export const SECTION_ROW_BAGS = [
   "settings",
   "pairs",
   "ranges",
@@ -222,6 +222,8 @@ const SECTION_ROW_BAGS = [
   "refs",
   "derived",
 ] as const;
+
+export type SectionRowBag = (typeof SECTION_ROW_BAGS)[number];
 
 /** Row bags. One section lists these fields. */
 export function sectionHasRows<TSettings>(section: SettingsSection<TSettings>) {
