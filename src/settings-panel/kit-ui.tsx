@@ -151,17 +151,10 @@ export function rgbToHex(rgb: [number, number, number]) {
   return rgb.map((channel) => channel.toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 
-function hsvaToHsl(color: Hsva) {
-  const l = color.v * (1 - color.s / 2);
-  const s = l === 0 || l === 1 ? 0 : (color.v - l) / Math.min(l, 1 - l);
-  return [Math.round(color.h), Math.round(s * 100), Math.round(l * 100)] as const;
-}
-
-export type ColorFormat = "hex" | "rgb" | "hsl";
+export type ColorFormat = "hex" | "rgb";
 
 export function formatColor(color: Hsva, format: ColorFormat) {
   if (format === "rgb") return hsvaToRgb(color).join(" ");
-  if (format === "hsl") return hsvaToHsl(color).join(" ");
   return rgbToHex(hsvaToRgb(color));
 }
 
@@ -169,21 +162,10 @@ export function parseColorInput(raw: string, format: ColorFormat, alpha: number)
   if (format === "hex") return hexToHsva(raw, alpha);
   const parts = raw.trim().split(/[\s,]+/).map((part) => Number(part.replace(",", ".")));
   if (parts.length < 3 || parts.some((part) => !Number.isFinite(part))) return null;
-  if (format === "rgb") {
-    return hexToHsva(
-      rgbToHex(parts.slice(0, 3).map((part) => Math.round(Math.min(255, Math.max(0, part)))) as [number, number, number]),
-      alpha,
-    );
-  }
-  const hue = ((parts[0] % 360) + 360) % 360;
-  const sat = Math.min(1, Math.max(0, parts[1] / 100));
-  const light = Math.min(1, Math.max(0, parts[2] / 100));
-  const chroma = sat * Math.min(light, 1 - light);
-  const channel = (index: number) => {
-    const k = (index + hue / 30) % 12;
-    return light - chroma * Math.max(Math.min(k - 3, 9 - k, 1), -1);
-  };
-  return hexToHsva(rgbToHex([0, 8, 4].map((index) => Math.round(channel(index) * 255)) as [number, number, number]), alpha);
+  return hexToHsva(
+    rgbToHex(parts.slice(0, 3).map((part) => Math.round(Math.min(255, Math.max(0, part)))) as [number, number, number]),
+    alpha,
+  );
 }
 
 function springSeries(stiffness: number, damping: number, mass: number) {
@@ -460,7 +442,7 @@ export function ColorPicker({
           equal
           value={format}
           onChange={onFormat}
-          options={(["hex", "rgb", "hsl"] as const).map((id) => ({ id, label: id.toUpperCase() }))}
+          options={(["hex", "rgb"] as const).map((id) => ({ id, label: id.toUpperCase() }))}
         />
       </div>
       <div className="flex h-8 items-center justify-between px-1">

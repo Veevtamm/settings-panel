@@ -1,6 +1,12 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.5"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.6"`. Without `#tag` npm takes `main`.
+
+## 0.5.6
+
+### Changed
+
+- `ColorPicker` / `ColorFormat`: removed `HSL` format, leaving `HEX` and `RGB`.
 
 ## 0.5.5
 
