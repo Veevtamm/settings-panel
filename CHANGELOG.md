@@ -1,6 +1,22 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.4"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.5"`. Without `#tag` npm takes `main`.
+
+## 0.5.5
+
+### Added
+
+- `SECTION_ROW_BAGS` single registry for section row bags, shared by rendering, `lintSettingsSchema`, and playground/kit coverage tests (`playground/kit-catalog.ts`).
+- `AdminShell`: password sign-in (`signInKind="password"`), async sign-in/save/publish/discard callbacks, `discardAdminDraft` («Удалить черновик»), and `pages` slots for public page sections with panel rows.
+- `/kit`: sticky layer filter bar, search across cards, and a dedicated **Состояния** card.
+
+### Changed
+
+- `SettingsPanel` runs the full contract on the kit chrome: `players`, `changeModel`, `formatDefaultsHandoff`, `useSettingsHistory` (`⌘Z` / `⇧⌘Z`), `⌘M`, `?settings=`, `refs`, `PairGlyph`, `easingId`, `trailing`, `visibilityKey`, `valueReset`, `defaultDockCorner`. Dead legacy chrome props removed.
+- `SettingsTimeline` renders inside `KitTheme` tokens (`--sp-paper` / `--sp-ink`).
+- `Track` uses a thin bar handle for both scrub and range sliders (`handle="square"` removed); `NumberStepper` buttons use outline at rest and white fill on hover; active white buttons no longer draw a black inner ring on hover; section titles, `TimelinePick`, `TargetPick`, and dropdown rows highlight with underline; clicking a changed row label resets it along with the dot.
+- `adminSlug` transliterates Cyrillic; `resetAdminHome` resets only `home` without clearing catalog hidden/removed marks.
+- Playground `/` renders the real `<SettingsPanel>` and `<SettingsTimeline>` instead of a manual copy; `SettingStrokeJoin`, `SettingChips`, `SettingCells`, and `SettingSkipReplay` use the kit chrome.
 
 ## 0.5.4
 
