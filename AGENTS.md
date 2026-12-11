@@ -34,7 +34,7 @@
 | Styling | Tailwind CSS 4 utility classes + 4 color roles (`--sp-ink`, `--sp-paper`, `--sp-danger`, `--sp-stage`) in `src/styles.css` |
 | Theme | Unified `light ↔ dark` inversion (`--color-black` ↔ `--color-white`) across all windows, dock, timeline, and `/kit` |
 | Fonts | ABC Areal Variable for text, ABC Areal Mono for digits and code. Files: `playground/fonts`. `--sp-font-sans` / `--sp-font-mono` point at them |
-| Package | `@veevtamm/settings-panel` v1.0.0, source exports (no `dist` build); React-free |
+| Package | `@veevtamm/settings-panel` v1.1.0, source exports (no `dist` build); React-free |
 | Manager | npm |
 | Checks | `npm run check` = `tsc --noEmit` + `svelte-check` + Vitest 4 (`test/*.test.ts`); GitHub Action `.github/workflows/check.yml` |
 | Kit stand | `playground/` — Vite 8 + `@sveltejs/vite-plugin-svelte` + `@tailwindcss/vite`, unified `/kit` with «Сцена» tab (`npm run playground`) |

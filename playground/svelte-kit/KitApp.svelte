@@ -1943,7 +1943,7 @@
                           oninput={(event) => {
                             colorHex = event.currentTarget.value.replace("#", "").toUpperCase().slice(0, 6);
                           }}
-                          class="h-6 w-[56px] bg-transparent text-right font-mono text-[14px] leading-none text-white uppercase outline-none decoration-1 underline-offset-[3px] focus:underline fine-hover:hover:underline"
+                          class="h-4 w-[56px] appearance-none bg-transparent p-0 text-right font-mono text-[14px] leading-4 text-white uppercase outline-none decoration-1 underline-offset-[3px] focus:underline fine-hover:hover:underline"
                         />
                         <span class="text-[14px] leading-none text-white/50">HEX</span>
                       </span>

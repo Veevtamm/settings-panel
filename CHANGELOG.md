@@ -1,6 +1,19 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v1.0.0"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v1.1.0"`. Without `#tag` npm takes `main`.
+
+## 1.1.0
+
+### Added
+
+- Page fields in the admin **Страницы** window publish with the same bar as the home order. The site passes `pagesDirty`, `onResetPages`, and `onPublishPages`. Publish and reset touch only what changed.
+
+### Changed
+
+- Admin windows sit in a row on the dock, like the scene panel. One window opens centered. The next one shifts the row. Drag pulls a window out of the row. **Сбросить** puts it back.
+- Collapse / expand all uses `list-chevrons-down-up` and `list-chevrons-up-down`.
+- The copy toast sits above the dock when the dock is on the bottom, so it stays inside the frame.
+- The kit hex field lines up with the number beside it, and its underline shows on hover and focus.
 
 ## 1.0.0
 

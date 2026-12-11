@@ -92,6 +92,8 @@
   let preview = $state<AdminPreview>("draft");
   let siteTitle = $state("Сайт");
   let showYear = $state(true);
+  let publishedTitle = $state("Сайт");
+  let publishedShowYear = $state(true);
 
   const draft = $derived(book.drafts.find((project) => project.id === editing) ?? null);
   const publishedCopy = $derived(
@@ -105,6 +107,11 @@
   );
   const face = $derived(editing ? (preview === "site" ? onSite : draft) : null);
   const draftOn = $derived(signedIn && preview === "draft");
+  const pagesDirty = $derived(
+    siteTitle !== publishedTitle || showYear !== publishedShowYear,
+  );
+  const liveTitle = $derived(draftOn ? siteTitle : publishedTitle);
+  const liveYear = $derived(draftOn ? showYear : publishedShowYear);
   const homeFaces = $derived(
     (draftOn ? previewAdminProjects : publicAdminProjects)(book, "home"),
   );
@@ -138,14 +145,26 @@
   <TextField
     label={t("Заголовок", "Title")}
     value={siteTitle}
+    changed={siteTitle !== publishedTitle}
+    onReset={() => {
+      siteTitle = publishedTitle;
+    }}
     onChange={(next) => {
       siteTitle = next;
+      preview = "draft";
     }}
     placeholder={t("Сайт", "Site")}
     rows={1}
     {locale}
   />
-  <Row label={t("Год проекта", "Project year")} {locale}>
+  <Row
+    label={t("Год проекта", "Project year")}
+    changed={showYear !== publishedShowYear}
+    onReset={() => {
+      showYear = publishedShowYear;
+    }}
+    {locale}
+  >
     <Segment
       value={showYear ? "yes" : "no"}
       options={[
@@ -154,6 +173,7 @@
       ]}
       onChange={(next) => {
         showYear = next === "yes";
+        preview = "draft";
       }}
     />
   </Row>
@@ -192,7 +212,7 @@
         <h3 class="max-w-3xl text-[48px] leading-none">
           {face.name.trim() || t("Новый проект", "New project")}
         </h3>
-        {#if showYear}
+        {#if liveYear}
           <p class="text-[14px] leading-4 opacity-60">{face.year}</p>
         {/if}
         {#if face.length === "full" && face.text}
@@ -211,7 +231,7 @@
           </p>
         {/if}
         <h3 class="text-[48px] leading-none">
-          {siteTitle.trim() || t("Сайт", "Site")}
+          {liveTitle.trim() || t("Сайт", "Site")}
         </h3>
         <p class="text-[18px] leading-6 opacity-60">
           {homeFaces.map((project) => project.name).join("  ·  ") || t("Пусто", "Empty")}
@@ -242,6 +262,7 @@
       {preview}
       hidden={book.hidden}
       removed={book.removed}
+      {pagesDirty}
       pages={[
         {
           id: "page",
@@ -309,6 +330,15 @@
       }}
       onResetHome={() => {
         book = resetAdminHome(book);
+      }}
+      onResetPages={() => {
+        siteTitle = publishedTitle;
+        showYear = publishedShowYear;
+      }}
+      onPublishPages={() => {
+        publishedTitle = siteTitle;
+        publishedShowYear = showYear;
+        preview = "site";
       }}
     />
   </div>

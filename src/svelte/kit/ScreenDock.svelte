@@ -623,7 +623,9 @@
 
   {#if toast}
     <div
-      class="pointer-events-none absolute top-full left-1/2 z-20 mt-2 -translate-x-1/2"
+      class={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 ${
+        activeCorner.startsWith("bottom") ? "bottom-full mb-2" : "top-full mt-2"
+      }`}
     >
       {@render toast()}
     </div>

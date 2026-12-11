@@ -78,6 +78,8 @@ export interface AdminShellProps {
   hidden: readonly string[];
   removed: readonly string[];
   pages?: readonly AdminPageSection[];
+  /** Page-section copy differs from the site. The shell does not read the fields. */
+  pagesDirty?: boolean;
   onTheme: (next: PanelTheme) => void;
   onLocale: (next: "ru" | "en") => void;
   onLeave: () => void;
@@ -97,6 +99,8 @@ export interface AdminShellProps {
   onOpenPage: (id: string) => void;
   onResetCatalog: () => void;
   onResetHome: () => void;
+  onResetPages?: () => void;
+  onPublishPages?: () => void | Promise<void>;
 }
 
 export function sameAdminProject(

@@ -1959,8 +1959,8 @@
               class="flex size-5 items-center justify-center rounded text-black"
             >
               <PanelIcon
-                name={canCollapseAll ? "chevron-up" : "chevron-down"}
-                class="size-4"
+                name={canCollapseAll ? "list-chevrons-down-up" : "list-chevrons-up-down"}
+                class="size-5"
               />
             </button>
           {/if}

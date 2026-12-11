@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     DOCK_INSET,
+    PANEL_DOCK_GAP,
     getPrefersReducedMotion,
     samePanelRowOrder,
     subscribeReducedMotion,
@@ -46,6 +47,7 @@
     hidden,
     removed,
     pages = [],
+    pagesDirty = false,
     onTheme,
     onLocale,
     onLeave,
@@ -65,6 +67,8 @@
     onOpenPage,
     onResetCatalog,
     onResetHome,
+    onResetPages,
+    onPublishPages,
   }: AdminShellProps = $props();
 
   let dockCorner = $state<DockCorner>("top-center");
@@ -172,19 +176,40 @@
     return Math.max(220, hostH - topSpace - DOCK_INSET);
   });
 
-  function anchorXFor(windowWidth: number): number {
-    if (!dockAnchor) return DOCK_INSET;
-    if (dockAnchor.corner.endsWith("left")) {
-      return Math.max(DOCK_INSET, Math.round(dockAnchor.x));
+  const boundsHeight = $derived(
+    contained && containerHeight != null && containerHeight > 0
+      ? containerHeight
+      : viewport.h,
+  );
+  const dockCornerLive = $derived(dockAnchor?.corner ?? dockCorner);
+  const dockIsBottom = $derived(dockCornerLive.startsWith("bottom"));
+  const dockIsRight = $derived(dockCornerLive.endsWith("right"));
+  const dockIsCenter = $derived(dockCornerLive.endsWith("center"));
+  const clusterStyle = $derived.by(() => {
+    const anchor = dockAnchor;
+    const parts: string[] = [];
+    if (dockIsBottom) {
+      const bottomOffset = anchor
+        ? Math.max(DOCK_INSET, boundsHeight - anchor.y + PANEL_DOCK_GAP)
+        : DOCK_INSET + 36 + PANEL_DOCK_GAP;
+      parts.push(`padding-bottom: ${bottomOffset}px`);
+      parts.push(`padding-top: ${DOCK_INSET}px`);
+      parts.push("align-items: flex-end");
+    } else {
+      const topOffset = anchor
+        ? anchor.y + anchor.h + PANEL_DOCK_GAP
+        : DOCK_INSET + 36 + PANEL_DOCK_GAP;
+      parts.push(`padding-top: ${topOffset}px`);
+      parts.push(`padding-bottom: ${DOCK_INSET}px`);
+      parts.push("align-items: flex-start");
     }
-    if (dockAnchor.corner.endsWith("right")) {
-      return Math.max(DOCK_INSET, Math.round(dockAnchor.x + dockAnchor.w - windowWidth));
-    }
-    const centerX = dockAnchor.x + dockAnchor.w / 2;
-    return Math.max(DOCK_INSET, Math.round(centerX - windowWidth / 2));
-  }
-
-  const baseLeft = $derived(anchorXFor(300));
+    parts.push(`padding-left: ${DOCK_INSET}px`);
+    parts.push(`padding-right: ${DOCK_INSET}px`);
+    if (dockIsRight) parts.push("justify-content: flex-end");
+    else if (dockIsCenter) parts.push("justify-content: center");
+    else parts.push("justify-content: flex-start");
+    return parts.join("; ");
+  });
 
   const swapClass = $derived(
     reduce
@@ -438,6 +463,13 @@
 </ScreenDock>
 
 {#if !dockHidden}
+  <div
+    class={`pointer-events-none ${contained ? "absolute" : "fixed"} inset-0 z-[95] flex`}
+    style={clusterStyle}
+  >
+  <div
+    class={`flex max-w-full gap-2 ${dockIsRight ? "flex-row-reverse" : ""} ${dockIsBottom ? "items-end" : "items-start"}`}
+  >
   {#if signedIn}
     <FloatWindow
       open={listOpen}
@@ -446,8 +478,7 @@
       width={300}
       minWidth={300}
       maxHeight={maxWindowHeight}
-      initialX={baseLeft}
-      initialY={baseTop}
+      class="order-3"
       resetKey={placeEpoch}
       {contained}
       {theme}
@@ -508,8 +539,7 @@
           if (height !== undefined) editorHeight = height;
         }}
         onClose={() => onEditing(null)}
-        initialX={baseLeft + 308}
-        initialY={baseTop}
+        class="order-4"
         resetKey={placeEpoch}
         {contained}
         {theme}
@@ -591,20 +621,26 @@
       width={308}
       minWidth={308}
       maxHeight={maxWindowHeight}
-      initialX={Math.max(DOCK_INSET, baseLeft - 316)}
-      initialY={baseTop}
+      class="order-1"
       resetKey={placeEpoch}
       {contained}
       {theme}
       {locale}
     >
       {#snippet footer()}
-        {#if homeDirty}
+        {#if homeDirty || pagesDirty}
           <AdminPublishBar
             {busy}
             {locale}
-            onReset={onResetHome}
-            onPublish={() => void runBusy(onPublishOrder)}
+            onReset={() => {
+              if (homeDirty) onResetHome();
+              if (pagesDirty) onResetPages?.();
+            }}
+            onPublish={() =>
+              void runBusy(async () => {
+                if (homeDirty) await onPublishOrder();
+                if (pagesDirty) await onPublishPages?.();
+              })}
           />
         {/if}
       {/snippet}
@@ -642,8 +678,6 @@
       icon="lock"
       width={300}
       minWidth={300}
-      initialX={baseLeft}
-      initialY={baseTop}
       resetKey={placeEpoch}
       {contained}
       {theme}
@@ -667,8 +701,7 @@
     note={PANEL_VERSION}
     width={296}
     minWidth={296}
-    initialX={Math.max(DOCK_INSET, baseLeft - 304)}
-    initialY={baseTop}
+    class="order-2"
     resetKey={placeEpoch}
     {contained}
     {theme}
@@ -727,6 +760,8 @@
       </Section>
     </div>
   </FloatWindow>
+  </div>
+  </div>
 {/if}
 
 {#if menu}
