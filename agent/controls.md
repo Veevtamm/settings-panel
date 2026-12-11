@@ -2,7 +2,7 @@
 
 Справочник пакета `@veevtamm/settings-panel`. Читать по строке из `AGENTS.md`. Термины ниже не заменять.
 
-Тип ряда = поле секции (`settings` / `toggles` / `colors` / …), не `kind`. Единый список сумок секции — `SECTION_ROW_BAGS` в `src/settings-panel/model.ts` (его читают и рендер, и `lintSettingsSchema`). При добавлении нового типа ряда нужно добавить его в `SECTION_ROW_BAGS`, в `playground/schema.tsx` (`/`) и в `KIT_ROW_CARDS` (`playground/kit-catalog.ts`, `/kit`) — иначе упадёт `test/playground.test.ts`.
+Тип ряда = поле секции (`settings` / `toggles` / `colors` / …), не `kind`. Единый список сумок секции — `SECTION_ROW_BAGS` в `src/svelte/panel/model.ts` (его читают и рендер, и `lintSettingsSchema`). При добавлении нового типа ряда нужно добавить его в `SECTION_ROW_BAGS` и на стенд `/kit` (`playground/svelte-kit/KitApp.svelte`).
 
 | Значение | Контрол | Тип | Пример |
 |---|---|---|---|

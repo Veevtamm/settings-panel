@@ -1,8 +1,8 @@
 {
   "name": "@veevtamm/settings-panel",
-  "version": "0.5.6",
+  "version": "1.0.0",
   "private": true,
-  "description": "Scene settings panel for Next.js + Tailwind 4 sites",
+  "description": "Universal Svelte 5 scene settings panel and design kit for web projects",
   "license": "MIT",
   "homepage": "https://github.com/Veevtamm/settings-panel",
   "bugs": {
@@ -13,8 +13,8 @@
     "url": "https://github.com/Veevtamm/settings-panel.git"
   },
   "keywords": [
-    "react",
-    "nextjs",
+    "svelte",
+    "svelte5",
     "tailwindcss",
     "settings",
     "panel"
@@ -28,7 +28,7 @@
     "**/*.css"
   ],
   "scripts": {
-    "check": "tsc --noEmit -p . && vitest run",
+    "check": "tsc --noEmit -p . && svelte-check --tsconfig ./tsconfig.json && vitest run",
     "playground": "portless",
     "playground:app": "vite playground",
     "test": "vitest run",
@@ -36,31 +36,28 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./kit": "./src/svelte/kit/index.ts",
+    "./admin": "./src/svelte/admin/index.ts",
+    "./core": "./src/core/index.ts",
+    "./mount": "./src/svelte/mount.ts",
     "./styles.css": "./src/styles.css",
     "./utils": "./src/lib/utils.ts",
     "./cubic-bezier": "./src/lib/cubic-bezier.ts",
     "./easing-presets": "./src/lib/easing-presets.ts",
     "./hex": "./src/lib/hex.ts",
-    "./prefers-reduced-motion": "./src/lib/prefers-reduced-motion.ts",
-    "./use-local-settings-store": "./src/lib/use-local-settings-store.ts",
+    "./prefers-reduced-motion": "./src/lib/reduced-motion.ts",
     "./param-store": "./src/lib/param-store.ts",
     "./is-over-settings-panel": "./src/lib/is-over-settings-panel.ts",
     "./frame-orient": "./src/lib/frame-orient.ts",
     "./skip-cells": "./src/lib/skip-cells.ts",
     "./eval-number-expression": "./src/lib/eval-number-expression.ts",
-    "./panel-theme": "./src/lib/panel-theme.ts",
+    "./panel-theme": "./src/lib/panel-theme-core.ts",
     "./copy-text": "./src/lib/copy-text.ts",
     "./transition-player": "./src/lib/transition-player.ts",
     "./scroll-player": "./src/lib/scroll-player.ts",
     "./playhead": "./src/lib/playhead.ts",
     "./player-clips": "./src/lib/player-clips.ts",
-    "./panel-icon": "./src/panel-icon.tsx",
-    "./sf-symbol": "./src/sf-symbol.tsx",
-    "./easing-curve-editor": "./src/easing-curve-editor.tsx",
-    "./axis-curve": "./src/lib/axis-curve.ts",
-    "./axis-curve-editor": "./src/axis-curve-editor.tsx",
-    "./kit": "./src/settings-panel/kit-ui.tsx",
-    "./admin": "./src/settings-panel/admin.tsx"
+    "./axis-curve": "./src/lib/axis-curve.ts"
   },
   "files": [
     "src",
@@ -71,21 +68,18 @@
   ],
   "peerDependencies": {
     "clsx": "^2",
-    "react": "^19",
-    "react-dom": "^19",
+    "svelte": "^5",
     "tailwind-merge": "^3"
   },
   "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.0.1",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
     "clsx": "^2.1.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "svelte": "^5.55.4",
+    "svelte-check": "^4.7.9",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2",
+    "typescript": "^6.0.2",
     "vite": "^8.4.1",
     "vitest": "^4.1.12"
   }

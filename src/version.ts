@@ -1,2 +1,1 @@
-/** Must match `version` in package.json (checked by test/version.test.ts). */
-export const PANEL_VERSION = "0.5.6";
+export const PANEL_VERSION = "1.0.0";

@@ -20,7 +20,7 @@ import type {
   TextSetting,
   ToggleSetting,
   XAnchorSetting,
-} from "./types";
+} from "../core/schema-types";
 
 export type { SettingsLayer };
 

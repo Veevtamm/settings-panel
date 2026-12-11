@@ -33,7 +33,7 @@ import {
   clampPanelPos,
   shouldMagnetPanel,
 } from "../src/settings-panel/chrome";
-import { dockBottomInsetPx, NEW_PANEL_W_MIN } from "../src/settings-panel/kit-chrome";
+import { dockBottomInsetPx, NEW_PANEL_W_MIN } from "../src/svelte/kit/tokens";
 
 class Clock extends PlayheadClock {
   protected drive() {}
@@ -212,7 +212,7 @@ describe("a detached window clears the page bar only where the bar crosses it", 
 });
 
 describe("a corner drag cannot leave a kit window under 296", () => {
-  it("clamps every finite width into [296, 560]", () => {
+  it("clamps every finite width into [296, 592]", () => {
     const widths = [-100, 0, 295, 296, 348, 560, 900, 10_000];
     const bad = firstBad(widths, (width) => {
       const next = clampNumber(width, NEW_PANEL_W_MIN, PANEL_WIDTH_MAX);

@@ -3,7 +3,7 @@ import type {
   PlayerController,
   PlayerSolo,
   PlayerState,
-} from "../settings-panel/types";
+} from "../core/schema-types";
 
 /** Pins closer than this (in q) count as the same moment. */
 export const PIN_EPSILON = 0.005;
