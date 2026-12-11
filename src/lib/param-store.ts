@@ -9,7 +9,7 @@ import {
   SETTING_FRAME_ORIENTS,
   SETTING_TEXT_ALIGNS,
   SETTING_X_ANCHORS,
-} from "../settings-panel/types";
+} from "../core/schema-types";
 import { normalizeHex } from "./hex";
 
 type Raw = Record<string, unknown>;

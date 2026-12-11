@@ -22,7 +22,7 @@ export const fieldValueSans = "text-[14px] font-sans leading-[18px]";
 export const PANEL_WIDTH = 348;
 /** Width drag: Figma 348 is the floor (Bezier 328 + section pad). */
 export const PANEL_WIDTH_MIN = 348;
-export const PANEL_WIDTH_MAX = 560;
+export const PANEL_WIDTH_MAX = 592;
 /** Height drag floor (one open section + chrome). Cap is remaining viewport. */
 export const PANEL_HEIGHT_MIN = 200;
 export const PANEL_RESIZE_HIT = 6;

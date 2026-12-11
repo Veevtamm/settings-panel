@@ -1,6 +1,6 @@
 import { formatBezierInput } from "../lib/cubic-bezier";
 import { formatSpring, readSprings } from "../lib/spring";
-import type { PanelIconName } from "../panel-icon";
+import type { PanelIconName } from "../lib/panel-icon-names";
 import { copyKey, PANEL_COPY, tx, type PanelLocale } from "./locale";
 import {
   AXIS_VIEW_ID,

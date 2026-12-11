@@ -11,87 +11,16 @@
 }
 
 [data-settings-panel],
-[data-panel-theme] {
-  --sp-glass: rgba(12, 12, 12, 0.72);
-  --sp-field: #161616;
-  --sp-muted: #b8b8b8;
-  --sp-label: #8c8c8c;
-  --sp-label-hover: #b8b8b8;
-  --sp-fg: #ffffff;
-  --sp-fg-dim: #616161;
-  --sp-line: #303030;
-  --sp-line-mid: #3d3d3d;
-  --sp-line-hover: #616161;
-  --sp-line-strong: #616161;
-  --sp-line-focus: #8c8c8c;
-  --sp-section-line: #616161;
-  --sp-fill: #303030;
-  --sp-fill-hover: #242424;
-  --sp-row-hover: rgba(255, 255, 255, 0.08);
-  --sp-fill-strong: #3d3d3d;
-  --sp-dock-fill: #303030;
-  --sp-dock-fill-hover: #3d3d3d;
-  --sp-tick: #616161;
-  --sp-knob: #ffffff;
-  --sp-knob-off: #b8b8b8;
-  --sp-plot-bg: #242424;
-  --sp-plot-grid: #303030;
-  --sp-plot-diag: #3d3d3d;
-  --sp-plot-ghost: #3d3d3d;
-  --sp-plot-help: #3d3d3d;
-  --sp-plot-play: #616161;
-  --sp-plot-band: #303030;
-  --sp-plot-strong: #ffffff;
-  --sp-plot-handle: #161616;
-  --sp-tooltip: #242424;
-}
-
-[data-settings-panel][data-panel-theme="light"],
-[data-panel-theme="light"] {
-  --sp-glass: rgba(248, 248, 248, 0.86);
-  --sp-field: #ffffff;
-  --sp-muted: #5a5a5a;
-  --sp-label: #5a5a5a;
-  --sp-label-hover: #1a1a1a;
-  --sp-fg: #1a1a1a;
-  --sp-fg-dim: #a9a9a9;
-  --sp-line: #dadada;
-  --sp-line-mid: #cbcbcb;
-  --sp-line-hover: #a9a9a9;
-  --sp-line-strong: #8a8a8a;
-  --sp-line-focus: #8a8a8a;
-  --sp-section-line: #a9a9a9;
-  --sp-fill: #dadada;
-  --sp-fill-hover: #e9e9e9;
-  --sp-row-hover: rgba(0, 0, 0, 0.06);
-  --sp-fill-strong: #cbcbcb;
-  --sp-dock-fill: #a9a9a9;
-  --sp-dock-fill-hover: #8a8a8a;
-  --sp-tick: #a9a9a9;
-  --sp-knob: #1a1a1a;
-  --sp-knob-off: #8a8a8a;
-  --sp-plot-bg: #e9e9e9;
-  --sp-plot-grid: #dadada;
-  --sp-plot-diag: #cbcbcb;
-  --sp-plot-ghost: #cbcbcb;
-  --sp-plot-help: #cbcbcb;
-  --sp-plot-play: #a9a9a9;
-  --sp-plot-band: #e9e9e9;
-  --sp-plot-strong: #1a1a1a;
-  --sp-plot-handle: #ffffff;
-  --sp-tooltip: #e9e9e9;
-}
-
-[data-settings-panel],
 [data-panel-theme],
 [data-new-ui] {
+  --color-black: var(--sp-ink);
+  --color-white: var(--sp-paper);
+  --sp-row-hover: color-mix(in srgb, var(--color-black) 8%, transparent);
   --sp-font-sans: var(--sp-font-areal);
   --sp-font-mono: var(--sp-font-areal-mono);
   --font-sans: var(--sp-font-sans);
   --font-mono: var(--sp-font-mono);
   font-family: var(--sp-font-areal);
-  /* Dock stays in the scene tree (windows portal to body). Scene wrappers
-     leak weight / stretch / caps into search and labels — reset here. */
   font-weight: 400;
   font-style: normal;
   font-stretch: 100%;
@@ -100,27 +29,29 @@
   font-variant: normal;
   font-feature-settings: normal;
   font-variation-settings: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-/*
- * Some apps bake another family into `.font-sans` / `.font-mono`.
- * These rules sit outside Tailwind layers and keep the panel on Areal.
- */
+[data-settings-panel][data-panel-theme="dark"],
+[data-panel-theme="dark"],
+[data-new-ui][data-panel-theme="dark"] {
+  --color-black: var(--sp-paper);
+  --color-white: var(--sp-ink);
+}
+
 [data-settings-panel].font-sans,
 [data-settings-panel] .font-sans,
 [data-panel-theme].font-sans,
-[data-panel-theme] .font-sans,
-[data-panel-font].font-sans,
-[data-panel-font] .font-sans {
+[data-panel-theme] .font-sans {
   font-family: var(--sp-font-sans);
 }
 
 [data-settings-panel].font-mono,
 [data-settings-panel] .font-mono,
 [data-panel-theme].font-mono,
-[data-panel-theme] .font-mono,
-[data-panel-font].font-mono,
-[data-panel-font] .font-mono {
+[data-panel-theme] .font-mono {
   font-family: var(--sp-font-mono);
 }
 
@@ -129,27 +60,28 @@
   cursor: pointer;
 }
 
-/* Scene buttons in `dockExtra` bring their own glass; inside the Dock Bar they read like bar buttons. */
-[data-panel-style="new"] [data-dock-extra] > button {
-  width: 28px !important;
-  height: 28px !important;
-  color: var(--color-black) !important;
-  background: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
+[data-settings-panel] button:disabled,
+[data-panel-theme] button:disabled {
+  cursor: default;
 }
 
-[data-panel-style="new"] [data-dock-extra] > button[aria-pressed="true"],
-[data-panel-style="new"] [data-dock-extra] > button[aria-expanded="true"] {
-  background: var(--color-black) !important;
-  color: var(--color-white) !important;
+[data-new-ui] button:not(:disabled):not([data-no-press]) {
+  transition-property: transform, color, background-color, border-color, box-shadow, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-[data-panel-style="new"],
-[data-new-ui] {
-  --color-black: var(--sp-ink);
-  --color-white: var(--sp-paper);
+[data-new-ui] button:not(:disabled):not([data-no-press]):active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-new-ui] button:not(:disabled):not([data-no-press]) {
+    transition: none;
+  }
+  [data-new-ui] button:not(:disabled):not([data-no-press]):active {
+    transform: none;
+  }
 }
 
 [data-photo-edge] {
@@ -158,47 +90,6 @@
 
 [data-photo-edge="on-ink"] {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-white) 10%, transparent);
-}
-
-[data-dock-extra] button {
-  border-color: transparent !important;
-  border-radius: 4px !important;
-  background: transparent !important;
-  backdrop-filter: none !important;
-}
-
-[data-dock-extra] > button:hover {
-  background: var(--sp-fill-hover) !important;
-}
-
-[data-dock-extra] > button[aria-pressed="true"],
-[data-dock-extra] > button[aria-expanded="true"] {
-  background: var(--sp-dock-fill) !important;
-  color: var(--sp-fg) !important;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  [data-dock-extra] > button[aria-pressed="true"]:hover,
-  [data-dock-extra] > button[aria-expanded="true"]:hover {
-    background: var(--sp-dock-fill-hover) !important;
-  }
-
-  [data-panel-style="new"] [data-dock-extra] > button:hover {
-    background: transparent !important;
-    box-shadow: inset 0 0 0 1px #000 !important;
-  }
-
-  [data-panel-style="new"] [data-dock-extra] > button[aria-pressed="true"]:hover,
-  [data-panel-style="new"] [data-dock-extra] > button[aria-expanded="true"]:hover {
-    background: #000 !important;
-    color: #fff !important;
-    box-shadow: none !important;
-  }
-}
-
-[data-settings-panel] button:disabled,
-[data-panel-theme] button:disabled {
-  cursor: default;
 }
 
 [data-settings-panel] button[data-panel-resize="x"] {
@@ -247,12 +138,6 @@ html[data-phase-drag="ew"] * {
   cursor: ew-resize !important;
 }
 
-html[data-number-scrub],
-html[data-number-scrub] * {
-  cursor: ew-resize !important;
-  user-select: none !important;
-}
-
 html[data-phase-drag="grab"],
 html[data-phase-drag="grab"] * {
   cursor: grabbing !important;
@@ -261,6 +146,7 @@ html[data-phase-drag="grab"] * {
 
 [data-tl-lift] {
   background: var(--sp-row-hover);
+  border-radius: 8px;
 }
 [data-tl-lift] > * {
   visibility: hidden;
@@ -272,42 +158,4 @@ html[data-phase-drag="grab"] * {
 
 [data-row-lift] > div > :first-child {
   border-radius: 8px;
-}
-
-html[data-panel-reorder],
-html[data-panel-reorder] * {
-  cursor: grabbing !important;
-  user-select: none !important;
-}
-
-html[data-panel-moving],
-html[data-panel-moving] * {
-  cursor: grabbing !important;
-  user-select: none !important;
-}
-
-html[data-panel-reorder] [data-settings-panel-window] * {
-  pointer-events: none !important;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  [data-panel-view-body] {
-    opacity: 1;
-    transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
-    @starting-style {
-      opacity: 0;
-    }
-  }
-
-  /* Press on the new UI. `scale` composes with a child's transform. */
-  [data-new-ui] button:not([data-no-press]) {
-    user-select: none;
-    transition-property: scale, color, background-color, border-color, box-shadow, opacity, transform;
-    transition-duration: 160ms;
-    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
-  }
-
-  [data-new-ui] button:not([data-no-press]):active {
-    scale: 0.97;
-  }
 }

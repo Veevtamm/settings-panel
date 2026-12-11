@@ -20,7 +20,7 @@ Scene settings panel for Next.js. The **sliders** button in the Dock Bar opens s
 - Presets, per-row reset, and copy-as-defaults
 - Lucide icons from Tools **Panel / Icon** (16×16 in a 20×20 slot)
 - Per-scene `localStorage`
-- Admin template (`@veevtamm/settings-panel/admin`): code or password sign-in (`signInKind`), project list, public page sections with panel rows (`pages`), project editor, draft discard (`discardAdminDraft`), and async publish/save callbacks. The editor’s pencil joins the dock only while that window is open: the other buttons ease apart, and the pencil closes it. Dock **Просмотр** / Preview sits on the right, behind its own divider. The eye is open while the page behind shows the draft, and closed on the published site; hover swaps the glyph. The label follows the panel language. The app keeps the catalog and checks the secret
+- Admin template (`@veevtamm/settings-panel/admin`): code or password sign-in (`signInKind`), project list, public page sections with panel rows (`pages`), project editor, draft discard (`discardAdminDraft`), and async publish/save callbacks. The editor’s pencil joins the dock only while that window is open: the other buttons ease apart, and the pencil closes it. Dock **Предпросмотр** / Preview sits on the right, behind its own divider. The eye is open while the page behind shows the draft, and closed on the published site; hover swaps the glyph. The label follows the panel language. The app keeps the catalog and checks the secret
 
 ## Installation
 

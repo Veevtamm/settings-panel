@@ -1,6 +1,21 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v0.5.6"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v1.0.0"`. Without `#tag` npm takes `main`.
+
+## 1.0.0
+
+### Changed
+
+- **Universal Svelte 5 rewrite (React-free):** rewrote `SettingsPanel`, `SettingsTimeline`, `AdminShell`, and the entire kit (`src/svelte/kit/*`) using Svelte 5 runes (`$state`, `$derived`, `$effect`, `$props`, snippets, `{@attach}`). Pure framework-agnostic core lives in `src/core/*` and `src/lib/*` (zero UI framework imports, enforced by `test/core-purity.test.ts`).
+- **Imperative mounts:** added `mountSettingsPanel` and `mountAdminShell` with `.update()` and `.destroy()` for non-Svelte hosts.
+- **Unified `/kit` playground:** single Vite 8 + Svelte 5 stand (`playground/svelte-kit/KitApp.svelte`) covering Foundation, all Atoms, Organisms, Live Scene, and in-memory Admin (`AdminDemo.svelte`).
+- **Unified theme inversion:** light ↔ dark swaps `--color-black` ↔ `--color-white` across all windows, dock, timeline, and `/kit`.
+- **Window sizing & layout:** windows hug their content height (`height: fit-content`, bottom edge sets `max-height`), resize from bottom corners up to 2× min width (3× for project editor: `300–900px`), and clamp inside viewport/container bounds (`DOCK_INSET = 12`). Window and section headers share a uniform `8px` horizontal inset; section reset dot matches row reset dot (`4px`, `scale-150` hover).
+- **Dock & controls polish:** smooth 200ms ease-out expand/collapse for scene action cluster and dock search input; compact `72×24` inline `AnchorPick` (`mode="1x3"`); square `24×24` hotkey caps (`⌘` `\`, `⌘` `M`); progressive edge fade on calendar year scroller (`DateField` / `MonthField`); pinned window footers; in-window delete confirmation overlay; Russian admin preview label updated to «Предпросмотр».
+
+### Removed
+
+- Removed all React components, hooks, dependencies (`react`, `react-dom`, `lucide-react`), and `⌘Z` undo history.
 
 ## 0.5.6
 

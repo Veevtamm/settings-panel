@@ -1,4 +1,4 @@
-import type { PanelFont } from "../lib/panel-theme";
+import type { PanelFont } from "../lib/panel-theme-core";
 
 export type PanelLocale = "ru" | "en";
 

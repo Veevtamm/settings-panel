@@ -30,15 +30,16 @@
 
 | Слой | Решение |
 |------|---------|
-| Kind | React 19 library (client components), TypeScript 7 |
-| Styling | Tailwind CSS 4 utility classes + `--sp-*` tokens in `src/styles.css` |
-| Fonts | ABC Areal Variable for text, ABC Areal Mono for digits and code. Files: `playground/fonts`. `--sp-font-sans` / `--sp-font-mono` point at them. No font row. A consumer that bakes another family into Tailwind `.font-sans` still gets Areal inside the panel |
-| Package | `@veevtamm/settings-panel`, source exports (no `dist` build) |
+| Kind | Universal Svelte 5 (runes) + TypeScript 6 library (`SettingsPanel`, `SettingsTimeline`, `kit`, `core`, `mountSettingsPanel`) |
+| Styling | Tailwind CSS 4 utility classes + 4 color roles (`--sp-ink`, `--sp-paper`, `--sp-danger`, `--sp-stage`) in `src/styles.css` |
+| Theme | Unified `light ↔ dark` inversion (`--color-black` ↔ `--color-white`) across all windows, dock, timeline, and `/kit` |
+| Fonts | ABC Areal Variable for text, ABC Areal Mono for digits and code. Files: `playground/fonts`. `--sp-font-sans` / `--sp-font-mono` point at them |
+| Package | `@veevtamm/settings-panel` v1.0.0, source exports (no `dist` build); React-free |
 | Manager | npm |
-| Checks | `npm run check` = `tsc` + Vitest 4 (`test/*.test.ts`); GitHub Action `.github/workflows/check.yml` |
-| Playground | `playground/` — Vite 8 + `@vitejs/plugin-react` + `@tailwindcss/vite`, `npm run playground` (devDependencies only, не в `files`) |
+| Checks | `npm run check` = `tsc --noEmit` + `svelte-check` + Vitest 4 (`test/*.test.ts`); GitHub Action `.github/workflows/check.yml` |
+| Kit stand | `playground/` — Vite 8 + `@sveltejs/vite-plugin-svelte` + `@tailwindcss/vite`, unified `/kit` with «Сцена» tab (`npm run playground`) |
 
-**Constraint:** new npm packages → update this Stack section. `"use client"` stays on UI modules. Pure modules (`lib/param-store`, `lib/spring`, `lib/settings-transfer`, `settings-panel/params`, `settings-panel/types`) — без `"use client"`, их можно звать из серверного кода.
+**Constraint:** new npm packages → update this Stack section. Svelte 5 runes only (`$state`, `$derived`, `$effect`, `$props`). Pure core modules (`src/core/*`, `src/lib/*`) have zero UI framework imports (enforced by `test/core-purity.test.ts`). No React, no `⌘Z` undo history.
 
 ## Infrastructure
 
@@ -67,7 +68,7 @@
 - Storage keys stay per-scene in the app: `<project>-<scene>-settings`.
 - Указка (`places` / `where` / `?place=`) удалена 28.09: в схемах `where` не писать, не возвращать без запроса.
 - `PANEL_THEME_EVENT` is still `"experimental:panel-theme"` so existing localStorage listeners keep working.
-- **Modules.** `settings-panel/shell.tsx` — тонкая оболочка над `new-scene.tsx` (окно сцены на ките). `dock.tsx` остаётся у `SettingsTimeline`. `change-model.ts` — чистая модель изменений (счётчик, Copy hand-off, Reset), панель её сейчас не вызывает. `use-history.ts` — undo, хук экспортируется, сцена его не монтирует. Старые `sections.tsx`, `section-rows.tsx`, `chrome-window.tsx`, `use-panel-window.ts`, `use-snapshots.ts`, `use-transfer.ts`, `transfer-menu.tsx`, `spring-editor.tsx` сняты: их никто не импортировал. Чистые: `lib/settings-transfer.ts`, `lib/spring.ts`, `lib/param-store.ts`. Новую логику — в модуль по смыслу, не обратно в `shell.tsx`. Новый кит: `kit-chrome.tsx` — док, окна, ряды и меню; админка импортирует его. `kit-ui.tsx` — палитра, движение и ось поверх этого. `row-order-drag.tsx` — один жест перестановки списка.
+- **Modules.** Чистое ядро без UI-фреймворков — `src/core/` и `src/lib/` (контроль чистоты: `test/core-purity.test.ts`). Кит на Svelte 5 — `src/svelte/kit/` (`ScreenDock`, `FloatWindow`, `Section`, `Row`, `Sortable`, `Segment`, `Track`, `ValueField`, `NumberStepper`, `ColorPicker`, `MotionWindow`, `AxisEditor`, `DateField`, `MonthField`, `RadioGroup`, `CheckboxList`, `Combobox`, `CodeField` и др.). Панель и таймлайн — `src/svelte/panel/` (`SettingsPanel`, `SettingsTimeline`, `mountSettingsPanel`). Админка — `src/svelte/admin/` (`AdminShell`, `mountAdminShell`). Новую логику — в модуль по смыслу.
 - Кадры `/kit` и плейграунд — `agent/playground.md`.
 
 ## Guide
