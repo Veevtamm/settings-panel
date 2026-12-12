@@ -40,7 +40,7 @@
   onkeydown={handleKeyDown}
   class="flex w-full flex-col gap-1 rounded-lg bg-black p-1 inset-ring inset-ring-white"
 >
-  <span id={labelId} class="flex h-6 items-center px-1 text-[14px] leading-4 text-white/50">
+  <span id={labelId} class="flex h-6 items-center text-[14px] leading-4 text-white/50">
     {label}
   </span>
   {#each options as option (option.id)}
@@ -51,7 +51,7 @@
       aria-checked={on}
       tabindex={on ? 0 : -1}
       onclick={() => onChange?.(option.id)}
-      class="group/choice flex h-5 items-center gap-1.5 px-1 text-left text-[14px] leading-4 text-white"
+      class="group/choice flex h-5 items-center gap-1.5 text-left text-[14px] leading-4 text-white"
     >
       <svg viewBox="0 0 12 12" class="size-5 shrink-0 text-white" aria-hidden="true">
         <circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" />

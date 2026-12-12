@@ -35,7 +35,7 @@
 
 <svg
   aria-hidden="true"
-  class={cn("size-5 shrink-0", className)}
+  class={cn("size-4 shrink-0", className)}
   fill="none"
   viewBox="0 0 20 20"
   xmlns="http://www.w3.org/2000/svg"

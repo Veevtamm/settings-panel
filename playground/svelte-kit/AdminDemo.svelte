@@ -22,9 +22,10 @@
     type AdminCatalog,
     type AdminPreview,
     type AdminProject,
+    type AdminProjectFields,
     type AdminSignInKind,
   } from "../../src/svelte/admin";
-  import { Row, Segment, TextField } from "../../src/svelte/kit";
+  import { PanelIcon, Row, Section, Segment, TextField } from "../../src/svelte/kit";
 
   interface Props {
     theme: PanelTheme;
@@ -120,6 +121,13 @@
     return locale === "en" ? en : ru;
   }
 
+  function withCity(project: AdminProject, city: string): AdminProject {
+    const fields = { ...project.fields };
+    if (city) fields.city = city;
+    else delete fields.city;
+    return { ...project, fields: Object.keys(fields).length ? fields : undefined };
+  }
+
   function addProject() {
     const taken = book.drafts.flatMap((project) => [project.id, project.slug]);
     const id = uniqueAdminSlug(adminSlug("Новый проект"), taken);
@@ -140,6 +148,23 @@
     preview = "draft";
   }
 </script>
+
+{#snippet projectFields({ project, saved, onChange, info, people, photos }: AdminProjectFields)}
+  {@render info()}
+  <Section title={t("Место съёмки", "Location")} icon="image" {locale}>
+    <TextField
+      label={t("Город", "City")}
+      value={String(project.fields?.city ?? "")}
+      changed={(project.fields?.city ?? "") !== (saved?.fields?.city ?? "")}
+      onReset={() => onChange(withCity(project, String(saved?.fields?.city ?? "")))}
+      onChange={(city) => onChange(withCity(project, city))}
+      rows={1}
+      {locale}
+    />
+  </Section>
+  {@render people()}
+  {@render photos()}
+{/snippet}
 
 {#snippet pageSectionContent()}
   <TextField
@@ -180,12 +205,16 @@
 {/snippet}
 
 <div class="flex flex-col gap-2">
-  <div class="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5">
-    <p class="text-[11px] leading-3 text-black/50">
-      Живой стенд <code>&lt;AdminShell&gt;</code> в памяти: вход кодом <code>{CODE}</code> (или паролем),
-      списки проектов и главной, редактор с фото и участниками.
-    </p>
-    <div class="flex items-center gap-2">
+  <header class="flex flex-wrap items-center justify-between gap-2">
+    <h3 class="flex items-center gap-1.5 text-[15px] leading-5">
+      <PanelIcon name="pages" /> Управление сайтом
+    </h3>
+    <div class="flex flex-wrap items-center gap-3">
+      {#if !signedIn}
+        <span class="text-[12px] text-black/65">
+          {signInKind === "code" ? "Код" : "Пароль"} <code class="ml-1 text-[14px] text-black">{CODE}</code>
+        </span>
+      {/if}
       <div class="rounded-lg bg-black p-1">
         <Segment
           value={signInKind}
@@ -199,12 +228,12 @@
         />
       </div>
     </div>
-  </div>
+  </header>
 
   <div
-    class="relative isolate min-h-[760px] w-full overflow-hidden rounded-2xl bg-[var(--sp-stage)] text-[color:var(--sp-on-stage)]"
+    class="relative isolate min-h-[clamp(560px,calc(100dvh-240px),900px)] w-full overflow-hidden rounded-lg bg-[var(--sp-stage)] text-[color:var(--sp-on-stage)]"
   >
-    <div class="flex min-h-[760px] flex-col items-start gap-4 px-10 pt-24 pb-16">
+    <div class="flex flex-col items-start gap-4 px-4 sm:px-10 pt-24 pb-16">
       {#if face}
         <p class="text-[14px] leading-4 opacity-60">
           {preview === "site" ? t("На сайте", "On site") : t("Черновик", "Draft")}
@@ -212,6 +241,9 @@
         <h3 class="max-w-3xl text-[48px] leading-none">
           {face.name.trim() || t("Новый проект", "New project")}
         </h3>
+        {#if face.fields?.city}
+          <p class="text-[14px] leading-4">{face.fields.city}</p>
+        {/if}
         {#if liveYear}
           <p class="text-[14px] leading-4 opacity-60">{face.year}</p>
         {/if}
@@ -236,15 +268,11 @@
         <p class="text-[18px] leading-6 opacity-60">
           {homeFaces.map((project) => project.name).join("  ·  ") || t("Пусто", "Empty")}
         </p>
-        {#if !signedIn}
-          <p class="text-[14px] leading-4 opacity-60">
-            {t("Код входа", "Sign-in code")} {CODE}
-          </p>
-        {/if}
       {/if}
     </div>
 
     <AdminShell
+      {projectFields}
       {signedIn}
       {signInKind}
       {theme}
@@ -342,4 +370,5 @@
       }}
     />
   </div>
+  <p class="text-[12px] leading-4 text-black/65">Демо работает в памяти. При перезагрузке страницы изменения сбросятся.</p>
 </div>

@@ -1,6 +1,23 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v1.2.0"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v1.3.0"`. Without `#tag` npm takes `main`.
+
+## 1.3.0
+
+### Added
+
+- `AdminShell` and `AdminEditor` accept a `projectFields` snippet for combining built-in rows and custom fields. The catalog preserves optional `project.fields` across drafts, saves and publication.
+
+### Changed
+
+- The kit uses a compact header, responsive example columns and full-width previews for the timeline, scene and admin.
+- Panel icons default to 16 px. Use `class="size-5"` for a 20 px glyph. Header buttons keep their hit areas and show a subtle hover background.
+- Scrub and range tracks expand and collapse smoothly. Windows, dropdowns, combobox results and admin actions respect reduced motion.
+
+### Fixed
+
+- Radio and checkbox groups align with adjacent rows. The six code inputs share the full available width.
+- Expanding an example in the kit keeps it in its column.
 
 ## 1.2.0
 

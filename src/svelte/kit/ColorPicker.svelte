@@ -358,7 +358,7 @@
               : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"
           }`}
         >
-          <PanelIcon name="pipette" class="size-5" />
+          <PanelIcon name="pipette" />
         </button>
       {/if}
     </span>

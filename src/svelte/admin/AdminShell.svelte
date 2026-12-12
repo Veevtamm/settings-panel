@@ -47,6 +47,7 @@
     hidden,
     removed,
     pages = [],
+    projectFields,
     pagesDirty = false,
     onTheme,
     onLocale,
@@ -334,18 +335,18 @@
     {#if active}
       <PanelIcon
         name={icon}
-        class={`size-5 ${swapClass} fine-hover:group-hover/dock:opacity-0 ${
+        class={`${swapClass} fine-hover:group-hover/dock:opacity-0 ${
           reduce ? "" : "fine-hover:group-hover/dock:scale-90"
         }`}
       />
       <PanelIcon
         name="x"
-        class={`absolute size-5 opacity-0 ${swapClass} fine-hover:group-hover/dock:opacity-100 ${
+        class={`absolute opacity-0 ${swapClass} fine-hover:group-hover/dock:opacity-100 ${
           reduce ? "" : "scale-90 fine-hover:group-hover/dock:scale-100"
         }`}
       />
     {:else}
-      <PanelIcon name={icon} class="size-5" />
+      <PanelIcon name={icon} />
     {/if}
   </button>
 {/snippet}
@@ -403,7 +404,7 @@
         </span>
         <PanelIcon
           name="x"
-          class={`absolute size-5 opacity-0 ${swapClass} fine-hover:group-hover/dock:opacity-100 ${
+          class={`absolute opacity-0 ${swapClass} fine-hover:group-hover/dock:opacity-100 ${
             reduce ? "" : "scale-90 fine-hover:group-hover/dock:scale-100"
           }`}
         />
@@ -422,16 +423,16 @@
           : "text-black fine-hover:hover:inset-ring fine-hover:hover:inset-ring-black"
       }`}
     >
-      <span class="relative size-5 shrink-0">
+      <span class="relative size-4 shrink-0">
         <PanelIcon
           name={preview === "draft" ? "eye" : "eye-off"}
-          class={`absolute inset-0 size-5 ${swapClass} fine-hover:group-hover/dock:opacity-0 ${
+          class={`absolute inset-0 ${swapClass} fine-hover:group-hover/dock:opacity-0 ${
             reduce ? "" : "fine-hover:group-hover/dock:scale-90"
           }`}
         />
         <PanelIcon
           name={preview === "draft" ? "eye-off" : "eye"}
-          class={`absolute inset-0 size-5 opacity-0 ${swapClass} fine-hover:group-hover/dock:opacity-100 ${
+          class={`absolute inset-0 opacity-0 ${swapClass} fine-hover:group-hover/dock:opacity-100 ${
             reduce ? "" : "scale-90 fine-hover:group-hover/dock:scale-100"
           }`}
         />
@@ -458,6 +459,7 @@
       open={listOpen}
       title={t("Проекты", "Projects")}
       icon="folder"
+      footerVisible={catalogDirty}
       width={300}
       minWidth={300}
       maxHeight={maxWindowHeight}
@@ -472,21 +474,19 @@
           type="button"
           aria-label={t("Добавить проект", "Add project")}
           onclick={onAdd}
-          class="flex size-5 shrink-0 items-center justify-center rounded text-black"
+          class="flex size-5 shrink-0 items-center justify-center rounded text-black sp-header-button"
         >
-          <PanelIcon name="plus" class="size-5" />
+          <PanelIcon name="plus" />
         </button>
       {/snippet}
 
       {#snippet footer()}
-        {#if catalogDirty}
-          <AdminPublishBar
-            {busy}
-            {locale}
-            onReset={onResetCatalog}
-            onPublish={() => void runBusy(onPublishOrder)}
-          />
-        {/if}
+        <AdminPublishBar
+          {busy}
+          {locale}
+          onReset={onResetCatalog}
+          onPublish={() => void runBusy(onPublishOrder)}
+        />
       {/snippet}
 
       <div class="flex flex-col gap-1.5">
@@ -510,6 +510,7 @@
         open={true}
         title={t("Редактор проекта", "Project editor")}
         icon="square-pen"
+        footerVisible={projectDirty}
         width={editorWidth}
         height={editorHeight}
         minWidth={300}
@@ -538,7 +539,7 @@
               const box = menuButtonEl?.getBoundingClientRect();
               if (box && project) openMenu(project.id, box, "button");
             }}
-            class="flex size-5 shrink-0 items-center justify-center rounded text-black"
+            class="flex size-5 shrink-0 items-center justify-center rounded text-black sp-header-button"
           >
             <PanelIcon name="ellipsis" />
           </button>
@@ -557,27 +558,26 @@
         {/snippet}
 
         {#snippet footer()}
-          {#if projectDirty && project}
-            <AdminPublishBar
-              busy={busy || projectLinkTaken || project.slug === ""}
-              {locale}
-              onReset={() => saved && onProject(saved)}
-              onSave={() => {
-                if (projectLinkTaken || project.slug === "") return;
-                void runBusy(() => onSaveProject(project));
-              }}
-              onPublish={() => {
-                if (projectLinkTaken || project.slug === "") return;
-                onPreview("site");
-                void runBusy(() =>
-                  onPublishProject({ ...project, published: true, status: undefined }),
-                );
-              }}
-            />
-          {/if}
+          <AdminPublishBar
+            busy={busy || projectLinkTaken || project.slug === ""}
+            {locale}
+            onReset={() => saved && onProject(saved)}
+            onSave={() => {
+              if (projectLinkTaken || project.slug === "") return;
+              void runBusy(() => onSaveProject(project));
+            }}
+            onPublish={() => {
+              if (projectLinkTaken || project.slug === "") return;
+              onPreview("site");
+              void runBusy(() =>
+                onPublishProject({ ...project, published: true, status: undefined }),
+              );
+            }}
+          />
         {/snippet}
 
         <AdminEditor
+          {projectFields}
           {project}
           {saved}
           {taken}
@@ -595,6 +595,7 @@
       open={pagesOpen}
       title={t("Страницы", "Pages")}
       icon="pages"
+      footerVisible={homeDirty || pagesDirty}
       width={308}
       minWidth={308}
       maxHeight={maxWindowHeight}
@@ -605,21 +606,19 @@
       {locale}
     >
       {#snippet footer()}
-        {#if homeDirty || pagesDirty}
-          <AdminPublishBar
-            {busy}
-            {locale}
-            onReset={() => {
-              if (homeDirty) onResetHome();
-              if (pagesDirty) onResetPages?.();
-            }}
-            onPublish={() =>
-              void runBusy(async () => {
-                if (homeDirty) await onPublishOrder();
-                if (pagesDirty) await onPublishPages?.();
-              })}
-          />
-        {/if}
+        <AdminPublishBar
+          {busy}
+          {locale}
+          onReset={() => {
+            if (homeDirty) onResetHome();
+            if (pagesDirty) onResetPages?.();
+          }}
+          onPublish={() =>
+            void runBusy(async () => {
+              if (homeDirty) await onPublishOrder();
+              if (pagesDirty) await onPublishPages?.();
+            })}
+        />
       {/snippet}
 
       <div class="flex flex-col gap-2">

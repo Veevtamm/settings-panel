@@ -849,7 +849,7 @@
               </span>
               <span class="flex min-w-0 items-center gap-1">
                 <span class="truncate">{currentTargetLabel}</span>
-                <PanelIcon name="chevrons-up-down" class="size-5 shrink-0" />
+                <PanelIcon name="chevrons-up-down" />
               </span>
             </button>
             <FloatingMenu
@@ -898,7 +898,7 @@
             onclick={() => (playerState.playing ? controller.pause() : controller.play(1))}
             class="flex size-8 items-center justify-center rounded-lg border border-black text-black transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:hover:bg-black fine-hover:hover:text-white"
           >
-            <PanelIcon name={playerState.playing ? "pause" : "play"} class="size-5" />
+            <PanelIcon name={playerState.playing ? "pause" : "play"} />
           </button>
 
           <button
@@ -910,7 +910,7 @@
             }}
             class="flex size-8 items-center justify-center rounded-lg border border-black text-black transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:hover:bg-black fine-hover:hover:text-white"
           >
-            <PanelIcon name="replay" class="size-5" />
+            <PanelIcon name="replay" />
           </button>
 
           <span class="inline-flex font-mono">
@@ -936,7 +936,7 @@
                 : "text-black fine-hover:hover:bg-black fine-hover:hover:text-white"
             }`}
           >
-            <PanelIcon name="repeat" class="size-5" />
+            <PanelIcon name="repeat" />
           </button>
 
           <button
@@ -952,7 +952,7 @@
                 : "text-black fine-hover:hover:bg-black fine-hover:hover:text-white"
             }`}
           >
-            <PanelIcon name={lanes ? "rows-3" : "clips"} class="size-5" />
+            <PanelIcon name={lanes ? "rows-3" : "clips"} />
           </button>
         </div>
       </div>

@@ -130,10 +130,10 @@
                 </span>
               {:else if item.icon}
                 <span class="flex size-5 shrink-0 items-center justify-center">
-                  <PanelIcon name={item.icon} class="size-5" tone={item.tone} />
+                  <PanelIcon name={item.icon} tone={item.tone} />
                 </span>
               {:else}
-                <PanelIcon name="check" class={`size-5 ${active ? "" : "opacity-0"}`} />
+                <PanelIcon name="check" class={active ? "" : "opacity-0"} />
               {/if}
 
               <span
@@ -143,7 +143,7 @@
               </span>
 
               {#if mark || item.icon}
-                <PanelIcon name="check" class={`size-5 ${active ? "" : "opacity-0"}`} />
+                <PanelIcon name="check" class={active ? "" : "opacity-0"} />
               {/if}
             </button>
 
@@ -208,7 +208,7 @@
       }}
       class={`${rowCount > 0 ? "mt-1" : ""} flex h-6 items-center gap-1 rounded px-0.5 ${menuHoverClass}`}
     >
-      <PanelIcon name="plus" class="size-5" />
+      <PanelIcon name="plus" />
       {createLabel}
     </button>
   {/if}

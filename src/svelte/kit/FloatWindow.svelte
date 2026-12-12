@@ -13,6 +13,7 @@
     type PanelIconName,
     type PanelTheme,
   } from "../../core";
+  import { reveal, windowFade } from "./transitions";
   import PanelIcon from "./PanelIcon.svelte";
 
   const MIN_WIDTH_DEFAULT = 296;
@@ -40,6 +41,7 @@
     class?: string;
     headerExtra?: Snippet;
     footer?: Snippet;
+    footerVisible?: boolean;
     overlay?: Snippet;
     children?: Snippet;
   }
@@ -67,6 +69,7 @@
     class: className = "",
     headerExtra,
     footer,
+    footerVisible = true,
     overlay,
     children,
   }: Props = $props();
@@ -431,6 +434,7 @@
 
 {#if open}
   <div
+    transition:windowFade|global
     bind:this={rootEl}
     data-chrome=""
     data-new-ui=""
@@ -456,7 +460,7 @@
       >
         <span class="flex h-5 min-w-0 flex-1 items-center gap-1">
           {#if icon}
-            <PanelIcon name={icon} class="size-5 shrink-0" />
+            <PanelIcon name={icon} />
           {/if}
           {#if title !== undefined}
             <span class="min-w-0 flex-1 truncate text-[14px] leading-4">{title}</span>
@@ -476,9 +480,9 @@
             data-panel-no-move=""
             aria-label={closeAriaLabel}
             onclick={onClose}
-            class="flex size-5 shrink-0 items-center justify-center rounded text-black"
+            class="flex size-5 shrink-0 items-center justify-center rounded text-black sp-header-button"
           >
-            <PanelIcon name="x" class="size-5" />
+            <PanelIcon name="x" />
           </button>
         {/if}
       </header>
@@ -486,7 +490,7 @@
 
     <div
       bind:this={bodyEl}
-      class={`${hasHeader ? "mt-1.5" : "pt-2"} min-h-0 min-w-0 overflow-x-clip overflow-y-auto overscroll-y-contain px-2 pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden`}
+      class={`${hasHeader ? "mt-1" : "pt-2"} min-h-0 min-w-0 overflow-x-clip overflow-y-auto overscroll-y-contain px-2 pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden`}
       style={bodyMax !== undefined ? `max-height: ${bodyMax}px` : undefined}
     >
       {#if children}
@@ -494,8 +498,8 @@
       {/if}
     </div>
 
-    {#if footer}
-      <div bind:this={footerEl} class="shrink-0 p-2 empty:hidden">
+    {#if footer && footerVisible}
+      <div transition:reveal bind:this={footerEl} class="shrink-0 p-2 empty:hidden">
         {@render footer()}
       </div>
     {/if}

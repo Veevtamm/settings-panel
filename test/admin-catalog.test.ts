@@ -39,6 +39,23 @@ function book() {
 }
 
 describe("admin catalog", () => {
+  it("keeps custom fields isolated between drafts, saved copies and publications", () => {
+    const original = { ...project("one", true), fields: { city: "Paris", index: 0, show: false } };
+    const initial = createAdminCatalog([original], ["one"]);
+    const draft = editAdminProject(initial, {
+      ...original,
+      fields: { ...original.fields, city: "Moscow" },
+    });
+    const saved = saveAdminProject(draft, "one").catalog;
+    expect(saved.stored[0].fields?.city).toBe("Moscow");
+    expect(publicAdminProject(saved, "one")?.fields?.city).toBe("Paris");
+    expect(discardAdminDraft(saved, "one").drafts[0].fields).toEqual(original.fields);
+    const live = publishAdminProject(saved, "one").catalog;
+    expect(publicAdminProject(live, "one")?.fields).toEqual({ city: "Moscow", index: 0, show: false });
+    expect(live.drafts[0].fields).not.toBe(live.stored[0].fields);
+    expect(live.published[0].fields).not.toBe(live.stored[0].fields);
+  });
+
   it("keeps a draft off the public page", () => {
     expect(publicAdminProject(book(), "draft")).toBeNull();
     expect(publicAdminProjects(book(), "home").map((item) => item.id)).toEqual(["one"]);

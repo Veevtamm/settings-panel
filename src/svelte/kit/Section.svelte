@@ -127,7 +127,7 @@
       class="group/sec flex min-w-0 flex-1 items-center gap-1 rounded text-left"
     >
       {#if icon}
-        <PanelIcon name={icon} class="size-5" />
+        <PanelIcon name={icon} />
       {/if}
       <span
         class="text-[14px] leading-4 decoration-1 underline-offset-[3px] fine-hover:group-hover/sec:underline"
@@ -136,7 +136,7 @@
       </span>
     </button>
 
-    <span class="flex items-center gap-2">
+    <span class="flex items-center gap-1">
       {#if action}
         {@render action()}
       {/if}
@@ -145,11 +145,11 @@
         aria-expanded={open}
         aria-label={chevronLabel}
         onclick={toggleOpen}
-        class="flex size-5 items-center justify-center rounded"
+        class="flex size-5 items-center justify-center rounded sp-header-button"
       >
         <PanelIcon
           name="chevron-up"
-          class={`size-5 ${reduce ? "" : "transition-transform"} ${open ? "" : "rotate-180"}`}
+          class={`${reduce ? "" : "transition-transform"} ${open ? "" : "rotate-180"}`}
           style={chevronStyle}
         />
       </button>
@@ -167,7 +167,7 @@
         style={bodyOpacityStyle}
       >
         {#if mounted}
-          <div class="pt-1.5 pl-2">
+          <div class="pt-1 pl-2">
             <div data-capsule="" class="relative flex flex-col rounded-lg bg-black">
               {#if children}
                 {@render children()}

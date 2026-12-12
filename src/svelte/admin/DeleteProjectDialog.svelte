@@ -41,7 +41,7 @@
         onclick={onCancel}
         class={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-black px-2 text-[14px] leading-4 text-black fine-hover:hover:bg-black fine-hover:hover:text-white ${HOVER}`}
       >
-        <PanelIcon name="x" class="size-5" />
+        <PanelIcon name="x" />
         {locale === "en" ? "Cancel" : "Отмена"}
       </button>
       <button
@@ -49,7 +49,7 @@
         onclick={onConfirm}
         class={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-[color:var(--sp-danger)] px-2 text-[14px] leading-4 text-[color:var(--sp-danger)] fine-hover:hover:bg-[var(--sp-danger)] fine-hover:hover:text-[color:var(--sp-on-danger)] ${HOVER}`}
       >
-        <PanelIcon name="trash-2" class="size-5" />
+        <PanelIcon name="trash-2" />
         {locale === "en" ? "Delete" : "Удалить"}
       </button>
     </div>

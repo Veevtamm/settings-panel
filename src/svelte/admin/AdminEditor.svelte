@@ -23,12 +23,14 @@
     type AdminLength,
     type AdminPhoto,
     type AdminProject,
+    type AdminProjectFields,
   } from "./types";
 
   const HOVER =
     "transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none";
 
   interface Props {
+    projectFields?: Snippet<[AdminProjectFields]>;
     project: AdminProject;
     saved: AdminProject | undefined;
     taken: readonly string[];
@@ -38,6 +40,7 @@
   }
 
   let {
+    projectFields,
     project,
     saved,
     taken,
@@ -202,7 +205,7 @@
         onclick={onToggle}
         class="group/sec flex min-w-0 flex-1 items-center gap-1 text-left"
       >
-        <PanelIcon name={icon} class="size-5 shrink-0" />
+        <PanelIcon name={icon} />
         <span class="min-w-0 flex-1 truncate text-[14px] leading-4 decoration-1 underline-offset-[3px] fine-hover:group-hover/sec:underline">
           {title}
         </span>
@@ -215,7 +218,7 @@
           {/if}
           <PanelIcon
             name="chevron-up"
-            class={`size-5 ${reduce ? "" : "transition-transform"} ${open ? "" : "rotate-180"}`}
+            class={`${reduce ? "" : "transition-transform"} ${open ? "" : "rotate-180"}`}
             style={chevronStyle}
           />
         </span>
@@ -230,7 +233,7 @@
       inert={!open}
     >
       <div class="min-h-0 overflow-hidden">
-        <div class="flex flex-col gap-1.5 pt-1.5 pl-2">
+        <div class="flex flex-col gap-1.5 pt-1 pl-2">
           {@render body()}
         </div>
       </div>
@@ -537,48 +540,62 @@
   />
 {/snippet}
 
+{#snippet info()}
+  {@render editorBlock(
+    locale === "en" ? "Info" : "Инфо",
+    "file-text",
+    infoOpen,
+    () => {
+      infoOpen = !infoOpen;
+    },
+    infoBody,
+    { note: statusNote },
+  )}
+{/snippet}
+
+{#snippet people()}
+  {@render editorBlock(
+    locale === "en" ? "People" : "Участники",
+    "user-round",
+    rolesOpen,
+    () => {
+      rolesOpen = !rolesOpen;
+    },
+    rolesBody,
+    {
+      count: project.roles.length,
+      changed: rolesChanged,
+      onReset: () => saved && onChange({ ...project, roles: saved.roles }),
+    },
+  )}
+{/snippet}
+
+{#snippet photos()}
+  {@render editorBlock(
+    locale === "en" ? "Photos" : "Загруженные фото",
+    "image",
+    photosOpen,
+    () => {
+      photosOpen = !photosOpen;
+    },
+    photosBody,
+    {
+      count: project.photos.length,
+      changed: photosChanged,
+      onReset: () => saved && onChange({ ...project, photos: saved.photos }),
+    },
+  )}
+{/snippet}
+
 <div class="relative flex flex-col gap-1.5">
   <div class={confirming ? "pointer-events-none flex flex-col gap-1.5 blur-md" : "flex flex-col gap-1.5"}>
-    {@render editorBlock(
-      locale === "en" ? "Info" : "Инфо",
-      "file-text",
-      infoOpen,
-      () => {
-        infoOpen = !infoOpen;
-      },
-      infoBody,
-      { note: statusNote },
-    )}
-
-    {@render editorBlock(
-      locale === "en" ? "People" : "Участники",
-      "user-round",
-      rolesOpen,
-      () => {
-        rolesOpen = !rolesOpen;
-      },
-      rolesBody,
-      {
-        count: project.roles.length,
-        changed: rolesChanged,
-        onReset: () => saved && onChange({ ...project, roles: saved.roles }),
-      },
-    )}
-
-    {@render editorBlock(
-      locale === "en" ? "Photos" : "Загруженные фото",
-      "image",
-      photosOpen,
-      () => {
-        photosOpen = !photosOpen;
-      },
-      photosBody,
-      {
-        count: project.photos.length,
-        changed: photosChanged,
-        onReset: () => saved && onChange({ ...project, photos: saved.photos }),
-      },
-    )}
+    {#if projectFields}
+      {@render projectFields({ project, saved, taken, locale, onChange, info, infoRow: infoRowItem, people, photos })}
+    {:else}
+      {@render info()}
+      {@render people()}
+      {@render photos()}
+    {/if}
 
     {#if failed}
       <p class="px-1 text-[14px] leading-4 text-black/50">

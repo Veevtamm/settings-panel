@@ -42,6 +42,7 @@
       mounted = true;
       return;
     }
+    if (!mounted) return;
     shown = false;
     if (reduce) {
       mounted = false;
@@ -172,6 +173,7 @@
   <div use:portal data-new-ui="" data-settings-panel="" data-panel-theme={panelTheme}>
     <div
       bind:this={menuEl}
+      inert={!open}
       data-chrome=""
       role="presentation"
       onclick={(event) => event.stopPropagation()}

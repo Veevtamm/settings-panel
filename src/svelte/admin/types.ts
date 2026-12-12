@@ -59,6 +59,19 @@ export interface AdminMenuBox {
   bottom: number;
 }
 
+/** Compose any subset of the example blocks with site-specific rows. */
+export interface AdminProjectFields {
+  project: AdminProject;
+  saved: AdminProject | undefined;
+  taken: readonly string[];
+  locale: "ru" | "en";
+  onChange: (next: AdminProject) => void;
+  info: Snippet;
+  infoRow: Snippet<["display" | "title" | "year" | "text"]>;
+  people: Snippet;
+  photos: Snippet;
+}
+
 export interface AdminShellProps {
   signedIn: boolean;
   signInKind?: AdminSignInKind;
@@ -78,6 +91,7 @@ export interface AdminShellProps {
   hidden: readonly string[];
   removed: readonly string[];
   pages?: readonly AdminPageSection[];
+  projectFields?: Snippet<[AdminProjectFields]>;
   /** Page-section copy differs from the site. The shell does not read the fields. */
   pagesDirty?: boolean;
   onTheme: (next: PanelTheme) => void;

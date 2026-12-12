@@ -16,7 +16,7 @@
   }: Props = $props();
 
   let digits = $state<string[]>(Array(CELLS).fill(""));
-  let cells: (HTMLInputElement | null)[] = Array(CELLS).fill(null);
+  const cells = $state<(HTMLInputElement | null)[]>(Array(CELLS).fill(null));
 
   function commit(next: string[]) {
     digits = next;
@@ -51,7 +51,7 @@
   }
 </script>
 
-<span class="flex w-[280px] max-w-full gap-1">
+<span class="grid w-full grid-cols-6 gap-1">
   {#each digits as digit, index (index)}
     <input
       bind:this={cells[index]}
@@ -64,7 +64,7 @@
       oninput={(event) => write(index, event.currentTarget.value)}
       onfocus={(event) => event.currentTarget.select()}
       onkeydown={(event) => handleKeyDown(index, event)}
-      class={`font-areal-mono h-8 min-w-0 flex-1 rounded-lg bg-black py-2 text-center text-[14px] leading-4 text-white outline-none ${
+      class={`font-areal-mono h-8 w-full min-w-0 rounded-lg bg-black py-2 text-center text-[14px] leading-4 text-white outline-none ${
         error
           ? "inset-ring inset-ring-[color:var(--sp-danger)] focus:inset-ring-[color:var(--sp-danger)]"
           : "focus:inset-ring focus:inset-ring-white"

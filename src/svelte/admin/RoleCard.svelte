@@ -76,7 +76,7 @@
         onclick={onRemove}
         class="flex size-6 shrink-0 items-center justify-center rounded text-white transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"
       >
-        <PanelIcon name="x" class="size-5" />
+        <PanelIcon name="x" />
       </button>
     </span>
 

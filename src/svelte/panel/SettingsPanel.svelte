@@ -65,6 +65,7 @@
   } from "../kit/MotionWindow.svelte";
   import NumberStepper from "../kit/NumberStepper.svelte";
   import PairField from "../kit/PairField.svelte";
+  import { reveal } from "../kit/transitions";
   import ScrubButton from "../kit/ScrubButton.svelte";
   import PanelIcon from "../kit/PanelIcon.svelte";
   import Row from "../kit/Row.svelte";
@@ -1227,7 +1228,7 @@
           </span>
         </span>
         {#if trackOpen}
-          <div class="pt-1 pb-1">
+          <div transition:reveal class="w-full py-1">
             <Track
               min={item.min}
               max={Math.max(item.max, value)}
@@ -1439,7 +1440,7 @@
           </span>
         </span>
         {#if trackOpen}
-          <div class="pt-1 pb-1">
+          <div transition:reveal class="w-full py-1">
             <Track
               min={item.min}
               max={item.max}
@@ -1548,26 +1549,24 @@
         >
           <span class="flex items-center gap-1">
             {shown ? onLabel : offLabel}
-            <PanelIcon name="chevrons-up-down" class="size-5" />
+            <PanelIcon name="chevrons-up-down" />
           </span>
         </Row>
       </div>
-      {#if openMenuId === menuId}
-        <FloatingMenu
-          open={true}
-          anchor={openMenuAnchorEl}
-          onClose={closeDropdownMenu}
-        >
-          <Menu
-            options={[offLabel, onLabel]}
-            value={shown ? onLabel : offLabel}
-            onChange={(next) => {
-              writeToggle(next === onLabel);
-              closeDropdownMenu();
-            }}
-          />
-        </FloatingMenu>
-      {/if}
+      <FloatingMenu
+        open={openMenuId === menuId}
+        anchor={openMenuAnchorEl}
+        onClose={closeDropdownMenu}
+      >
+        <Menu
+          options={[offLabel, onLabel]}
+          value={shown ? onLabel : offLabel}
+          onChange={(next) => {
+            writeToggle(next === onLabel);
+            closeDropdownMenu();
+          }}
+        />
+      </FloatingMenu>
     {:else}
       <Row
         label={name}
@@ -1749,29 +1748,27 @@
         >
           <span class="flex items-center gap-1">
             {current?.label ?? value}
-            <PanelIcon name="chevrons-up-down" class="size-5" />
+            <PanelIcon name="chevrons-up-down" />
           </span>
         </Row>
       </div>
-      {#if openMenuId === menuId}
-        <FloatingMenu
-          open={true}
-          anchor={openMenuAnchorEl}
-          onClose={closeDropdownMenu}
-        >
-          <Menu
-            items={opts.map((option) => ({
-              id: option.value,
-              label: option.label,
-              active: option.value === value,
-            }))}
-            onChange={(next) => {
-              patchSettings({ [key]: next } as Partial<TSettings>);
-              closeDropdownMenu();
-            }}
-          />
-        </FloatingMenu>
-      {/if}
+      <FloatingMenu
+        open={openMenuId === menuId}
+        anchor={openMenuAnchorEl}
+        onClose={closeDropdownMenu}
+      >
+        <Menu
+          items={opts.map((option) => ({
+            id: option.value,
+            label: option.label,
+            active: option.value === value,
+          }))}
+          onChange={(next) => {
+            patchSettings({ [key]: next } as Partial<TSettings>);
+            closeDropdownMenu();
+          }}
+        />
+      </FloatingMenu>
     {/if}
   {:else if row.kind === "text"}
     {@const item = row.item}
@@ -1937,11 +1934,10 @@
                 ? tt("Свернуть все", "Collapse all")
                 : tt("Развернуть все", "Expand all")}
               onclick={toggleAllSections}
-              class="flex size-5 items-center justify-center rounded text-black"
+              class="flex size-5 items-center justify-center rounded text-black sp-header-button"
             >
               <PanelIcon
                 name={canCollapseAll ? "list-chevrons-down-up" : "list-chevrons-up-down"}
-                class="size-5"
               />
             </button>
           {/if}
@@ -1955,7 +1951,7 @@
           <Sortable
             order={orderedSectionIds}
             onReorder={(next) => saveOrder("__sections__", next)}
-            class="gap-2"
+            class="gap-1.5"
           >
             {#snippet item(secId)}
               {@const entry = sectionMap[secId]}
@@ -2000,11 +1996,10 @@
                                 [String(visKey)]: !visOn,
                               } as Partial<TSettings>)
                             }
-                            class="flex size-5 items-center justify-center rounded text-black"
+                            class="flex size-5 items-center justify-center rounded text-black sp-header-button"
                           >
                             <PanelIcon
                               name={visOn ? "eye" : "eye-off"}
-                              class="size-5"
                             />
                           </button>
                         {/if}
@@ -2152,7 +2147,7 @@
                 </span>
                 <span class="flex items-center gap-1">
                   <span class="truncate">{currentMotionTargetLabel}</span>
-                  <PanelIcon name="chevrons-up-down" class="size-5" />
+                  <PanelIcon name="chevrons-up-down" />
                 </span>
               </button>
               <FloatingMenu

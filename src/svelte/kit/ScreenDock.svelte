@@ -395,11 +395,11 @@
             : "text-black fine-hover:hover:inset-ring fine-hover:hover:inset-ring-black"
       }`}
     >
-      <span class="relative size-5">
+      <span class="relative size-4">
         <PanelIcon
           {name}
           style="transform: translateZ(0)"
-          class={`absolute inset-0 size-5 ${swapClass} ${
+          class={`absolute inset-0 ${swapClass} ${
             showCloseHover
               ? `fine-hover:group-hover/dock:opacity-0 ${reduce ? "" : "fine-hover:group-hover/dock:scale-90"}`
               : ""
@@ -409,7 +409,7 @@
           <PanelIcon
             name="x"
             style="transform: translateZ(0)"
-            class={`absolute inset-0 size-5 opacity-0 ${swapClass} fine-hover:group-hover/dock:opacity-100 ${
+            class={`absolute inset-0 opacity-0 ${swapClass} fine-hover:group-hover/dock:opacity-100 ${
               reduce ? "" : "scale-90 fine-hover:group-hover/dock:scale-100"
             }`}
           />
@@ -472,7 +472,7 @@
               sceneOpen ? "bg-black text-white" : "text-black"
             }`}
           >
-            <PanelIcon name={sceneIcon} class="size-5" />
+            <PanelIcon name={sceneIcon} />
           </button>
         {/if}
 
@@ -496,7 +496,7 @@
                     changedCount > 0 ? "text-black" : "text-black/50"
                   }`}
                 >
-                  <PanelIcon name="rotate-ccw" class="size-5" />
+                  <PanelIcon name="rotate-ccw" />
                 </button>
               {/if}
               {#if onCopy}
@@ -509,7 +509,7 @@
                     changedCount > 0 ? "text-black" : "text-black/50"
                   }`}
                 >
-                  <PanelIcon name={copied ? "check" : "copy"} class="size-5" />
+                  <PanelIcon name={copied ? "check" : "copy"} />
                 </button>
               {/if}
               {#if onCopyLink}
@@ -519,7 +519,7 @@
                   onclick={onCopyLink}
                   class="flex size-7 shrink-0 items-center justify-center rounded text-black"
                 >
-                  <PanelIcon name={linkCopied ? "check" : "link"} class="size-5" />
+                  <PanelIcon name={linkCopied ? "check" : "link"} />
                 </button>
               {/if}
 
@@ -535,7 +535,7 @@
                     searchOpen ? "bg-black text-white" : "text-black"
                   }`}
                 >
-                  <PanelIcon name="search" class="size-5" />
+                  <PanelIcon name="search" />
                 </button>
                 <span
                   class={`grid shrink-0 items-center ${expandClass} ${

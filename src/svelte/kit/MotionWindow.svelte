@@ -413,7 +413,7 @@
   {#if !bare}
     <header class="flex h-5 items-center">
       <span class="flex min-w-0 items-center gap-1">
-        <PanelIcon name="spline" class="size-5" />
+        <PanelIcon name="spline" />
         <span class="text-[14px] leading-4">{t("Движение", "Motion")}</span>
       </span>
     </header>
@@ -690,7 +690,7 @@
             onclick={handleCopyCoords}
             class="flex size-6 items-center justify-center rounded text-white transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"
           >
-            <PanelIcon name={coordsCopied ? "check" : "copy"} class="size-5" />
+            <PanelIcon name={coordsCopied ? "check" : "copy"} />
           </button>
         </span>
         <span class="grid h-6 w-full grid-cols-4 gap-1 pt-1">
@@ -727,7 +727,7 @@
           <span class={rowLabelClass}>{t("Кривая", "Ease")}</span>
           <span class="flex items-center gap-1">
             {presetLabel}
-            <PanelIcon name="chevrons-up-down" class="size-5" />
+            <PanelIcon name="chevrons-up-down" />
           </span>
         </Row>
       </button>
@@ -815,7 +815,7 @@
           <span class={rowLabelClass}>{t("Пресет", "Preset")}</span>
           <span class="flex items-center gap-1">
             {springLabel}
-            <PanelIcon name="chevrons-up-down" class="size-5" />
+            <PanelIcon name="chevrons-up-down" />
           </span>
         </Row>
       </button>

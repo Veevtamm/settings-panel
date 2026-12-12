@@ -14,9 +14,9 @@
 <button
   type="button"
   aria-label={label}
-  aria-pressed={open}
+  aria-expanded={open}
   {onclick}
-  class={`flex size-6 items-center justify-center rounded transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+  class={`flex size-6 items-center justify-center rounded motion-reduce:transition-none transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
     open
       ? "bg-white text-black"
       : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"

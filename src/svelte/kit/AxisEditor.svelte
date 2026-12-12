@@ -341,7 +341,7 @@
   {#if !bare}
     <header class="flex h-5 items-center">
       <span class="flex min-w-0 items-center gap-1">
-        <PanelIcon name="waypoints" class="size-5" />
+        <PanelIcon name="waypoints" />
         <span class="text-[14px] leading-4">{t("Ось", "Axis")}</span>
       </span>
     </header>

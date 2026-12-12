@@ -20,6 +20,8 @@ export type AdminProject = {
   length: AdminLength;
   slug: string;
   text: string;
+  /** Project-specific form values, copied with each draft and publication. */
+  fields?: Record<string, string | number | boolean | null>;
   roles: AdminRole[];
   photos: AdminPhoto[];
   status?: "draft" | "hidden";
@@ -73,6 +75,7 @@ export function uniqueAdminSlug(base: string, taken: readonly string[]) {
 function cloneProject(project: AdminProject): AdminProject {
   return {
     ...project,
+    ...(project.fields && { fields: { ...project.fields } }),
     roles: project.roles.map((role) => ({ name: role.name, labels: [...role.labels] })),
     photos: project.photos.map((photo) => ({ ...photo })),
   };

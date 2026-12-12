@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { reveal } from "./transitions";
   import { menuHoverClass } from "./tokens";
 
   interface Props {
@@ -28,7 +29,7 @@
   });
 </script>
 
-<span class="flex w-full flex-col gap-1">
+<span class="flex w-full flex-col">
   <label
     class="flex h-8 items-center justify-between gap-2 rounded-lg bg-black px-1 text-[14px] leading-4 text-white"
   >
@@ -50,13 +51,15 @@
 
   {#if shown.length > 0}
     <span
+      transition:reveal
       id={listId}
       role="listbox"
-      class="flex flex-col rounded-lg bg-black p-1 inset-ring inset-ring-white"
+      class="mt-1 flex flex-col rounded-lg bg-black p-1 inset-ring inset-ring-white"
     >
       {#each shown as option (option)}
         <button
           type="button"
+          transition:reveal
           role="option"
           aria-selected={option === query}
           onclick={() => onPick?.(option)}

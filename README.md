@@ -20,7 +20,7 @@ Scene settings panel for Next.js. The **sliders** button in the Dock Bar opens s
 - Presets, per-row reset, and copy-as-defaults
 - Custom 20×20 panel icons and additional Lucide icons. Select a glyph at `/kit#icons` in the playground to see its name and compare it at 16, 20 and 40 px.
 - Per-scene `localStorage`
-- Admin template (`@veevtamm/settings-panel/admin`): code or password sign-in (`signInKind`), project list, public page sections with panel rows (`pages`), project editor, draft discard (`discardAdminDraft`), and async publish/save callbacks. The editor’s pencil joins the dock only while that window is open: the other buttons ease apart, and the pencil closes it. Dock **Предпросмотр** / Preview sits on the right, behind its own divider. The eye is open while the page behind shows the draft, and closed on the published site; hover swaps the glyph. The label follows the panel language. The app keeps the catalog and checks the secret
+- Admin template (`@veevtamm/settings-panel/admin`): code or password sign-in (`signInKind`), project list, public page sections with panel rows (`pages`), configurable project rows (`projectFields`) with site data in `project.fields`, draft discard (`discardAdminDraft`), and async publish/save callbacks. The editor’s pencil joins the dock only while that window is open: the other buttons ease apart, and the pencil closes it. Dock **Предпросмотр** / Preview sits on the right, behind its own divider. The eye is open while the page behind shows the draft, and closed on the published site; hover swaps the glyph. The label follows the panel language. The app keeps the catalog and checks the secret
 
 ## Installation
 
@@ -30,7 +30,7 @@ The package lives on GitHub, not npm.
 npm install github:Veevtamm/settings-panel
 ```
 
-To pin a version, add a tag: `github:Veevtamm/settings-panel#v1.2.0`. What changed between versions is in [`CHANGELOG.md`](CHANGELOG.md).
+To pin a version, add a tag: `github:Veevtamm/settings-panel#v1.3.0`. What changed between versions is in [`CHANGELOG.md`](CHANGELOG.md).
 
 Peer dependencies: `react` 19, `react-dom` 19, `clsx`, `tailwind-merge`. The panel is ABC Areal; digits and code are ABC Areal Mono. The playground ships the files in `playground/fonts`.
 

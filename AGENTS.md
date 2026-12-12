@@ -34,7 +34,7 @@
 | Styling | Tailwind CSS 4 utility classes + 4 color roles (`--sp-ink`, `--sp-paper`, `--sp-danger`, `--sp-stage`) in `src/styles.css` |
 | Theme | Unified `light ↔ dark` inversion (`--color-black` ↔ `--color-white`) across all windows, dock, timeline, and `/kit` |
 | Fonts | ABC Areal Variable for text, ABC Areal Mono for digits and code. Files: `playground/fonts`. `--sp-font-sans` / `--sp-font-mono` point at them |
-| Package | `@veevtamm/settings-panel` v1.2.0, source exports (no `dist` build); React-free |
+| Package | `@veevtamm/settings-panel` v1.3.0, source exports (no `dist` build); React-free |
 | Manager | npm |
 | Checks | `npm run check` = `tsc --noEmit` + `svelte-check` + Vitest 4 (`test/*.test.ts`); GitHub Action `.github/workflows/check.yml` |
 | Kit stand | `playground/` — Vite 8 + `@sveltejs/vite-plugin-svelte` + `@tailwindcss/vite`, unified `/kit` with «Сцена» tab (`npm run playground`) |
@@ -43,7 +43,7 @@
 
 ## Infrastructure
 
-- **Install:** `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel"` (public GitHub); фиксированная версия — `#v1.2.0` (теги = `version` в `package.json`, что изменилось — `CHANGELOG.md`). Новая версия: bump `version` + `PANEL_VERSION` в `src/version.ts` (тест сверяет) + запись в `CHANGELOG.md` в той же задаче; тег ставится только вместе с коммитом по запросу.
+- **Install:** `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel"` (public GitHub); фиксированная версия — `#v1.3.0` (теги = `version` в `package.json`, что изменилось — `CHANGELOG.md`). Новая версия: bump `version` + `PANEL_VERSION` в `src/version.ts` (тест сверяет) + запись в `CHANGELOG.md` в той же задаче; тег ставится только вместе с коммитом по запросу.
 - **Install (local, while editing the panel):** `"file:../settings-panel"` — same folder on disk; do not edit `node_modules`
 - **New chrome:** `@veevtamm/settings-panel/kit`. `/` and `/kit` are built from these elements, and a project composes the same ones. `SettingsTimeline` stays the timeline window.
 - **Admin:** `@veevtamm/settings-panel/admin` (`AdminShell`) — стенд `/admin` в памяти, в сайт не копировать. Живая админка — `agent/admin.md`.

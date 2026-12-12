@@ -159,3 +159,14 @@ html[data-phase-drag="grab"] * {
 [data-row-lift] > div > :first-child {
   border-radius: 8px;
 }
+
+@media (hover: hover) and (pointer: fine) {
+  .sp-header-button:hover {
+    background-color: color-mix(in oklab, var(--color-black) 10%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sp-header-button {
+      transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+  }
+}

@@ -134,7 +134,7 @@
             ? "opacity-100"
             : "opacity-50 transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:group-hover/pick:opacity-100 motion-reduce:transition-none"}
         >
-          <PanelIcon name={option.icon} class="size-5" />
+          <PanelIcon name={option.icon} />
         </span>
       {:else}
         {option.label ?? option.value}
