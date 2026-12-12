@@ -166,13 +166,7 @@
                 onclick={() => onItemAction(item.id)}
                 class="flex size-5 shrink-0 items-center justify-center bg-transparent p-0 text-inherit opacity-0 group-hover/item:opacity-50"
               >
-                <svg viewBox="0 0 20 20" class="size-5" aria-hidden="true">
-                  <g fill="currentColor" transform="translate(2 2) scale(0.666667)">
-                    <circle cx="5" cy="12" r="1" />
-                    <circle cx="12" cy="12" r="1" />
-                    <circle cx="19" cy="12" r="1" />
-                  </g>
-                </svg>
+                <PanelIcon name="ellipsis" />
               </button>
             {/if}
           </div>

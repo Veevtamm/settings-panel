@@ -71,20 +71,17 @@
       <PanelIcon
         name="file-text"
         class="absolute top-1/2 left-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2"
-        strokeWidth={1.25}
       />
     {:else if status === "hidden"}
       <PanelIcon
         name="eye-off"
         class="absolute top-1/2 left-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2"
-        strokeWidth={1.25}
       />
     {:else if status === "removed"}
       <PanelIcon
         name="trash-2"
         tone="danger"
         class="absolute top-1/2 left-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2"
-        strokeWidth={1.25}
       />
     {/if}
   </span>

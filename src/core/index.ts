@@ -13,6 +13,7 @@ export * from "../lib/hex";
 export * from "../lib/hotkeys";
 export * from "../lib/is-over-settings-panel";
 export * from "../lib/local-settings-store";
+export * from "../lib/panel-glyphs";
 export * from "../lib/panel-icon-names";
 export * from "../lib/panel-plot-theme";
 export * from "../lib/panel-rows";

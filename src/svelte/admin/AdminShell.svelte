@@ -314,25 +314,8 @@
   }
 </script>
 
-{#snippet projectMark(cls = "size-5 shrink-0")}
-  <svg aria-hidden="true" class={cls} fill="none" viewBox="0 0 20 20">
-    <g
-      fill="none"
-      stroke="currentColor"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      stroke-width="1.5"
-      transform="translate(2 2) scale(0.66666667)"
-    >
-      <path
-        d="M12 3H5C4.46957 3 3.96086 3.21071 3.58579 3.58579C3.21071 3.96086 3 4.46957 3 5V19C3 19.5304 3.21071 20.0391 3.58579 20.4142C3.96086 20.7893 4.46957 21 5 21H19C19.5304 21 20.0391 20.7893 20.4142 20.4142C20.7893 20.0391 21 19.5304 21 19V12M18.375 2.62523C18.7728 2.2274 19.3124 2.00391 19.875 2.00391C20.4376 2.00391 20.9771 2.2274 21.375 2.62523C21.7728 3.02305 21.9963 3.56262 21.9963 4.12523C21.9963 4.68784 21.7728 5.2274 21.375 5.62523L12.362 14.6392C12.1245 14.8765 11.8312 15.0501 11.509 15.1442L8.63597 15.9842C8.54992 16.0093 8.45871 16.0108 8.37188 15.9886C8.28505 15.9663 8.2058 15.9212 8.14242 15.8578C8.07904 15.7944 8.03386 15.7151 8.01162 15.6283C7.98937 15.5415 7.99087 15.4503 8.01597 15.3642L8.85597 12.4912C8.9505 12.1693 9.12451 11.8763 9.36197 11.6392L18.375 2.62523Z"
-      />
-    </g>
-  </svg>
-{/snippet}
-
 {#snippet dockBtn(
-  icon: "log-out" | "settings" | "sliders-horizontal" | "folder" | "lock",
+  icon: "log-out" | "settings" | "pages" | "folder" | "lock",
   label: string,
   active: boolean,
   onclick: () => void,
@@ -389,7 +372,7 @@
   })}
 
   {#if signedIn}
-    {@render dockBtn("sliders-horizontal", t("Страницы", "Pages"), pagesOpen, () => {
+    {@render dockBtn("pages", t("Страницы", "Pages"), pagesOpen, () => {
       pagesOpen = !pagesOpen;
     })}
     {@render dockBtn("folder", t("Проекты", "Projects"), listOpen, () => {
@@ -416,7 +399,7 @@
             reduce ? "" : "fine-hover:group-hover/dock:scale-90"
           }`}
         >
-          {@render projectMark("size-5")}
+          <PanelIcon name="square-pen" />
         </span>
         <PanelIcon
           name="x"
@@ -557,13 +540,7 @@
             }}
             class="flex size-5 shrink-0 items-center justify-center rounded text-black"
           >
-            <svg viewBox="0 0 20 20" class="size-5" aria-hidden="true">
-              <g fill="currentColor">
-                <circle cx="4.5" cy="10" r="1.15" />
-                <circle cx="10" cy="10" r="1.15" />
-                <circle cx="15.5" cy="10" r="1.15" />
-              </g>
-            </svg>
+            <PanelIcon name="ellipsis" />
           </button>
         {/snippet}
 
@@ -617,7 +594,7 @@
     <FloatWindow
       open={pagesOpen}
       title={t("Страницы", "Pages")}
-      icon="sliders-horizontal"
+      icon="pages"
       width={308}
       minWidth={308}
       maxHeight={maxWindowHeight}
@@ -747,9 +724,7 @@
           <span class="flex items-center gap-1">
             <kbd class="pointer-events-none flex h-6 min-w-6 items-center justify-center rounded px-1 text-[14px] leading-none text-white opacity-50 inset-ring inset-ring-white">
               {#if isMac}
-                <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" />
-                </svg>
+                <PanelIcon name="command" class="size-3.5" />
               {:else}
                 Ctrl
               {/if}

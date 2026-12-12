@@ -910,7 +910,7 @@
             }}
             class="flex size-8 items-center justify-center rounded-lg border border-black text-black transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:hover:bg-black fine-hover:hover:text-white"
           >
-            <PanelIcon name="rotate-ccw" class="size-5" />
+            <PanelIcon name="replay" class="size-5" />
           </button>
 
           <span class="inline-flex font-mono">
@@ -952,7 +952,7 @@
                 : "text-black fine-hover:hover:bg-black fine-hover:hover:text-white"
             }`}
           >
-            <PanelIcon name={lanes ? "rows-3" : "gallery-horizontal"} class="size-5" />
+            <PanelIcon name={lanes ? "rows-3" : "clips"} class="size-5" />
           </button>
         </div>
       </div>

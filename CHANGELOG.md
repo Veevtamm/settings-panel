@@ -1,6 +1,22 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v1.1.0"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v1.2.0"`. Without `#tag` npm takes `main`.
+
+## 1.2.0
+
+### Added
+
+- The kit includes 89 custom panel icons. The `/core` entry exports `PANEL_GLYPHS`, `PANEL_GLYPH_NAMES`, and `isPanelGlyph`. Existing Lucide names and saved SF Symbol aliases still resolve.
+- The playground gallery at `/kit#icons` previews each icon at 16 and 20 px on light and dark surfaces and in the danger color, alongside a 40 px sample.
+
+### Changed
+
+- The dock, timeline, fields and admin share the same icons. Timeline clips, single and range sliders, replay, reset, deletion and publishing now have distinct symbols. Smaller sizes use heavier relative strokes.
+- Scrub buttons keep their icon when open and indicate the active state with a contrasting background.
+
+### Fixed
+
+- Segmented enum controls now display the `from-start`, `from-center` and `from-end` marks specified in the schema.
 
 ## 1.1.0
 

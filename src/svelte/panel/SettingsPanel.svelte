@@ -65,6 +65,7 @@
   } from "../kit/MotionWindow.svelte";
   import NumberStepper from "../kit/NumberStepper.svelte";
   import PairField from "../kit/PairField.svelte";
+  import ScrubButton from "../kit/ScrubButton.svelte";
   import PanelIcon from "../kit/PanelIcon.svelte";
   import Row from "../kit/Row.svelte";
   import ScreenDock, { type DockAnchor } from "../kit/ScreenDock.svelte";
@@ -1216,24 +1217,13 @@
             {#if item.trailing}
               {@render item.trailing()}
             {/if}
-            <button
-              type="button"
-              aria-label={tt("Линейка", "Slider")}
-              aria-pressed={trackOpen}
+            <ScrubButton
+              label={tt("Линейка", "Slider")}
+              open={trackOpen}
               onclick={() => {
                 scrubKey = trackOpen ? null : row.id;
               }}
-              class={`flex size-6 items-center justify-center rounded transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                trackOpen
-                  ? "bg-white text-black"
-                  : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"
-              }`}
-            >
-              <PanelIcon
-                name={trackOpen ? "x" : "settings-2"}
-                class="size-4"
-              />
-            </button>
+            />
           </span>
         </span>
         {#if trackOpen}
@@ -1438,24 +1428,14 @@
                 }
               />
             </span>
-            <button
-              type="button"
-              aria-label={tt("Линейка", "Slider")}
-              aria-pressed={trackOpen}
+            <ScrubButton
+              label={tt("Линейка", "Slider")}
+              open={trackOpen}
+              range
               onclick={() => {
                 scrubKey = trackOpen ? null : row.id;
               }}
-              class={`flex size-6 items-center justify-center rounded transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                trackOpen
-                  ? "bg-white text-black"
-                  : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"
-              }`}
-            >
-              <PanelIcon
-                name={trackOpen ? "x" : "settings-2"}
-                class="size-4"
-              />
-            </button>
+            />
           </span>
         </span>
         {#if trackOpen}
@@ -1726,6 +1706,7 @@
     {@const opts = item.options.map((option) => ({
       value: option.value,
       label: labelOf(option.label),
+      icon: option.mark,
     }))}
     {@const current = opts.find((option) => option.value === value)}
     {#if item.control === "segment"}
@@ -2116,9 +2097,7 @@
                   <span class="flex items-center gap-1">
                     <kbd class="pointer-events-none flex h-6 min-w-6 items-center justify-center rounded px-1 text-[14px] leading-none text-white opacity-50 inset-ring inset-ring-white">
                       {#if hideCombo.startsWith("⌘")}
-                        <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" />
-                        </svg>
+                        <PanelIcon name="command" class="size-3.5" />
                       {:else}
                         Ctrl
                       {/if}
@@ -2131,9 +2110,7 @@
                 <Row label={tt("Панель сцены", "Scene panel")} {locale}>
                   <span class="flex items-center gap-1">
                     <kbd class="pointer-events-none flex h-6 min-w-6 items-center justify-center rounded px-1 text-[14px] leading-none text-white opacity-50 inset-ring inset-ring-white">
-                      <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" />
-                      </svg>
+                      <PanelIcon name="command" class="size-3.5" />
                     </kbd>
                     <kbd class="pointer-events-none flex h-6 min-w-6 items-center justify-center rounded px-1 text-[14px] leading-none text-white opacity-50 inset-ring inset-ring-white">M</kbd>
                   </span>

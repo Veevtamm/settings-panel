@@ -1,6 +1,7 @@
 <script lang="ts">
+  import ScrubButton from "../../src/svelte/kit/ScrubButton.svelte";
+  import IconGallery from "./IconGallery.svelte";
   import {
-    LUCIDE_ICON_NAMES,
     TransitionPlayer,
     readPanelTheme,
     subscribePanelTheme,
@@ -157,7 +158,7 @@
   ];
 
   // Global kit chrome state
-  let activeLayer = $state<KitLayer>("all");
+  let activeLayer = $state<KitLayer>(location.hash === "#icons" ? "foundation" : "all");
   let searchQuery = $state("");
   let theme = $state<PanelTheme>(readPanelTheme(SCENE_PANEL_ID));
 
@@ -213,6 +214,7 @@
   let orientValue = $state("square");
   let fitValue = $state("center");
   let orderValue = $state("start");
+  let scrubOpen = $state(true);
   let scrubValue = $state(220);
   let leadMs = $state(0);
   let curveButtonOn = $state(false);
@@ -240,7 +242,7 @@
     { id: "normal", label: "Обычный режим", icon: "sliders-horizontal" as const },
     { id: "compact", label: "Компактный вид", icon: "layout-grid" as const },
     { id: "grid", label: "Показать сетку", icon: "grid-3x3" as const },
-    { id: "reset", label: "Сбросить всё", icon: "trash-2" as const, tone: "danger" as const },
+    { id: "reset", label: "Сбросить всё", icon: "rotate-ccw" as const, tone: "danger" as const },
   ]);
 
   // Organisms state
@@ -982,26 +984,7 @@
           {/if}
 
           {#if isCardVisible("foundation", "Иконки")}
-            <div class="flex w-max max-w-full flex-col gap-2">
-              <h3 class="px-1 text-[11px] leading-3 text-[color:var(--sp-on-stage)]">
-                Иконки · {LUCIDE_ICON_NAMES.length} шт.
-              </h3>
-              <article class="flex w-[560px] max-w-full flex-col gap-1 rounded-2xl bg-white p-2 text-black">
-                <div class="grid max-h-[260px] grid-cols-5 gap-1 overflow-y-auto pr-0.5 [scrollbar-width:thin] sm:grid-cols-6">
-                  {#each LUCIDE_ICON_NAMES as iconName (iconName)}
-                    <div
-                      class="flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-center inset-ring inset-ring-black/10"
-                      title={iconName}
-                    >
-                      <PanelIcon name={iconName} class="size-5" />
-                      <span class="w-full truncate text-[11px] leading-3 text-black/50">
-                        {iconName}
-                      </span>
-                    </div>
-                  {/each}
-                </div>
-              </article>
-            </div>
+            <IconGallery />
           {/if}
         </div>
       </section>
@@ -1580,29 +1563,34 @@
                   <Row layout="scrub">
                     <span class="flex h-8 w-full items-center justify-between gap-2">
                       <span class="decoration-1 underline-offset-[3px] group-hover/row:underline">Сторона</span>
-                      <ValueField
-                        value={scrubValue}
-                        min={80}
-                        max={480}
-                        unit="px"
-                        ariaLabel="Сторона"
-                        onChange={(next) => {
-                          scrubValue = next;
-                        }}
-                      />
+                      <span class="flex items-center gap-2">
+                        <ValueField
+                          value={scrubValue}
+                          min={80}
+                          max={480}
+                          unit="px"
+                          ariaLabel="Сторона"
+                          onChange={(next) => {
+                            scrubValue = next;
+                          }}
+                        />
+                        <ScrubButton label="Линейка" open={scrubOpen} onclick={() => scrubOpen = !scrubOpen} />
+                      </span>
                     </span>
-                    <div class="w-full pt-1 pb-1">
-                      <Track
-                        min={80}
-                        max={480}
-                        value={scrubValue}
-                        home={220}
-                        ariaLabel="Сторона"
-                        onChange={(next) => {
-                          scrubValue = next;
-                        }}
-                      />
-                    </div>
+                    {#if scrubOpen}
+                      <div class="w-full pt-1 pb-1">
+                        <Track
+                          min={80}
+                          max={480}
+                          value={scrubValue}
+                          home={220}
+                          ariaLabel="Сторона"
+                          onChange={(next) => {
+                            scrubValue = next;
+                          }}
+                        />
+                      </div>
+                    {/if}
                   </Row>
                 </div>
               </article>
@@ -1644,17 +1632,7 @@
                             }}
                           />
                         </span>
-                        <button
-                          type="button"
-                          aria-pressed={weightOpen}
-                          aria-label="Линейка"
-                          onclick={() => {
-                            weightOpen = !weightOpen;
-                          }}
-                          class={`flex size-6 items-center justify-center rounded ${weightOpen ? "bg-white text-black" : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"}`}
-                        >
-                          <PanelIcon name="settings-2" class="size-5" />
-                        </button>
+                        <ScrubButton range label="Линейка" open={weightOpen} onclick={() => weightOpen = !weightOpen} />
                       </span>
                     </span>
                     {#if weightOpen}
@@ -1769,45 +1747,15 @@
               <article class="flex w-[296px] flex-col gap-1 rounded-2xl bg-white p-2 text-black">
                 <div data-capsule="" class="flex flex-col rounded-lg bg-black">
                   <Row label="Порядок">
-                    <span class="relative flex h-6 shrink-0 overflow-hidden rounded inset-ring inset-ring-white">
-                      {#each [
-                        {
-                          id: "start",
-                          label: "С начала",
-                          x: 3.4,
-                          y: 2.4,
-                          d: "M 0 10.6 L 0 0.6 C 0 0.27 0.27 0 0.6 0 C 0.93 0 1.2 0.27 1.2 0.6 L 1.2 10.6 C 1.2 10.93 0.93 11.2 0.6 11.2 C 0.27 11.2 0 10.93 0 10.6 Z M 5.6 8 C 5.93 8 6.2 8.27 6.2 8.6 C 6.2 8.93 5.93 9.2 5.6 9.2 L 2.6 9.2 C 2.27 9.2 2 8.93 2 8.6 C 2 8.27 2.27 8 2.6 8 L 5.6 8 Z M 7.6 5 C 7.93 5 8.2 5.27 8.2 5.6 C 8.2 5.93 7.93 6.2 7.6 6.2 L 2.6 6.2 C 2.27 6.2 2 5.93 2 5.6 C 2 5.27 2.27 5 2.6 5 L 7.6 5 Z M 10.6 2 C 10.93 2 11.2 2.27 11.2 2.6 C 11.2 2.93 10.93 3.2 10.6 3.2 L 2.6 3.2 C 2.27 3.2 2 2.93 2 2.6 C 2 2.27 2.27 2 2.6 2 L 10.6 2 Z",
-                        },
-                        {
-                          id: "center",
-                          label: "Из центра",
-                          x: 2.4,
-                          y: 4.4,
-                          d: "M 7.6 6 C 7.93 6 8.2 6.27 8.2 6.6 C 8.2 6.93 7.93 7.2 7.6 7.2 L 3.6 7.2 C 3.27 7.2 3 6.93 3 6.6 C 3 6.27 3.27 6 3.6 6 L 7.6 6 Z M 9.1 3 C 9.43 3 9.7 3.27 9.7 3.6 C 9.7 3.93 9.43 4.2 9.1 4.2 L 2.1 4.2 C 1.77 4.2 1.5 3.93 1.5 3.6 C 1.5 3.27 1.77 3 2.1 3 L 9.1 3 Z M 10.6 0 C 10.93 0 11.2 0.27 11.2 0.6 C 11.2 0.93 10.93 1.2 10.6 1.2 L 0.6 1.2 C 0.27 1.2 0 0.93 0 0.6 C 0 0.27 0.27 0 0.6 0 L 10.6 0 Z",
-                        },
-                        {
-                          id: "end",
-                          label: "С конца",
-                          x: 3.4,
-                          y: 2.4,
-                          d: "M 8 10.6 L 8 0.6 C 8 0.27 8.27 0 8.6 0 C 8.93 0 9.2 0.27 9.2 0.6 L 9.2 10.6 C 9.2 10.93 8.93 11.2 8.6 11.2 C 8.27 11.2 8 10.93 8 10.6 Z M 6.6 8 C 6.93 8 7.2 8.27 7.2 8.6 C 7.2 8.93 6.93 9.2 6.6 9.2 L 5.6 9.2 C 5.27 9.2 5 8.93 5 8.6 C 5 8.27 5.27 8 5.6 8 L 6.6 8 Z M 6.6 5 C 6.93 5 7.2 5.27 7.2 5.6 C 7.2 5.93 6.93 6.2 6.6 6.2 L 3.6 6.2 C 3.27 6.2 3 5.93 3 5.6 C 3 5.27 3.27 5 3.6 5 L 6.6 5 Z M 6.6 2 C 6.93 2 7.2 2.27 7.2 2.6 C 7.2 2.93 6.93 3.2 6.6 3.2 L 0.6 3.2 C 0.27 3.2 0 2.93 0 2.6 C 0 2.27 0.27 2 0.6 2 L 6.6 2 Z",
-                        },
-                      ] as item (item.id)}
-                        <button
-                          type="button"
-                          aria-pressed={orderValue === item.id}
-                          aria-label={item.label}
-                          onclick={() => {
-                            orderValue = item.id;
-                          }}
-                          class={`flex size-6 items-center justify-center transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${orderValue === item.id ? "bg-white text-black" : "text-white/50 fine-hover:hover:text-white"}`}
-                        >
-                          <svg class="size-4" viewBox="0 0 16 16" aria-hidden="true">
-                            <path d={item.d} fill="currentColor" transform={`translate(${item.x} ${item.y})`} />
-                          </svg>
-                        </button>
-                      {/each}
-                    </span>
+                    <Segment
+                      value={orderValue}
+                      options={[
+                        { value: "start", icon: "from-start", label: "С начала" },
+                        { value: "center", icon: "from-center", label: "Из центра" },
+                        { value: "end", icon: "from-end", label: "С конца" },
+                      ]}
+                      onChange={(next) => orderValue = next}
+                    />
                   </Row>
                 </div>
               </article>
@@ -1871,7 +1819,7 @@
                     aria-label="Сбросить"
                     class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-black text-black fine-hover:hover:bg-black fine-hover:hover:text-white"
                   >
-                    <PanelIcon name="eraser" class="size-5" />
+                    <PanelIcon name="rotate-ccw" class="size-5" />
                   </button>
                   <button
                     type="button"
@@ -1884,7 +1832,7 @@
                     type="button"
                     class="flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-black px-2 text-[14px] leading-4 text-black fine-hover:hover:bg-black fine-hover:hover:text-white"
                   >
-                    <PanelIcon name="send" class="size-5" />
+                    <PanelIcon name="publish" class="size-5" />
                     Опубликовать
                   </button>
                 </span>
@@ -1971,9 +1919,7 @@
                   <Row label="Скрыть бар">
                     <span class="flex items-center gap-1">
                       <kbd class="pointer-events-none flex h-6 min-w-6 items-center justify-center rounded px-1 text-[14px] leading-none text-white opacity-50 inset-ring inset-ring-white">
-                        <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" />
-                        </svg>
+                        <PanelIcon name="command" class="size-3.5" />
                       </kbd>
                       <kbd class="pointer-events-none flex h-6 min-w-6 items-center justify-center rounded px-1 text-[14px] leading-none text-white opacity-50 inset-ring inset-ring-white">\</kbd>
                     </span>

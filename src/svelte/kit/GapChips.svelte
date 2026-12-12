@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PanelIcon from "./PanelIcon.svelte";
   import { getPrefersReducedMotion } from "../../core";
 
   interface Props {
@@ -175,9 +176,7 @@
         stroke-dasharray="2 2"
       />
     </svg>
-    <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
-      <path fill="currentColor" d="M11.1 5h1.8v6.1H19v1.8h-6.1V19h-1.8v-6.1H5v-1.8h6.1V5Z" />
-    </svg>
+    <PanelIcon name="plus" />
   </button>
 </span>
 

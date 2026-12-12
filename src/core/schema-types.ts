@@ -35,7 +35,7 @@ export type NumberSetting<TSettings, TSlot = never> = {
   label: Copy;
   /** ⓘ next to the label: hover tooltip explaining the parameter. */
   info?: Copy;
-  /** Optional Lucide glyph before the label (Figma row Icon + Glyph). */
+  /** Optional panel icon before the label (Figma row Icon + Glyph). */
   icon?: PanelIconName;
   /** Default scrub track end. Track grows if the typed value is higher. */
   max: number;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PanelIcon from "./PanelIcon.svelte";
   import { evalNumberExpression, startNumberScrub } from "../../core";
   import { trimNum } from "./tokens";
 
@@ -104,9 +105,7 @@
     onclick={() => commit(value - step)}
     class="flex size-6 shrink-0 items-center justify-center rounded text-white inset-ring inset-ring-white transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none fine-hover:hover:bg-white fine-hover:hover:text-black disabled:pointer-events-none disabled:opacity-30"
   >
-    <svg viewBox="0 0 16 16" class="size-4" aria-hidden="true">
-      <rect x="3.5" y="7.4" width="9" height="1.2" rx="0.6" fill="currentColor" />
-    </svg>
+    <PanelIcon name="minus" class="size-4" />
   </button>
 
   <span
@@ -145,9 +144,6 @@
     onclick={() => commit(value + step)}
     class="flex size-6 shrink-0 items-center justify-center rounded text-white inset-ring inset-ring-white transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none fine-hover:hover:bg-white fine-hover:hover:text-black disabled:pointer-events-none disabled:opacity-30"
   >
-    <svg viewBox="0 0 16 16" class="size-4" aria-hidden="true">
-      <rect x="3.5" y="7.4" width="9" height="1.2" rx="0.6" fill="currentColor" />
-      <rect x="7.4" y="3.5" width="1.2" height="9" rx="0.6" fill="currentColor" />
-    </svg>
+    <PanelIcon name="plus" class="size-4" />
   </button>
 </span>

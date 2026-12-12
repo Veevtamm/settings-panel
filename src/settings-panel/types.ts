@@ -131,7 +131,7 @@ export type DerivedSetting<TSettings> = {
 
 export type SettingsSection<TSettings> = {
   title: Copy;
-  /** Lucide glyph before the subsection title. Omit = no icon (until picked in Edit sections). */
+  /** Panel icon before the subsection title. Omit = no icon (until picked in Edit sections). */
   icon?: PanelIconName;
   /** Rows in the group body, no subsection header / collapse. */
   untitled?: boolean;
@@ -156,7 +156,7 @@ export type SettingsSection<TSettings> = {
 export type SettingsGroup<TSettings> = {
   id: string;
   title: Copy;
-  /** Lucide glyph before the title. Omit when no glyph fits the section. */
+  /** Panel icon before the title. Omit when no glyph fits the section. */
   icon?: PanelIconName;
   sections: SettingsSection<TSettings>[];
   /** Eye next to the group chevron — boolean visibility, not a row. */

@@ -496,7 +496,7 @@
                     changedCount > 0 ? "text-black" : "text-black/50"
                   }`}
                 >
-                  <PanelIcon name="trash-2" class="size-5" />
+                  <PanelIcon name="rotate-ccw" class="size-5" />
                 </button>
               {/if}
               {#if onCopy}
@@ -509,7 +509,7 @@
                     changedCount > 0 ? "text-black" : "text-black/50"
                   }`}
                 >
-                  <PanelIcon name={copied ? "check" : "file"} class="size-5" />
+                  <PanelIcon name={copied ? "check" : "copy"} class="size-5" />
                 </button>
               {/if}
               {#if onCopyLink}
@@ -583,7 +583,7 @@
 
   {#if showTimeline && onToggleTimeline}
     {@render dockButton(
-      "timer",
+      "timeline",
       t("Таймлайн", "Timeline"),
       timelineOpen,
       onToggleTimeline,

@@ -28,7 +28,7 @@
     onclick={onReset}
     class={`flex size-8 shrink-0 items-center justify-center rounded-lg border border-black text-black fine-hover:hover:bg-black fine-hover:hover:text-white ${HOVER}`}
   >
-    <PanelIcon name="eraser" class="size-5" />
+    <PanelIcon name="rotate-ccw" class="size-5" />
   </button>
 
   {#if onSave}
@@ -49,7 +49,7 @@
     onclick={onPublish}
     class={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-black px-2.5 text-[14px] leading-4 text-black fine-hover:hover:bg-black fine-hover:hover:text-white disabled:opacity-50 ${HOVER}`}
   >
-    <PanelIcon name="send" class="size-5" />
+    <PanelIcon name="publish" class="size-5" />
     {locale === "en" ? "Publish" : "Опубликовать"}
   </button>
 </span>

@@ -34,7 +34,7 @@
 | Styling | Tailwind CSS 4 utility classes + 4 color roles (`--sp-ink`, `--sp-paper`, `--sp-danger`, `--sp-stage`) in `src/styles.css` |
 | Theme | Unified `light ↔ dark` inversion (`--color-black` ↔ `--color-white`) across all windows, dock, timeline, and `/kit` |
 | Fonts | ABC Areal Variable for text, ABC Areal Mono for digits and code. Files: `playground/fonts`. `--sp-font-sans` / `--sp-font-mono` point at them |
-| Package | `@veevtamm/settings-panel` v1.1.0, source exports (no `dist` build); React-free |
+| Package | `@veevtamm/settings-panel` v1.2.0, source exports (no `dist` build); React-free |
 | Manager | npm |
 | Checks | `npm run check` = `tsc --noEmit` + `svelte-check` + Vitest 4 (`test/*.test.ts`); GitHub Action `.github/workflows/check.yml` |
 | Kit stand | `playground/` — Vite 8 + `@sveltejs/vite-plugin-svelte` + `@tailwindcss/vite`, unified `/kit` with «Сцена» tab (`npm run playground`) |
@@ -43,7 +43,7 @@
 
 ## Infrastructure
 
-- **Install:** `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel"` (public GitHub); фиксированная версия — `#v0.5.3` (теги = `version` в `package.json`, что изменилось — `CHANGELOG.md`). Новая версия: bump `version` + `PANEL_VERSION` в `src/version.ts` (тест сверяет) + запись в `CHANGELOG.md` в той же задаче; тег ставится только вместе с коммитом по запросу.
+- **Install:** `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel"` (public GitHub); фиксированная версия — `#v1.2.0` (теги = `version` в `package.json`, что изменилось — `CHANGELOG.md`). Новая версия: bump `version` + `PANEL_VERSION` в `src/version.ts` (тест сверяет) + запись в `CHANGELOG.md` в той же задаче; тег ставится только вместе с коммитом по запросу.
 - **Install (local, while editing the panel):** `"file:../settings-panel"` — same folder on disk; do not edit `node_modules`
 - **New chrome:** `@veevtamm/settings-panel/kit`. `/` and `/kit` are built from these elements, and a project composes the same ones. `SettingsTimeline` stays the timeline window.
 - **Admin:** `@veevtamm/settings-panel/admin` (`AdminShell`) — стенд `/admin` в памяти, в сайт не копировать. Живая админка — `agent/admin.md`.
@@ -75,7 +75,7 @@
 
 Панель настроек сцены: тайминги, easing, цвета, сетка, шрифт, раскладка. Раньше — «motion panel» / «⌘M». Канон — этот репозиторий (`@veevtamm/settings-panel` с GitHub, не npm). experimental и folio ставят пакет; локально пока правишь ядро — `file:../settings-panel`. Правки ядра не делать в копиях приложений.
 
-**Dock Bar** — горизонтальный glass-бар, по умолчанию сверху по центру (`defaultDockCorner`, 6 мест). Порядок кнопок: шестерёнка `settings` = **Panel Settings** (язык / тема / положение) | `sliders-horizontal` = **панель сцены** + таймер 34 (если есть `players`) | `activity` пружина · `spline` Безье · `waypoints` ось | `dockExtra` | Reset · Copy | лупа. Шестерёнка не открывает тайминги сцены. **Panel Settings** — своё окно с крестиком 20 `x`, как пружина / Безье / ось (`chromeFloat.settings`). Панель сцены и таймлайн закрывают друг друга; шестерёнка с ними не связана. `shortcut={true}` включает ⌘M на панель сцены. Схема-driven, без React Context: страница владеет `settings`, панель шлёт `Partial<TSettings>` через `onSettingsChange`.
+**Dock Bar** — горизонтальный glass-бар, по умолчанию сверху по центру (`defaultDockCorner`, 6 мест). Порядок кнопок: шестерёнка `settings` = **Panel Settings** (язык / тема / положение) | `sliders-horizontal` = **панель сцены** + `timeline` (если есть `players`) | `activity` пружина · `spline` Безье · `waypoints` ось | `dockExtra` | Reset · Copy | лупа. Шестерёнка не открывает тайминги сцены. **Panel Settings** — своё окно с крестиком 20 `x`, как пружина / Безье / ось (`chromeFloat.settings`). Панель сцены и таймлайн закрывают друг друга; шестерёнка с ними не связана. `shortcut={true}` включает ⌘M на панель сцены. Схема-driven, без React Context: страница владеет `settings`, панель шлёт `Partial<TSettings>` через `onSettingsChange`.
 
 Figma: файл [Tools](https://www.figma.com/design/ttYXL5aqa6feFcY8oNkpwm/Tools?node-id=0-1), страница `Panel System` (канон; `08  Session` — фильтр изменённых, undo, перенос, пружина) + `Proposals` (только то, чего нет в коде; сейчас **E4 триггеры** · **G6** сброс секции · **G9** драг за лейбл числового ряда · **G10** вариация `dices` · **G11** грип инспектора таймлайна (hover толкает шеврон)) + `_old`. G2 (сравнить с дефолтом) и G4 (действие и Страница) отклонены — не возвращать без запроса. Не плодить страницы. При расхождении канон = пакет.
 

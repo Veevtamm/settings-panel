@@ -5,7 +5,6 @@ import {
 } from "../settings-panel/chrome";
 import type { PanelLocale } from "../settings-panel/locale";
 import {
-  isPanelIconName,
   resolvePanelIcon,
   type PanelIconName,
 } from "./panel-icon-names";
@@ -130,7 +129,7 @@ export type PanelSettingsFile = {
   timelineTop?: number | null;
   /** Dock Bar slot (4 corners + top / bottom center). Omit = `defaultDockCorner` (top-center). Scene Reset and Panel Settings «Положение» do not clear it. */
   dockSlot?: DockCorner;
-  /** Header Lucide glyphs (section / subsection / row). Omit / missing id = schema `icon`. Reset restores schema. */
+  /** Header icons (section / subsection / row). Omit / missing id = schema `icon`. Reset restores schema. */
   sectionIcons?: Record<string, PanelIconName>;
   /**
    * Last group (and named subsection `copyKey`) where a row was edited.
@@ -158,10 +157,8 @@ function parseSectionIcons(raw: unknown): Record<string, PanelIconName> | undefi
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const next: Record<string, PanelIconName> = {};
   for (const [id, name] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof name === "string" && isPanelIconName(name)) {
-      const lucide = resolvePanelIcon(name);
-      if (lucide) next[id] = lucide;
-    }
+    const icon = typeof name === "string" && resolvePanelIcon(name);
+    if (icon) next[id] = icon;
   }
   return Object.keys(next).length ? next : undefined;
 }

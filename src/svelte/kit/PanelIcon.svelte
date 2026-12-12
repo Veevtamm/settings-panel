@@ -1,5 +1,13 @@
 <script lang="ts">
-  import { cn, LUCIDE_GLYPHS, resolvePanelIcon, type PanelIconName } from "../../core";
+  import {
+    cn,
+    isPanelGlyph,
+    LUCIDE_GLYPHS,
+    PANEL_GLYPHS,
+    resolvePanelIcon,
+    type PanelGlyph,
+    type PanelIconName,
+  } from "../../core";
 
   interface Props {
     name: PanelIconName;
@@ -9,11 +17,13 @@
     style?: string;
   }
 
-  let { name, class: className, strokeWidth = 1.8, tone, style }: Props = $props();
+  let { name, class: className, strokeWidth, tone, style }: Props = $props();
 
-  const resolved = $derived(resolvePanelIcon(name));
-  const inner = $derived(resolved ? LUCIDE_GLYPHS[resolved] : undefined);
-  const trashOpticalShift = $derived(resolved === "trash-2" ? 1 : 0);
+  const glyph = $derived.by<PanelGlyph | string | undefined>(() => {
+    const resolved = resolvePanelIcon(name);
+    if (!resolved) return;
+    return isPanelGlyph(resolved) ? PANEL_GLYPHS[resolved] : LUCIDE_GLYPHS[resolved];
+  });
   const mergedStyle = $derived(
     tone === "danger"
       ? style
@@ -30,17 +40,28 @@
   viewBox="0 0 20 20"
   xmlns="http://www.w3.org/2000/svg"
   style={mergedStyle}
+  stroke="currentColor"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  stroke-width={strokeWidth ?? 1.6}
 >
-  {#if inner}
-    <g
-      fill="none"
-      stroke="currentColor"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      stroke-width={strokeWidth}
-      transform={`translate(2 ${2 - trashOpticalShift}) scale(0.66666667)`}
-    >
-      {@html inner}
+  {#if typeof glyph === "string"}
+    <g transform="translate(2 2) scale(0.66666667)" stroke-width={strokeWidth ?? 1.8}>
+      {@html glyph}
     </g>
+  {:else if glyph}
+    {#if glyph.line}<path d={glyph.line} class:auto-weight={strokeWidth == null} />{/if}
+    {#if glyph.solid}<path d={glyph.solid} fill="currentColor" stroke="none" />{/if}
   {/if}
 </svg>
+
+<style>
+  /* Preserve the outline at the kit's smaller optical sizes. */
+  svg:global(.size-4) .auto-weight {
+    stroke-width: 1.8;
+  }
+  svg:global(.size-3\.5) .auto-weight,
+  svg:global(.size-3) .auto-weight {
+    stroke-width: 1.9;
+  }
+</style>

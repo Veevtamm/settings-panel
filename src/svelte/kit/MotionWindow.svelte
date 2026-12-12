@@ -690,7 +690,7 @@
             onclick={handleCopyCoords}
             class="flex size-6 items-center justify-center rounded text-white transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"
           >
-            <PanelIcon name={coordsCopied ? "check" : "file"} class="size-5" />
+            <PanelIcon name={coordsCopied ? "check" : "copy"} class="size-5" />
           </button>
         </span>
         <span class="grid h-6 w-full grid-cols-4 gap-1 pt-1">

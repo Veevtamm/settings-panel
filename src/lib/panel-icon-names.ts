@@ -3,11 +3,9 @@ import {
   LUCIDE_ICON_NAMES,
   type LucideIconName,
 } from "../lucide-glyphs";
+import { isPanelGlyph, PANEL_GLYPH_NAMES, type PanelGlyphName } from "./panel-glyphs";
 
-/**
- * Lucide glyphs from Tools **Panel / Icon** (16×16 in a 20×20 slot, stroke 1).
- * Old SF Symbol keys still resolve so `sectionIcons` and scene schemas keep working.
- */
+// Keep SF Symbol keys in stored sectionIcons and existing scene schemas readable.
 const LEGACY_SF_KEYS = {
   beziercurve: "spline",
   function: "function-square",
@@ -60,13 +58,17 @@ const LEGACY_SF_KEYS = {
   "sun.max": "sun",
 } as const satisfies Record<string, LucideIconName>;
 
-export type PanelIconName = LucideIconName | keyof typeof LEGACY_SF_KEYS;
+type ResolvedPanelIcon = PanelGlyphName | LucideIconName;
+export type PanelIconName = ResolvedPanelIcon | keyof typeof LEGACY_SF_KEYS;
 
-export const PANEL_ICON_NAMES = [...LUCIDE_ICON_NAMES] as PanelIconName[];
+export const PANEL_ICON_NAMES: PanelIconName[] = [
+  ...new Set([...LUCIDE_ICON_NAMES, ...PANEL_GLYPH_NAMES]),
+];
 
-export function resolvePanelIcon(name: string): LucideIconName | undefined {
-  if (name in LUCIDE_GLYPHS) return name as LucideIconName;
-  if (name in LEGACY_SF_KEYS) {
+export function resolvePanelIcon(name: string): ResolvedPanelIcon | undefined {
+  if (isPanelGlyph(name)) return name;
+  if (Object.hasOwn(LUCIDE_GLYPHS, name)) return name as LucideIconName;
+  if (Object.hasOwn(LEGACY_SF_KEYS, name)) {
     return LEGACY_SF_KEYS[name as keyof typeof LEGACY_SF_KEYS];
   }
   return undefined;

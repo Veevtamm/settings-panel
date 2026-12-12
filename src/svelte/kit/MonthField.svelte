@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PanelIcon from "./PanelIcon.svelte";
   import FloatingMenu from "./FloatingMenu.svelte";
   import { menuHoverClass } from "./tokens";
 
@@ -151,21 +152,7 @@
             : "text-white fine-hover:hover:inset-ring fine-hover:hover:inset-ring-white"
         }`}
       >
-        <svg viewBox="0 0 16 16" class="size-4" aria-hidden="true">
-          <rect
-            x="1.75"
-            y="2.75"
-            width="12.5"
-            height="11.5"
-            rx="1.5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-          />
-          <path d="M1.75 6.25H14.25" fill="none" stroke="currentColor" stroke-width="1.5" />
-          <path d="M5 1.25V4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-          <path d="M11 1.25V4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-        </svg>
+        <PanelIcon name="calendar" class="size-4" />
       </button>
     </span>
   </span>

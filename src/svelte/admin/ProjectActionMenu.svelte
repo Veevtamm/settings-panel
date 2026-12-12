@@ -39,7 +39,7 @@
 
   const items = $derived.by<AdminMenuItem[]>(() => {
     const list: AdminMenuItem[] = [
-      { id: "open", label: locale === "en" ? "Open page" : "Открыть страницу", icon: "link" },
+      { id: "open", label: locale === "en" ? "Open page" : "Открыть страницу", icon: "external-link" },
       {
         id: "hide",
         label: hidden
@@ -69,8 +69,7 @@
       list.unshift({
         id: "edit",
         label: locale === "en" ? "Edit" : "Редактировать",
-        icon: "folder",
-        editorGlyph: true,
+        icon: "square-pen",
       });
     }
     return list;
