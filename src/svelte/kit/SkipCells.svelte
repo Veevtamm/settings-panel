@@ -52,7 +52,27 @@
           title={off ? "Empty cell — click to restore" : "Click to skip"}
           onclick={() => toggle(row, col)}
           class={skipCellClass(off)}
-        ></button>
+        >
+          {#if off}
+            <svg
+              viewBox="0 0 24 24"
+              class="pointer-events-none absolute inset-0 size-6"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect
+                x="0.5"
+                y="0.5"
+                width="23"
+                height="23"
+                rx="3.5"
+                stroke="currentColor"
+                stroke-width="1"
+                stroke-dasharray="2 2"
+              />
+            </svg>
+          {/if}
+        </button>
       {/each}
     </div>
   {/each}

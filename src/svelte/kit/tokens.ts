@@ -17,7 +17,7 @@ export function switchTrackClass(on: boolean): string {
 
 export function skipCellClass(off: boolean): string {
   return off
-    ? "size-6 rounded border border-dashed border-white/50 bg-transparent transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none fine-hover:hover:border-white fine-hover:hover:bg-white/20"
+    ? "group/cell relative size-6 rounded bg-transparent text-white/50 transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none fine-hover:hover:bg-white/20 fine-hover:hover:text-white"
     : "size-6 rounded bg-white";
 }
 
