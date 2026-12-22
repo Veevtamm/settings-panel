@@ -1,7 +1,7 @@
 :root {
   --sp-ink: #0b0b0b;
   --sp-paper: #e4e4e4;
-  --sp-danger: #ff4d4d;
+  --sp-danger: #ff2a2a;
   --sp-on-danger: #ffffff;
   --sp-stage: #767676;
   --sp-on-stage: var(--sp-paper);

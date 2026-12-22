@@ -1,6 +1,19 @@
 # Changelog
 
-Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v1.3.0"`. Without `#tag` npm takes `main`.
+Install a fixed version with a git tag: `"@veevtamm/settings-panel": "github:Veevtamm/settings-panel#v1.3.1"`. Without `#tag` npm takes `main`.
+
+## 1.3.1
+
+### Changed
+
+- Danger red is `#ff2a2a`, denser than the previous coral.
+- README describes the Svelte 5 panel, kit, and install path.
+
+### Fixed
+
+- Kit color chips use `--sp-on-stage` and `--sp-on-danger`.
+- The color-role check scans `.svelte` and `.ts` classes.
+- Agent docs name the current color roles.
 
 ## 1.3.0
 

@@ -4,13 +4,13 @@ import { describe, expect, it } from "vitest";
 
 const root = decodeURIComponent(new URL("..", import.meta.url).pathname);
 
-function tsxFiles(dir: string): string[] {
+function sourceFiles(dir: string): string[] {
   const out: string[] = [];
   for (const name of readdirSync(dir)) {
     if (name === "node_modules" || name === "dist") continue;
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) out.push(...tsxFiles(path));
-    else if (name.endsWith(".tsx")) out.push(path);
+    if (statSync(path).isDirectory()) out.push(...sourceFiles(path));
+    else if (/\.(?:svelte|ts|tsx)$/.test(name)) out.push(path);
   }
   return out;
 }
@@ -28,7 +28,10 @@ const PALETTE =
 describe("chrome color roles", () => {
   it("keeps raw pigments out of component classes", () => {
     const hits: string[] = [];
-    for (const file of [...tsxFiles(join(root, "src")), ...tsxFiles(join(root, "playground"))]) {
+    for (const file of [
+      ...sourceFiles(join(root, "src")),
+      ...sourceFiles(join(root, "playground")),
+    ]) {
       const text = readFileSync(file, "utf8");
       const lines = text.split("\n");
       lines.forEach((line: string, index: number) => {
@@ -43,6 +46,7 @@ describe("chrome color roles", () => {
   it("points roles at primitives", () => {
     const css = readFileSync(join(root, "src/styles.css"), "utf8");
     const kit = readFileSync(join(root, "playground/styles.css"), "utf8");
+    const tokens = readFileSync(join(root, "src/svelte/kit/tokens.ts"), "utf8");
     expect(css).toContain("--sp-ink: #0b0b0b");
     expect(css).toContain("--sp-paper: #e4e4e4");
     expect(css).toContain("--color-black: var(--sp-ink)");
@@ -54,5 +58,7 @@ describe("chrome color roles", () => {
     expect(kit).toContain("--color-black: var(--sp-paper)");
     expect(kit).toContain("--color-white: var(--sp-ink)");
     expect(kit).not.toMatch(/--color-black:\s*#/);
+    expect(tokens).toMatch(/PANEL_INK = "#0[Bb]0[Bb]0[Bb]"/);
+    expect(tokens).toMatch(/PANEL_PAPER = "#[Ee]4[Ee]4[Ee]4"/);
   });
 });

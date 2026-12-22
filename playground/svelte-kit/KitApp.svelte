@@ -109,8 +109,8 @@
   const colorRoles = [
     { name: "Ink", token: "--color-black", desc: "Текст, капсулы", tone: "bg-black text-white" },
     { name: "Paper", token: "--color-white", desc: "Окна, поля", tone: "bg-white text-black inset-ring inset-ring-black/15" },
-    { name: "Stage", token: "--sp-stage", desc: "Фон стенда", tone: "bg-[var(--sp-stage)] text-[#fff]" },
-    { name: "Danger", token: "--sp-danger", desc: "Удаление", tone: "bg-[var(--sp-danger)] text-[var(--sp-ink)]" },
+    { name: "Stage", token: "--sp-stage", desc: "Фон стенда", tone: "bg-[var(--sp-stage)] text-[color:var(--sp-on-stage)]" },
+    { name: "Danger", token: "--sp-danger", desc: "Удаление", tone: "bg-[var(--sp-danger)] text-[color:var(--sp-on-danger)]" },
   ] as const;
   const opacitySteps = [
     { label: "Вторая строка", value: 75 },
