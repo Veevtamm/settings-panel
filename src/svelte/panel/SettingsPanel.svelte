@@ -960,18 +960,40 @@
       springsRecord[springTargets[0]?.id ?? ""] ??
       DEFAULT_SPRING,
   );
-  const currentMotionTargets = $derived(
-    shownMotionMode === "physics" ? springTargets : easingTargets,
-  );
+  const motionChoices = $derived([
+    ...easingTargets.map((target) => ({
+      key: `easing:${target.id}`,
+      id: target.id,
+      mode: "easing" as const,
+      label: target.label,
+    })),
+    ...springTargets.map((target) => ({
+      key: `physics:${target.id}`,
+      id: target.id,
+      mode: "physics" as const,
+      label: target.label,
+    })),
+  ]);
   const currentMotionTargetId = $derived(
     shownMotionMode === "physics" ? activeSpringId : activeCurveId,
   );
+  const currentMotionChoiceKey = $derived(
+    `${shownMotionMode}:${currentMotionTargetId}`,
+  );
   const currentMotionTargetLabel = $derived.by(() => {
-    const hit = currentMotionTargets.find(
-      (target) => target.id === currentMotionTargetId,
+    const hit = motionChoices.find(
+      (choice) => choice.key === currentMotionChoiceKey,
     );
     return hit ? labelOf(hit.label) : "";
   });
+
+  function selectMotionChoice(key: string) {
+    const hit = motionChoices.find((choice) => choice.key === key);
+    if (!hit) return;
+    selectedMotionMode = hit.mode;
+    if (hit.mode === "physics") selectedSpringId = hit.id;
+    else selectedCurveId = hit.id;
+  }
 
   function updateCurve(next: CurveTuple) {
     const id = activeCurveId || easingTargets[0]?.id;
@@ -2133,7 +2155,7 @@
           {locale}
         >
           <div class="flex flex-col gap-1.5">
-            {#if currentMotionTargets.length > 1}
+            {#if motionChoices.length > 1}
               <button
                 {@attach attachMotionTargetAnchor}
                 type="button"
@@ -2158,14 +2180,13 @@
                 }}
               >
                 <Menu
-                  items={currentMotionTargets.map((target) => ({
-                    id: target.id,
-                    label: labelOf(target.label),
-                    active: target.id === currentMotionTargetId,
+                  items={motionChoices.map((choice) => ({
+                    id: choice.key,
+                    label: labelOf(choice.label),
+                    active: choice.key === currentMotionChoiceKey,
                   }))}
-                  onChange={(nextId) => {
-                    if (shownMotionMode === "physics") selectedSpringId = nextId;
-                    else selectedCurveId = nextId;
+                  onChange={(nextKey) => {
+                    selectMotionChoice(nextKey);
                     motionTargetMenuOpen = false;
                   }}
                 />
@@ -2175,10 +2196,7 @@
             <MotionWindow
               bare={true}
               mode={shownMotionMode}
-              onModeChange={(next) => {
-                selectedMotionMode = next;
-              }}
-              modes={motionModes}
+              modes={[shownMotionMode]}
               curve={currentCurveTuple}
               onCurveChange={updateCurve}
               spring={currentSpringObj}
